@@ -101,11 +101,8 @@ namespace ScanSharp.UI.ViewModels
         public ICommand ExportPdfCommand { get; }
         public ICommand ExportExcelCommand { get; }
         public ICommand NewScanCommand { get; }
-        public ICommand GenerateDocsCommand { get; }
         public ICommand ClearFiltersCommand { get; }
         public ICommand ShowDashboardCommand { get; }
-
-        public Action OpenDocGenAction { get; set; }
 
         public ScanResultsViewModel(ScanResult scanResult)
         {
@@ -116,7 +113,6 @@ namespace ScanSharp.UI.ViewModels
             ExportPdfCommand = new RelayCommand(_ => ExportPdf());
             ExportExcelCommand = new RelayCommand(_ => ExportExcel());
             NewScanCommand = new RelayCommand(_ => NewScan());
-            GenerateDocsCommand = new RelayCommand(_ => OpenDocGenAction?.Invoke());
             ClearFiltersCommand = new RelayCommand(_ => ClearFilters());
             ShowDashboardCommand = new RelayCommand(_ => new Views.DashboardWindow(_scanResult).Show());
 

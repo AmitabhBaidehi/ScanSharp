@@ -9,12 +9,6 @@ namespace ScanSharp.UI.Views
         {
             InitializeComponent();
             DataContext = viewModel;
-            
-            viewModel.OpenDocGenAction = () => {
-                var docGenWindow = new DocumentGenerationWindow(viewModel.ScanResult.Solution);
-                docGenWindow.Owner = this;
-                docGenWindow.ShowDialog();
-            };
         }
 
         private void NewScan_Click(object sender, RoutedEventArgs e)

@@ -31,7 +31,6 @@ namespace ScanSharp.UI.ViewModels
         private ObservableCollection<TreeNodeModel> _projectTree = new ObservableCollection<TreeNodeModel>();
         private bool _hasSolution;
         private bool _isScanReady;
-        private bool _enableDiagrams = true;
         private int _totalProjects;
         private int _totalFiles;
         private int _csFilesCount;
@@ -96,11 +95,7 @@ namespace ScanSharp.UI.ViewModels
             }
         }
 
-        public bool EnableDiagrams
-        {
-            get => _enableDiagrams;
-            set { _enableDiagrams = value; OnPropertyChanged(); }
-        }
+
 
         public int TotalProjects
         {
@@ -386,7 +381,7 @@ namespace ScanSharp.UI.ViewModels
 
                 try
                 {
-                    LogPipeline("Pipeline started. Target='" + (_loadedSolution.SolutionPath ?? TargetPath) + "' EnableDiagrams=" + EnableDiagrams + ".");
+                    LogPipeline("Pipeline started. Target='" + (_loadedSolution.SolutionPath ?? TargetPath) + "'.");
                     var progress = new Progress<PipelineProgressUpdate>(report =>
                     {
                         ProgressValue = Math.Max(0, Math.Min(100, report.ProgressPercentage));
@@ -446,7 +441,6 @@ namespace ScanSharp.UI.ViewModels
             var scanner = ScannerFactory.CreateDefault();
             var designExtractor = new DesignExtractorService();
             var insightsService = new CodebaseInsightsService();
-            var diagramGenerator = new DiagramGeneratorService();
 
             ReportPipeline(progress, 2, "Loading solution...");
             LogPipeline("Step 1 started: load solution context.");
@@ -482,23 +476,7 @@ namespace ScanSharp.UI.ViewModels
             var insightsModel = insightsService.Generate(designModel);
             LogPipeline("Step 4 completed: classes=" + insightsModel.TotalClasses + " interfaces=" + insightsModel.TotalInterfaces + ".");
 
-            if (EnableDiagrams)
-            {
-                ReportPipeline(progress, 90, "Generating diagrams...");
-                LogPipeline("Step 5 started: generating diagram previews.");
-                await Task.Run(() =>
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    diagramGenerator.GenerateLayeredArchitectureDiagram(designModel);
-                    diagramGenerator.GenerateProjectDependencyDiagram(designModel);
-                }, cancellationToken);
-                LogPipeline("Step 5 completed: diagram previews prepared.");
-            }
-            else
-            {
-                ReportPipeline(progress, 90, "Skipping diagrams in safety mode...");
-                LogPipeline("Step 5 skipped: diagram generation disabled.");
-            }
+            LogPipeline("Step 5 skipped: diagram generation removed.");
 
             ReportPipeline(progress, 96, "Preparing dashboard...");
             LogPipeline("Step 6 started: preparing dashboard handoff.");

@@ -37,7 +37,6 @@
                         <TextBlock Text="{Binding TotalIssues, StringFormat='{}{0} ISSUES FOUND'}" Foreground="White" FontWeight="Bold" FontSize="14"/>
                     </Border>
                     <Button Content="Show Dashboard" Style="{StaticResource PrimaryButton}" Margin="0,0,10,0" Command="{Binding ShowDashboardCommand}" Background="#F97316"/>
-                    <Button Content="Generate Docs" Style="{StaticResource PrimaryButton}" Margin="0,0,10,0" Command="{Binding GenerateDocsCommand}" Background="#6366F1"/>
                     <Button Content="Excel Report" Style="{StaticResource PrimaryButton}" Margin="0,0,10,0" Command="{Binding ExportExcelCommand}" Background="#107C41"/>
                     <Button Content="Export PDF" Style="{StaticResource PrimaryButton}" Margin="0,0,10,0" Command="{Binding ExportPdfCommand}"/>
                     <Button Content="New Scan" Style="{StaticResource SidebarButton}" Command="{Binding NewScanCommand}" Foreground="White"/>

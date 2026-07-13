@@ -225,15 +225,7 @@
                                 <TextBlock Text="{Binding EstimatedScanTime}" FontWeight="Bold" Foreground="#F97316" FontSize="14"/>
                             </StackPanel>
 
-                            <CheckBox Content="Enable diagram preparation during scan"
-                                      IsChecked="{Binding EnableDiagrams}"
-                                      Foreground="{DynamicResource BrushTextPrimary}"
-                                      Margin="0,16,0,0"/>
-                            <TextBlock Text="Turn this off to skip diagram warm-up while debugging performance."
-                                       FontSize="12"
-                                       Foreground="{DynamicResource BrushTextSecondary}"
-                                       Margin="22,4,0,0"
-                                       TextWrapping="Wrap"/>
+
                         </StackPanel>
                     </Border>
 
