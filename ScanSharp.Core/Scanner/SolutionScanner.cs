@@ -1,0 +1,609 @@
+using Newtonsoft.Json.Linq;
+using ScanSharp.Core.Analyzer;
+using ScanSharp.Core.Models;
+using ScanSharp.Core.Rules;
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace ScanSharp.Core.Scanner
+{
+    /// <summary>
+    /// Orchestrates the full scanning pipeline: discovers projects and files,
+    /// routes each file to the appropriate analyzer, executes all applicable rules,
+    /// and aggregates results into a <see cref="ScanResult"/>.
+    /// Files are processed one at a time to keep memory usage bounded.
+    /// </summary>
+    public class SolutionScanner : ISolutionScanner
+    {
+        private readonly RuleEngine _ruleEngine;
+        private readonly IReadOnlyDictionary<string, IFileAnalyzer> _analyzers;
+        private readonly Services.CacheService _cacheService = new Services.CacheService();
+
+        private static readonly Dictionary<string, string> ExtensionToFileType =
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            { ".cs",      FileTypeTokens.CSharp },
+            { ".aspx",    FileTypeTokens.Aspx   },
+            { ".ascx",    FileTypeTokens.Aspx   },
+            { ".master",  FileTypeTokens.Aspx   },
+            { ".js",      FileTypeTokens.Js     },
+            { ".css",     FileTypeTokens.Css    },
+            { ".config",  FileTypeTokens.Config },
+            { ".xml",     FileTypeTokens.Xml    },
+            { ".feature", FileTypeTokens.Xml    },
+        };
+
+        private const string SharePointKeyword = "Microsoft.SharePoint";
+        private const string WebFormsKeyword = "System.Web";
+        private const string WebForms2Keyword = "WebApplication";
+        private const string NetSdkKeyword = "Microsoft.NET.Sdk";
+        private const string AngularCoreKeyword = "@angular/core";
+
+        public SolutionScanner(RuleEngine ruleEngine, IReadOnlyDictionary<string, IFileAnalyzer> analyzers)
+        {
+            _ruleEngine = ruleEngine ?? throw new ArgumentNullException(nameof(ruleEngine));
+            _analyzers = analyzers ?? throw new ArgumentNullException(nameof(analyzers));
+        }
+
+        public async Task<SolutionModel> ScanFolderAsync(string rootPath, CancellationToken cancellationToken = default(CancellationToken))
+        {
+            if (string.IsNullOrWhiteSpace(rootPath)) throw new ArgumentException("Root path must not be empty.");
+            return await Task.Run(() => Discover(rootPath, cancellationToken), cancellationToken);
+        }
+
+        public async Task<ScanResult> ScanAsync(SolutionModel solution, IProgress<ScanProgressReport> progress, CancellationToken cancellationToken = default(CancellationToken))
+        {
+            var stopwatch = Stopwatch.StartNew();
+            var allIssues = new System.Collections.Concurrent.ConcurrentBag<CodeIssue>();
+            var allErrors = new System.Collections.Concurrent.ConcurrentBag<ScanError>();
+
+            var solutionDir = Path.GetDirectoryName(solution.SolutionPath) ?? solution.SolutionPath;
+            var oldCache = _cacheService.LoadCache(solutionDir);
+            var newCache = new Services.ScanCache { SolutionPath = solution.SolutionPath, LastScanDate = DateTime.Now };
+
+            var filesToScan = solution.Projects.SelectMany(p => p.Files.Select(f => new { Path = f, Project = p.ProjectName })).ToList();
+            var totalFiles = filesToScan.Count;
+            var scanned = 0;
+            var semaphore = new SemaphoreSlim(Environment.ProcessorCount * 2);
+
+            var tasks = filesToScan.Select(async file =>
+            {
+                await semaphore.WaitAsync(cancellationToken);
+                try
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+
+                    var hash = _cacheService.ComputeHash(file.Path);
+                    List<CodeIssue> fileIssues;
+
+                    if (oldCache != null && oldCache.FileEntries.TryGetValue(file.Path, out var entry) && entry.Hash == hash)
+                    {
+                        fileIssues = entry.CachedIssues;
+                    }
+                    else
+                    {
+                        fileIssues = await ProcessFileAsync(file.Path, file.Project, allErrors, cancellationToken);
+                    }
+
+                    foreach (var issue in fileIssues)
+                    {
+                        allIssues.Add(issue);
+                    }
+
+                    lock (newCache.FileEntries)
+                    {
+                        newCache.FileEntries[file.Path] = new Services.FileCacheEntry
+                        {
+                            FilePath = file.Path,
+                            Hash = hash,
+                            CachedIssues = fileIssues
+                        };
+                    }
+
+                    var currentScanned = Interlocked.Increment(ref scanned);
+                    progress?.Report(new ScanProgressReport
+                    {
+                        CurrentProject = file.Project,
+                        CurrentFile = Path.GetFileName(file.Path),
+                        FilesScanned = currentScanned,
+                        TotalFiles = totalFiles,
+                        IssuesDetected = allIssues.Count
+                    });
+                }
+                finally
+                {
+                    semaphore.Release();
+                }
+            });
+
+            await Task.WhenAll(tasks);
+            _cacheService.SaveCache(solutionDir, newCache);
+            stopwatch.Stop();
+
+            var issuesList = allIssues.ToList();
+            var score = CalculateScore(solution, issuesList);
+            var summary = BuildSummary(solution, issuesList);
+            summary.OverallGrade = score.Grade;
+            summary.OverallScore = score.OverallScore;
+
+            return new ScanResult
+            {
+                Solution = solution,
+                Issues = issuesList,
+                Errors = allErrors.ToList(),
+                Summary = summary,
+                Score = score,
+                ScanDuration = stopwatch.Elapsed,
+                ScanDate = DateTime.Now
+            };
+        }
+
+        private SolutionModel Discover(string rootPath, CancellationToken ct)
+        {
+            var solution = new SolutionModel
+            {
+                ScanDate = DateTime.Now
+            };
+
+            string slnFile = null;
+            if (File.Exists(rootPath) && rootPath.EndsWith(".sln", StringComparison.OrdinalIgnoreCase))
+            {
+                slnFile = rootPath;
+                solution.SolutionPath = rootPath;
+                solution.SolutionName = Path.GetFileNameWithoutExtension(rootPath);
+                rootPath = Path.GetDirectoryName(rootPath) ?? rootPath;
+            }
+            else if (Directory.Exists(rootPath))
+            {
+                var slnFiles = Directory.GetFiles(rootPath, "*.sln", SearchOption.TopDirectoryOnly);
+                slnFile = slnFiles.FirstOrDefault();
+                solution.SolutionPath = slnFile ?? rootPath;
+                solution.SolutionName = slnFile != null
+                    ? Path.GetFileNameWithoutExtension(slnFile)
+                    : Path.GetFileName(rootPath.TrimEnd(Path.DirectorySeparatorChar));
+            }
+            else
+            {
+                throw new DirectoryNotFoundException("Root path not found: " + rootPath);
+            }
+
+            ct.ThrowIfCancellationRequested();
+
+            var discoveredProjectPaths = new List<string>();
+            var discoveredFrontendDirectories = new List<string>();
+
+            if (slnFile != null)
+            {
+                foreach (var line in File.ReadAllLines(slnFile))
+                {
+                    if (!line.StartsWith("Project(", StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+
+                    var parts = line.Split(',');
+                    if (parts.Length <= 1)
+                    {
+                        continue;
+                    }
+
+                    var relativePath = parts[1].Trim(' ', '"');
+                    if (!relativePath.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    var slnDir = Path.GetDirectoryName(slnFile) ?? string.Empty;
+                    var fullPath = Path.GetFullPath(Path.Combine(slnDir, relativePath));
+                    if (File.Exists(fullPath))
+                    {
+                        discoveredProjectPaths.Add(fullPath);
+                    }
+                }
+            }
+
+            if (discoveredProjectPaths.Count == 0)
+            {
+                discoveredProjectPaths.AddRange(Directory.GetFiles(rootPath, "*.csproj", SearchOption.AllDirectories));
+            }
+
+            discoveredFrontendDirectories.AddRange(DiscoverFrontendDirectories(rootPath));
+
+            if (discoveredProjectPaths.Count == 0 && discoveredFrontendDirectories.Count == 0)
+            {
+                solution.Projects.Add(BuildVirtualProject(rootPath, "Root", ct));
+            }
+            else
+            {
+                foreach (var csproj in discoveredProjectPaths.Distinct(StringComparer.OrdinalIgnoreCase))
+                {
+                    ct.ThrowIfCancellationRequested();
+                    solution.Projects.Add(BuildProjectFromCsproj(csproj, ct));
+                }
+
+                foreach (var frontendDirectory in discoveredFrontendDirectories.Distinct(StringComparer.OrdinalIgnoreCase))
+                {
+                    ct.ThrowIfCancellationRequested();
+                    solution.Projects.Add(BuildFrontendProject(frontendDirectory, ct));
+                }
+            }
+
+            return solution;
+        }
+
+        private ProjectModel BuildProjectFromCsproj(string csprojPath, CancellationToken ct)
+        {
+            var projectDir = Path.GetDirectoryName(csprojPath) ?? string.Empty;
+            var projectName = Path.GetFileNameWithoutExtension(csprojPath);
+            var content = string.Empty;
+
+            try
+            {
+                content = File.ReadAllText(csprojPath);
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine("[SolutionScanner] Cannot read " + csprojPath + ": " + ex.Message);
+            }
+
+            return new ProjectModel
+            {
+                ProjectName = projectName,
+                ProjectPath = csprojPath,
+                ProjectType = DetermineProjectType(content),
+                Files = CollectSupportedFiles(projectDir, ct)
+            };
+        }
+
+        private static ProjectModel BuildVirtualProject(string folder, string name, CancellationToken ct)
+        {
+            return new ProjectModel
+            {
+                ProjectName = name,
+                ProjectPath = folder,
+                ProjectType = "Unknown",
+                Files = CollectSupportedFiles(folder, ct)
+            };
+        }
+
+        private static ProjectModel BuildFrontendProject(string folder, CancellationToken ct)
+        {
+            return new ProjectModel
+            {
+                ProjectName = Path.GetFileName(folder.TrimEnd(Path.DirectorySeparatorChar)),
+                ProjectPath = folder,
+                ProjectType = "AngularFrontend",
+                Files = CollectSupportedFiles(folder, ct)
+            };
+        }
+
+        private static List<string> CollectSupportedFiles(string folder, CancellationToken ct)
+        {
+            var files = new List<string>();
+            try
+            {
+                foreach (var file in EnumerateCandidateFiles(folder, ct))
+                {
+                    var ext = Path.GetExtension(file);
+                    if (ExtensionToFileType.ContainsKey(ext))
+                    {
+                        files.Add(file);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine("[SolutionScanner] File collection error in " + folder + ": " + ex.Message);
+            }
+
+            return files;
+        }
+
+        private static IEnumerable<string> EnumerateCandidateFiles(string rootFolder, CancellationToken ct)
+        {
+            var pendingDirectories = new Stack<string>();
+            pendingDirectories.Push(rootFolder);
+
+            while (pendingDirectories.Count > 0)
+            {
+                ct.ThrowIfCancellationRequested();
+                var current = pendingDirectories.Pop();
+
+                IEnumerable<string> childDirectories;
+                try
+                {
+                    childDirectories = Directory.EnumerateDirectories(current);
+                }
+                catch
+                {
+                    continue;
+                }
+
+                foreach (var childDirectory in childDirectories)
+                {
+                    if (!ShouldSkipDirectory(childDirectory))
+                    {
+                        pendingDirectories.Push(childDirectory);
+                    }
+                }
+
+                IEnumerable<string> currentFiles;
+                try
+                {
+                    currentFiles = Directory.EnumerateFiles(current, "*.*", SearchOption.TopDirectoryOnly);
+                }
+                catch
+                {
+                    continue;
+                }
+
+                foreach (var file in currentFiles)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    yield return file;
+                }
+            }
+        }
+
+        private static string DetermineProjectType(string csprojContent)
+        {
+            if (csprojContent.IndexOf(SharePointKeyword, StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return "SharePoint";
+            }
+
+            if (csprojContent.IndexOf(WebFormsKeyword, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                csprojContent.IndexOf(WebForms2Keyword, StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return "WebForms";
+            }
+
+            if (csprojContent.IndexOf(NetSdkKeyword, StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return csprojContent.IndexOf("Microsoft.NET.Sdk.Web", StringComparison.OrdinalIgnoreCase) >= 0
+                    ? "AspNetCore"
+                    : "DotNetCore";
+            }
+
+            return "ClassLibrary";
+        }
+
+        private static IEnumerable<string> DiscoverFrontendDirectories(string rootPath)
+        {
+            var frontendDirectories = new List<string>();
+            try
+            {
+                foreach (var packageJsonPath in Directory.EnumerateFiles(rootPath, "package.json", SearchOption.AllDirectories))
+                {
+                    var directory = Path.GetDirectoryName(packageJsonPath) ?? string.Empty;
+                    if (ShouldSkipDirectory(directory))
+                    {
+                        continue;
+                    }
+
+                    var angularJsonPath = Path.Combine(directory, "angular.json");
+                    if (File.Exists(angularJsonPath) || PackageJsonContainsAngular(packageJsonPath))
+                    {
+                        frontendDirectories.Add(directory);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine("[SolutionScanner] Frontend discovery error: " + ex.Message);
+            }
+
+            return frontendDirectories;
+        }
+
+        private static bool PackageJsonContainsAngular(string packageJsonPath)
+        {
+            try
+            {
+                var packageJson = JObject.Parse(File.ReadAllText(packageJsonPath));
+                return DependencySectionContains(packageJson["dependencies"] as JObject) ||
+                       DependencySectionContains(packageJson["devDependencies"] as JObject);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static bool DependencySectionContains(JObject dependencies)
+        {
+            if (dependencies == null)
+            {
+                return false;
+            }
+
+            return dependencies.Properties().Any(p => string.Equals(p.Name, AngularCoreKeyword, StringComparison.OrdinalIgnoreCase));
+        }
+
+        private static bool ShouldSkipDirectory(string directory)
+        {
+            if (string.IsNullOrWhiteSpace(directory))
+            {
+                return true;
+            }
+
+            return directory.IndexOf("\\node_modules\\", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   directory.IndexOf("\\bin\\", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   directory.IndexOf("\\obj\\", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   directory.IndexOf("\\.git\\", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        private async Task<List<CodeIssue>> ProcessFileAsync(
+            string filePath,
+            string projectName,
+            System.Collections.Concurrent.ConcurrentBag<ScanError> errors,
+            CancellationToken ct)
+        {
+            ct.ThrowIfCancellationRequested();
+
+            var ext = Path.GetExtension(filePath);
+            string fileType;
+            if (!ExtensionToFileType.TryGetValue(ext, out fileType))
+            {
+                return new List<CodeIssue>();
+            }
+
+            var fileName = Path.GetFileName(filePath);
+            if (fileName.Equals("web.config", StringComparison.OrdinalIgnoreCase) ||
+                fileName.EndsWith(".config", StringComparison.OrdinalIgnoreCase))
+            {
+                fileType = FileTypeTokens.Config;
+            }
+
+            IFileAnalyzer analyzer;
+            if (!_analyzers.TryGetValue(fileType, out analyzer))
+            {
+                return new List<CodeIssue>();
+            }
+
+            FileContext context = null;
+            try
+            {
+                context = await analyzer.BuildContextAsync(filePath, projectName, ct);
+            }
+            catch (Exception ex)
+            {
+                errors.Add(new ScanError
+                {
+                    FilePath = filePath,
+                    ErrorMessage = "Failed to build file context: " + ex.Message
+                });
+                return new List<CodeIssue>();
+            }
+
+            try
+            {
+                if (context == null)
+                {
+                    return new List<CodeIssue>();
+                }
+
+                return _ruleEngine.Execute(context);
+            }
+            catch (Exception ex)
+            {
+                errors.Add(new ScanError
+                {
+                    FilePath = filePath,
+                    ErrorMessage = "Rule engine failure: " + ex.Message
+                });
+                return new List<CodeIssue>();
+            }
+        }
+
+        private static ScanSummary BuildSummary(SolutionModel solution, List<CodeIssue> issues)
+        {
+            var cs = 0;
+            var aspx = 0;
+            var js = 0;
+            var css = 0;
+            var config = 0;
+            var xml = 0;
+            foreach (var project in solution.Projects)
+            {
+                foreach (var file in project.Files)
+                {
+                    switch (Path.GetExtension(file).ToLowerInvariant())
+                    {
+                        case ".cs":
+                            cs++;
+                            break;
+                        case ".aspx":
+                        case ".ascx":
+                        case ".master":
+                            aspx++;
+                            break;
+                        case ".js":
+                            js++;
+                            break;
+                        case ".css":
+                            css++;
+                            break;
+                        case ".config":
+                            config++;
+                            break;
+                        case ".xml":
+                        case ".feature":
+                            xml++;
+                            break;
+                    }
+                }
+            }
+
+            return new ScanSummary
+            {
+                TotalProjects = solution.Projects.Count,
+                TotalFilesScanned = solution.TotalFileCount,
+                TotalIssuesFound = issues.Count,
+                CSharpFiles = cs,
+                AspxFiles = aspx,
+                JavaScriptFiles = js,
+                CssFiles = css,
+                ConfigFiles = config,
+                XmlFiles = xml,
+                SecurityIssues = issues.Count(i => i.IssueType == IssueTypeConstants.Security),
+                PerformanceIssues = issues.Count(i => i.IssueType == IssueTypeConstants.Performance),
+                DocumentationIssues = issues.Count(i => i.IssueType == IssueTypeConstants.Documentation),
+                NamingIssues = issues.Count(i => i.IssueType == IssueTypeConstants.Naming),
+                ComplexityIssues = issues.Count(i => i.IssueType == IssueTypeConstants.Complexity),
+                DeadCodeIssues = issues.Count(i => i.IssueType == IssueTypeConstants.DeadCode),
+                AspNetIssues = issues.Count(i => i.IssueType == IssueTypeConstants.AspNet),
+                SharePointIssues = issues.Count(i => i.IssueType == IssueTypeConstants.SharePoint),
+                JavaScriptIssues = issues.Count(i => i.IssueType == IssueTypeConstants.JavaScript),
+                CssIssues = issues.Count(i => i.IssueType == IssueTypeConstants.Css),
+                ConfigIssues = issues.Count(i => i.IssueType == IssueTypeConstants.Config)
+            };
+        }
+
+        private static QualityScore CalculateScore(SolutionModel solution, List<CodeIssue> issues)
+        {
+            var totalFiles = Math.Max(solution.TotalFileCount, 1);
+            var penalty = issues.Sum(i => SeverityWeight(i.Severity));
+            var normalized = penalty / (totalFiles * 10.0);
+            var overall = Math.Max(0, Math.Min(100, 100 - (normalized * 100)));
+
+            var projectScores = new Dictionary<string, double>();
+            foreach (var project in solution.Projects)
+            {
+                var projectFiles = Math.Max(project.Files.Count, 1);
+                var projectIssues = issues.Where(i => i.ProjectName == project.ProjectName).ToList();
+                var projectPenalty = projectIssues.Sum(i => SeverityWeight(i.Severity));
+                var projectNormalized = projectPenalty / (projectFiles * 10.0);
+                projectScores[project.ProjectName] = Math.Max(0, Math.Min(100, 100 - (projectNormalized * 100)));
+            }
+
+            return new QualityScore
+            {
+                OverallScore = Math.Round(overall, 1),
+                ProjectScores = projectScores
+            };
+        }
+
+        private static int SeverityWeight(Severity severity)
+        {
+            switch (severity)
+            {
+                case Severity.Critical:
+                    return 10;
+                case Severity.High:
+                    return 6;
+                case Severity.Medium:
+                    return 3;
+                case Severity.Low:
+                    return 1;
+                default:
+                    return 0;
+            }
+        }
+    }
+}

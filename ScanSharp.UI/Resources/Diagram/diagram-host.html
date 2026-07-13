@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ScanSharp Diagram Host</title>
+    <script src="__MERMAID_SCRIPT_URI__"></script>
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #0f172a;
+            --card: #1e293b;
+            --border: #334155;
+            --accent: #e11d48;
+            --text: #f8fafc;
+            --muted: #cbd5e1;
+        }
+        * { box-sizing: border-box; }
+        html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: 'Segoe UI', sans-serif; }
+        body.light {
+            color-scheme: light;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --border: #cbd5e1;
+            --accent: #e11d48;
+            --text: #0f172a;
+            --muted: #475569;
+        }
+        #shell { display: flex; flex-direction: column; width: 100%; height: 100%; background: radial-gradient(circle at top right, rgba(225,29,72,0.12), transparent 30%), var(--bg); }
+        #title { padding: 14px 18px 4px 18px; font-size: 15px; font-weight: 600; color: var(--text); }
+        #subtitle { padding: 0 18px 12px 18px; font-size: 12px; color: var(--muted); }
+        #viewport { position: relative; flex: 1; margin: 0 14px 14px 14px; border: 1px solid var(--border); border-radius: 16px; background: linear-gradient(160deg, rgba(255,255,255,0.03), transparent 45%), var(--card); overflow: hidden; cursor: grab; }
+        #viewport.dragging { cursor: grabbing; }
+        #canvas { position: absolute; inset: 0; overflow: auto; }
+        #surface { position: absolute; left: 50%; top: 50%; transform-origin: center center; transition: transform 120ms ease-out; }
+        #surface svg { display: block; max-width: none; height: auto; }
+        #empty, #error { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; text-align: center; padding: 24px; color: var(--muted); }
+        #error { color: #fecdd3; }
+        .show { display: flex !important; }
+    </style>
+</head>
+<body>
+    <div id="shell">
+        <div id="title">Diagram Preview</div>
+        <div id="subtitle">Offline Mermaid rendering powered by local assets.</div>
+        <div id="viewport">
+            <div id="canvas">
+                <div id="surface"></div>
+            </div>
+            <div id="empty" class="show">Select a diagram to preview.</div>
+            <div id="error"></div>
+        </div>
+    </div>
+    <script>
+        (function () {
+            var titleElement = document.getElementById('title');
+            var subtitleElement = document.getElementById('subtitle');
+            var viewport = document.getElementById('viewport');
+            var surface = document.getElementById('surface');
+            var emptyElement = document.getElementById('empty');
+            var errorElement = document.getElementById('error');
+            var state = { zoom: 1, panX: 0, panY: 0, isDragging: false, dragStartX: 0, dragStartY: 0 };
+
+            function applyTheme(isDarkTheme) {
+                document.body.className = isDarkTheme ? '' : 'light';
+                mermaid.initialize({
+                    startOnLoad: false,
+                    securityLevel: 'loose',
+                    theme: 'base',
+                    flowchart: {
+                        htmlLabels: false,
+                        useMaxWidth: false
+                    },
+                    themeVariables: {
+                        primaryColor: isDarkTheme ? '#1e293b' : '#ffffff',
+                        primaryBorderColor: '#e11d48',
+                        primaryTextColor: isDarkTheme ? '#f8fafc' : '#0f172a',
+                        lineColor: isDarkTheme ? '#94a3b8' : '#334155',
+                        secondaryColor: isDarkTheme ? '#0f172a' : '#f8fafc',
+                        tertiaryColor: isDarkTheme ? '#111827' : '#e2e8f0',
+                        background: 'transparent',
+                        mainBkg: isDarkTheme ? '#1e293b' : '#ffffff',
+                        fontFamily: 'Segoe UI',
+                        clusterBkg: isDarkTheme ? '#172033' : '#f8fafc',
+                        clusterBorder: isDarkTheme ? '#475569' : '#94a3b8'
+                    }
+                });
+            }
+
+            function setError(message) {
+                errorElement.textContent = message || '';
+                errorElement.className = message ? 'show' : '';
+                emptyElement.className = '';
+            }
+
+            function setEmpty(message) {
+                emptyElement.textContent = message || 'Select a diagram to preview.';
+                emptyElement.className = 'show';
+                errorElement.className = '';
+                surface.innerHTML = '';
+            }
+
+            function applyTransform() {
+                surface.style.transform = 'translate(' + state.panX + 'px,' + state.panY + 'px) scale(' + state.zoom + ')';
+            }
+
+            function resetPan() {
+                state.panX = 0;
+                state.panY = 0;
+            }
+
+            function getDiagramMetrics(svg) {
+                var viewBox = svg.viewBox && svg.viewBox.baseVal ? svg.viewBox.baseVal : null;
+                var width = viewBox && viewBox.width ? viewBox.width : (svg.getBBox ? svg.getBBox().width : svg.getBoundingClientRect().width || 1200);
+                var height = viewBox && viewBox.height ? viewBox.height : (svg.getBBox ? svg.getBBox().height : svg.getBoundingClientRect().height || 800);
+                return {
+                    width: Math.max(1, Math.ceil(width)),
+                    height: Math.max(1, Math.ceil(height))
+                };
+            }
+
+            function normalizeSvg(svg) {
+                var clone = svg.cloneNode(true);
+                var metrics = getDiagramMetrics(svg);
+                clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+                clone.setAttribute('width', metrics.width);
+                clone.setAttribute('height', metrics.height);
+                clone.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+                clone.style.maxWidth = 'none';
+                clone.style.width = metrics.width + 'px';
+                clone.style.height = metrics.height + 'px';
+                return {
+                    markup: clone.outerHTML,
+                    width: metrics.width,
+                    height: metrics.height
+                };
+            }
+
+            viewport.addEventListener('mousedown', function (event) {
+                if (!surface.innerHTML) {
+                    return;
+                }
+                state.isDragging = true;
+                state.dragStartX = event.clientX - state.panX;
+                state.dragStartY = event.clientY - state.panY;
+                viewport.classList.add('dragging');
+            });
+
+            window.addEventListener('mousemove', function (event) {
+                if (!state.isDragging) {
+                    return;
+                }
+                state.panX = event.clientX - state.dragStartX;
+                state.panY = event.clientY - state.dragStartY;
+                applyTransform();
+            });
+
+            window.addEventListener('mouseup', function () {
+                state.isDragging = false;
+                viewport.classList.remove('dragging');
+            });
+
+            window.scanSharp = {
+                render: async function (payload) {
+                    try {
+                        if (!payload || !payload.mermaidText) {
+                            setEmpty('No Mermaid diagram is available for this selection.');
+                            return true;
+                        }
+
+                        applyTheme(!!payload.isDarkTheme);
+                        titleElement.textContent = payload.title || 'Diagram Preview';
+                        subtitleElement.textContent = 'Zoom, pan, and export the active architecture view.';
+                        setError('');
+                        resetPan();
+                        state.zoom = payload.zoom || 1;
+
+                        var renderResult = await mermaid.render('scanSharpDiagram' + Date.now(), payload.mermaidText);
+                        surface.innerHTML = renderResult.svg;
+                        var renderedSvg = surface.querySelector('svg');
+                        if (renderedSvg) {
+                            var metrics = getDiagramMetrics(renderedSvg);
+                            renderedSvg.setAttribute('width', metrics.width);
+                            renderedSvg.setAttribute('height', metrics.height);
+                            renderedSvg.style.maxWidth = 'none';
+                        }
+                        emptyElement.className = '';
+                        applyTransform();
+                        return true;
+                    } catch (error) {
+                        surface.innerHTML = '';
+                        setError(error && error.message ? error.message : 'Diagram rendering failed.');
+                        return false;
+                    }
+                },
+                applyZoom: function (zoom) {
+                    state.zoom = zoom || 1;
+                    applyTransform();
+                    return true;
+                },
+                setTheme: function (isDarkTheme) {
+                    applyTheme(!!isDarkTheme);
+                    return true;
+                },
+                getSvg: async function () {
+                    var svg = surface.querySelector('svg');
+                    if (!svg) {
+                        return '';
+                    }
+
+                    return normalizeSvg(svg).markup;
+                },
+                getPng: async function (scale) {
+                    var svg = surface.querySelector('svg');
+                    if (!svg) {
+                        return '';
+                    }
+
+                    var exportSvg = normalizeSvg(svg);
+                    var minimumWidth = 2000;
+                    var exportWidth = Math.max(minimumWidth, Math.round(exportSvg.width * (scale || 1)));
+                    var exportHeight = Math.max(1, Math.round((exportSvg.height / exportSvg.width) * exportWidth));
+                    var svgBlob = new Blob([exportSvg.markup], { type: 'image/svg+xml;charset=utf-8' });
+                    var url = URL.createObjectURL(svgBlob);
+                    try {
+                        var image = await new Promise(function (resolve, reject) {
+                            var element = new Image();
+                            element.onload = function () { resolve(element); };
+                            element.onerror = reject;
+                            element.src = url;
+                        });
+
+                        var canvas = document.createElement('canvas');
+                        canvas.width = exportWidth;
+                        canvas.height = exportHeight;
+                        var context = canvas.getContext('2d');
+                        context.fillStyle = document.body.className === 'light' ? '#ffffff' : '#ffffff';
+                        context.fillRect(0, 0, exportWidth, exportHeight);
+                        context.drawImage(image, 0, 0, exportWidth, exportHeight);
+                        return canvas.toDataURL('image/png').split(',')[1];
+                    } finally {
+                        URL.revokeObjectURL(url);
+                    }
+                }
+            };
+        })();
+    </script>
+</body>
+</html>
+

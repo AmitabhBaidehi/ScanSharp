@@ -1,0 +1,611 @@
+using ScanSharp.Core.Models;
+using ScanSharp.Core.Scanner;
+using ScanSharp.Core.Services;
+using System;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Input;
+
+namespace ScanSharp.UI.ViewModels
+{
+    /// <summary>
+    /// Main shell view model that keeps the UI responsive while the scan pipeline runs in the background.
+    /// </summary>
+    public class MainViewModel : INotifyPropertyChanged
+    {
+        private const int PipelineTimeoutMinutes = 2;
+        private static readonly object LogSync = new object();
+        private static readonly string PipelineLogPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ScanSharp_Pipeline.log");
+
+        private string _targetPath = string.Empty;
+        private bool _isScanning;
+        private double _progressValue;
+        private string _currentStatus = "Ready to Scan";
+        private ObservableCollection<TreeNodeModel> _projectTree = new ObservableCollection<TreeNodeModel>();
+        private bool _hasSolution;
+        private bool _isScanReady;
+        private bool _enableDiagrams = true;
+        private int _totalProjects;
+        private int _totalFiles;
+        private int _csFilesCount;
+        private int _aspxFilesCount;
+        private int _jsFilesCount;
+        private int _cssFilesCount;
+        private int _configFilesCount;
+        private int _xmlFilesCount;
+        private string _estimatedScanTime = "0 minutes";
+        private SolutionModel _loadedSolution;
+        private CancellationTokenSource _scanCancellationTokenSource;
+
+        public string TargetPath
+        {
+            get => _targetPath;
+            set { _targetPath = value; OnPropertyChanged(); }
+        }
+
+        public bool IsScanning
+        {
+            get => _isScanning;
+            set
+            {
+                _isScanning = value;
+                OnPropertyChanged();
+                CommandManager.InvalidateRequerySuggested();
+            }
+        }
+
+        public double ProgressValue
+        {
+            get => _progressValue;
+            set { _progressValue = value; OnPropertyChanged(); }
+        }
+
+        public string CurrentStatus
+        {
+            get => _currentStatus;
+            set { _currentStatus = value; OnPropertyChanged(); }
+        }
+
+        public ObservableCollection<TreeNodeModel> ProjectTree
+        {
+            get => _projectTree;
+            set { _projectTree = value; OnPropertyChanged(); }
+        }
+
+        public bool HasSolution
+        {
+            get => _hasSolution;
+            set { _hasSolution = value; OnPropertyChanged(); }
+        }
+
+        public bool IsScanReady
+        {
+            get => _isScanReady;
+            set
+            {
+                _isScanReady = value;
+                OnPropertyChanged();
+                CommandManager.InvalidateRequerySuggested();
+            }
+        }
+
+        public bool EnableDiagrams
+        {
+            get => _enableDiagrams;
+            set { _enableDiagrams = value; OnPropertyChanged(); }
+        }
+
+        public int TotalProjects
+        {
+            get => _totalProjects;
+            set { _totalProjects = value; OnPropertyChanged(); }
+        }
+
+        public int TotalFiles
+        {
+            get => _totalFiles;
+            set { _totalFiles = value; OnPropertyChanged(); }
+        }
+
+        public int CsFilesCount
+        {
+            get => _csFilesCount;
+            set { _csFilesCount = value; OnPropertyChanged(); }
+        }
+
+        public int AspxFilesCount
+        {
+            get => _aspxFilesCount;
+            set { _aspxFilesCount = value; OnPropertyChanged(); }
+        }
+
+        public int JsFilesCount
+        {
+            get => _jsFilesCount;
+            set { _jsFilesCount = value; OnPropertyChanged(); }
+        }
+
+        public int CssFilesCount
+        {
+            get => _cssFilesCount;
+            set { _cssFilesCount = value; OnPropertyChanged(); }
+        }
+
+        public int ConfigFilesCount
+        {
+            get => _configFilesCount;
+            set { _configFilesCount = value; OnPropertyChanged(); }
+        }
+
+        public int XmlFilesCount
+        {
+            get => _xmlFilesCount;
+            set { _xmlFilesCount = value; OnPropertyChanged(); }
+        }
+
+        public string EstimatedScanTime
+        {
+            get => _estimatedScanTime;
+            set { _estimatedScanTime = value; OnPropertyChanged(); }
+        }
+
+        public ICommand BrowseCommand { get; }
+        public ICommand StartScanCommand { get; }
+        public ICommand DroppedFolderCommand { get; }
+        public ICommand CancelScanCommand { get; }
+        public ICommand RuleSettingsCommand { get; }
+        public ICommand HelpCommand { get; }
+        public ICommand ToggleThemeCommand { get; }
+
+        public MainViewModel()
+        {
+            BrowseCommand = new RelayCommand(_ => ExecuteBrowseFolderCommand());
+            StartScanCommand = new RelayCommand(async _ => await StartScanAsync(), _ => IsScanReady && !IsScanning);
+            DroppedFolderCommand = new RelayCommand(folder => HandleFolderSelected(folder as string));
+            CancelScanCommand = new RelayCommand(_ => CancelScan(), _ => IsScanning);
+            RuleSettingsCommand = new RelayCommand(_ => OpenRuleSettings());
+            HelpCommand = new RelayCommand(_ => OpenHelp());
+            ToggleThemeCommand = new RelayCommand(_ => ScanSharp.UI.Services.ThemeService.Instance.ToggleTheme());
+        }
+
+        public event PropertyChangedEventHandler PropertyChanged;
+
+        private void OpenRuleSettings()
+        {
+            new Views.RuleSettingsWindow().ShowDialog();
+        }
+
+        private void OpenHelp()
+        {
+            new Views.HelpWindow().ShowDialog();
+        }
+
+        private void ExecuteBrowseFolderCommand()
+        {
+            using (var dialog = new System.Windows.Forms.FolderBrowserDialog())
+            {
+                if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+                {
+                    HandleFolderSelected(dialog.SelectedPath);
+                }
+            }
+        }
+
+        private async void HandleFolderSelected(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                return;
+            }
+
+            TargetPath = path;
+            ProjectTree.Clear();
+            HasSolution = false;
+            IsScanReady = false;
+            CurrentStatus = "Grooming folder structure...";
+
+            try
+            {
+                LogPipeline("Folder load started for '" + path + "'.");
+                var scanner = ScannerFactory.CreateDefault();
+                _loadedSolution = await scanner.ScanFolderAsync(path);
+
+                PopulateTree(_loadedSolution);
+                CalculateSummary(_loadedSolution);
+
+                HasSolution = true;
+                IsScanReady = true;
+                CurrentStatus = "Ready to Scan";
+                LogPipeline("Folder load completed. Projects=" + TotalProjects + " Files=" + TotalFiles + ".");
+            }
+            catch (Exception ex)
+            {
+                CurrentStatus = "Error loading folder: " + ex.Message;
+                LogPipeline("Folder load failed: " + ex);
+                MessageBox.Show(
+                    "Failed to load the selected folder.\n\n" + ex.Message,
+                    "ScanSharp Error",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
+        }
+
+        private void PopulateTree(SolutionModel solution)
+        {
+            var root = new TreeNodeModel
+            {
+                Name = solution.SolutionName,
+                Type = NodeType.Solution,
+                FullPath = solution.SolutionPath,
+                IsExpanded = true
+            };
+
+            foreach (var project in solution.Projects)
+            {
+                var projectNode = new TreeNodeModel
+                {
+                    Name = project.ProjectName,
+                    Type = NodeType.Project,
+                    FullPath = project.ProjectPath,
+                    IsExpanded = true
+                };
+                root.Children.Add(projectNode);
+
+                foreach (var file in project.Files)
+                {
+                    AddFileToProjectNode(projectNode, file);
+                }
+            }
+
+            ProjectTree.Add(root);
+        }
+
+        private void AddFileToProjectNode(TreeNodeModel projectNode, string filePath)
+        {
+            var projectDirectory = Path.GetDirectoryName(projectNode.FullPath) ?? string.Empty;
+            var relativePath = GetRelativePath(projectDirectory, filePath);
+            var parts = relativePath.Split(Path.DirectorySeparatorChar);
+
+            var currentParent = projectNode;
+            for (var i = 0; i < parts.Length - 1; i++)
+            {
+                var folderName = parts[i];
+                var folderNode = currentParent.Children
+                    .FirstOrDefault(child => child.Name == folderName && child.Type == NodeType.Folder);
+
+                if (folderNode == null)
+                {
+                    folderNode = new TreeNodeModel
+                    {
+                        Name = folderName,
+                        Type = NodeType.Folder,
+                        FullPath = Path.Combine(currentParent.FullPath, folderName)
+                    };
+                    currentParent.Children.Add(folderNode);
+                }
+
+                currentParent = folderNode;
+            }
+
+            currentParent.Children.Add(new TreeNodeModel
+            {
+                Name = Path.GetFileName(filePath),
+                Type = NodeType.File,
+                FullPath = filePath,
+                IsChecked = true
+            });
+        }
+
+        private static string GetRelativePath(string fromPath, string toPath)
+        {
+            if (string.IsNullOrEmpty(fromPath))
+            {
+                return toPath;
+            }
+
+            if (!fromPath.EndsWith(Path.DirectorySeparatorChar.ToString()))
+            {
+                fromPath += Path.DirectorySeparatorChar;
+            }
+
+            var fromUri = new Uri(fromPath);
+            var toUri = new Uri(toPath);
+            var relativeUri = fromUri.MakeRelativeUri(toUri);
+            return Uri.UnescapeDataString(relativeUri.ToString()).Replace('/', Path.DirectorySeparatorChar);
+        }
+
+        private void CalculateSummary(SolutionModel solution)
+        {
+            TotalProjects = solution.Projects.Count;
+            TotalFiles = solution.TotalFileCount;
+            CsFilesCount = 0;
+            AspxFilesCount = 0;
+            JsFilesCount = 0;
+            CssFilesCount = 0;
+            ConfigFilesCount = 0;
+            XmlFilesCount = 0;
+
+            foreach (var project in solution.Projects)
+            {
+                foreach (var file in project.Files)
+                {
+                    var extension = Path.GetExtension(file).ToLowerInvariant();
+                    if (extension == ".cs")
+                    {
+                        CsFilesCount++;
+                    }
+                    else if (extension == ".aspx" || extension == ".ascx" || extension == ".master")
+                    {
+                        AspxFilesCount++;
+                    }
+                    else if (extension == ".js")
+                    {
+                        JsFilesCount++;
+                    }
+                    else if (extension == ".css")
+                    {
+                        CssFilesCount++;
+                    }
+                    else if (extension == ".config")
+                    {
+                        ConfigFilesCount++;
+                    }
+                    else if (extension == ".xml" || extension == ".feature")
+                    {
+                        XmlFilesCount++;
+                    }
+                }
+            }
+
+            EstimatedScanTime = (int)Math.Ceiling(TotalFiles / 100.0) + " minutes";
+        }
+
+        private async Task StartScanAsync()
+        {
+            if (_loadedSolution == null || IsScanning)
+            {
+                return;
+            }
+
+            IsScanning = true;
+            ProgressValue = 0;
+            CurrentStatus = "Preparing scan pipeline...";
+
+            using (var timeoutCts = new CancellationTokenSource(TimeSpan.FromMinutes(PipelineTimeoutMinutes)))
+            using (var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(timeoutCts.Token))
+            {
+                _scanCancellationTokenSource = linkedCts;
+                var pipelineStopwatch = Stopwatch.StartNew();
+
+                try
+                {
+                    LogPipeline("Pipeline started. Target='" + (_loadedSolution.SolutionPath ?? TargetPath) + "' EnableDiagrams=" + EnableDiagrams + ".");
+                    var progress = new Progress<PipelineProgressUpdate>(report =>
+                    {
+                        ProgressValue = Math.Max(0, Math.Min(100, report.ProgressPercentage));
+                        CurrentStatus = report.StatusMessage;
+                    });
+
+                    var pipelineResult = await Task.Run(
+                        () => RunFullPipelineAsync(_loadedSolution, progress, linkedCts.Token),
+                        linkedCts.Token);
+
+                    ProgressValue = 100;
+                    CurrentStatus = "Scan complete. Opening dashboard...";
+                    LogPipeline("Pipeline completed in " + pipelineStopwatch.Elapsed + ". Issues=" + pipelineResult.ScanResult.Issues.Count + ".");
+
+                    await Application.Current.Dispatcher.InvokeAsync(() => OpenPostScanWindows(pipelineResult));
+                }
+                catch (OperationCanceledException)
+                {
+                    var timedOut = timeoutCts.IsCancellationRequested;
+                    CurrentStatus = timedOut
+                        ? "Scan canceled after exceeding the 2 minute safety limit."
+                        : "Scan canceled.";
+                    LogPipeline("Pipeline canceled. TimedOut=" + timedOut + ".");
+
+                    MessageBox.Show(
+                        timedOut
+                            ? "The scan exceeded the 2 minute safety limit and was canceled to keep the UI responsive."
+                            : "The scan was canceled before completion.",
+                        "ScanSharp",
+                        MessageBoxButton.OK,
+                        timedOut ? MessageBoxImage.Warning : MessageBoxImage.Information);
+                }
+                catch (Exception ex)
+                {
+                    CurrentStatus = "Error: " + ex.Message;
+                    LogPipeline("Pipeline failed: " + ex);
+                    MessageBox.Show(
+                        "ScanSharp could not complete the scan pipeline.\n\n" + ex.Message,
+                        "ScanSharp Error",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Error);
+                }
+                finally
+                {
+                    pipelineStopwatch.Stop();
+                    IsScanning = false;
+                    _scanCancellationTokenSource = null;
+                }
+            }
+        }
+
+        private async Task<ScanPipelineResult> RunFullPipelineAsync(
+            SolutionModel solution,
+            IProgress<PipelineProgressUpdate> progress,
+            CancellationToken cancellationToken)
+        {
+            var scanner = ScannerFactory.CreateDefault();
+            var designExtractor = new DesignExtractorService();
+            var insightsService = new CodebaseInsightsService();
+            var diagramGenerator = new DiagramGeneratorService();
+
+            ReportPipeline(progress, 2, "Loading solution...");
+            LogPipeline("Step 1 started: load solution context.");
+            cancellationToken.ThrowIfCancellationRequested();
+            await Task.Yield();
+            LogPipeline("Step 1 completed: solution context ready.");
+
+            ReportPipeline(progress, 6, "Scanning...");
+            LogPipeline("Step 2 started: scanning codebase.");
+            var scanProgress = new Progress<ScanProgressReport>(report =>
+            {
+                var fileProgress = report.TotalFiles > 0 ? (double)report.FilesScanned / report.TotalFiles : 0d;
+                var stageProgress = 6d + (fileProgress * 54d);
+                ReportPipeline(
+                    progress,
+                    stageProgress,
+                    string.Format(
+                        "Scanning {0} ({1}/{2})...",
+                        string.IsNullOrWhiteSpace(report.CurrentFile) ? "files" : report.CurrentFile,
+                        report.FilesScanned,
+                        Math.Max(report.TotalFiles, 1)));
+            });
+            var scanResult = await scanner.ScanAsync(solution, scanProgress, cancellationToken);
+            LogPipeline("Step 2 completed: issues=" + scanResult.Issues.Count + " errors=" + scanResult.Errors.Count + ".");
+
+            ReportPipeline(progress, 64, "Extracting design...");
+            LogPipeline("Step 3 started: extracting design model.");
+            var designModel = await designExtractor.ExtractAsync(scanResult.Solution, cancellationToken);
+            LogPipeline("Step 3 completed: projects=" + designModel.Projects.Count + ".");
+
+            ReportPipeline(progress, 78, "Generating insights...");
+            LogPipeline("Step 4 started: generating architecture insights.");
+            var insightsModel = insightsService.Generate(designModel);
+            LogPipeline("Step 4 completed: classes=" + insightsModel.TotalClasses + " interfaces=" + insightsModel.TotalInterfaces + ".");
+
+            if (EnableDiagrams)
+            {
+                ReportPipeline(progress, 90, "Generating diagrams...");
+                LogPipeline("Step 5 started: generating diagram previews.");
+                await Task.Run(() =>
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    diagramGenerator.GenerateLayeredArchitectureDiagram(designModel);
+                    diagramGenerator.GenerateProjectDependencyDiagram(designModel);
+                }, cancellationToken);
+                LogPipeline("Step 5 completed: diagram previews prepared.");
+            }
+            else
+            {
+                ReportPipeline(progress, 90, "Skipping diagrams in safety mode...");
+                LogPipeline("Step 5 skipped: diagram generation disabled.");
+            }
+
+            ReportPipeline(progress, 96, "Preparing dashboard...");
+            LogPipeline("Step 6 started: preparing dashboard handoff.");
+            cancellationToken.ThrowIfCancellationRequested();
+            LogPipeline("Step 6 completed: dashboard handoff ready.");
+
+            return new ScanPipelineResult
+            {
+                ScanResult = scanResult,
+                DesignModel = designModel,
+                InsightsModel = insightsModel
+            };
+        }
+
+        private void OpenPostScanWindows(ScanPipelineResult result)
+        {
+            var resultsVm = new ScanResultsViewModel(result.ScanResult);
+            var resultsWindow = new Views.ScanResultsWindow(resultsVm);
+            resultsWindow.Show();
+
+            var dashboardWindow = new Views.DashboardWindow(result.ScanResult, result.DesignModel, result.InsightsModel)
+            {
+                Owner = resultsWindow
+            };
+            dashboardWindow.Show();
+
+            var mainWindow = Application.Current.Windows.OfType<Views.MainWindow>().FirstOrDefault(window => window.IsActive)
+                             ?? Application.Current.Windows.OfType<Views.MainWindow>().FirstOrDefault();
+            mainWindow?.Close();
+        }
+
+        private void CancelScan()
+        {
+            _scanCancellationTokenSource?.Cancel();
+            CurrentStatus = "Canceling scan...";
+            LogPipeline("Cancellation requested by user.");
+        }
+
+        private static void ReportPipeline(IProgress<PipelineProgressUpdate> progress, double progressValue, string statusMessage)
+        {
+            progress?.Report(new PipelineProgressUpdate
+            {
+                ProgressPercentage = progressValue,
+                StatusMessage = statusMessage
+            });
+        }
+
+        private static void LogPipeline(string message)
+        {
+            try
+            {
+                lock (LogSync)
+                {
+                    File.AppendAllText(
+                        PipelineLogPath,
+                        DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff") + " " + message + Environment.NewLine);
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        protected void OnPropertyChanged([CallerMemberName] string propertyName = null)
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        }
+    }
+
+    internal sealed class PipelineProgressUpdate
+    {
+        public double ProgressPercentage { get; set; }
+        public string StatusMessage { get; set; }
+    }
+
+    internal sealed class ScanPipelineResult
+    {
+        public ScanResult ScanResult { get; set; }
+        public SolutionDesignModel DesignModel { get; set; }
+        public CodebaseInsightsModel InsightsModel { get; set; }
+    }
+
+    public class RelayCommand : ICommand
+    {
+        private readonly Action<object> _execute;
+        private readonly Predicate<object> _canExecute;
+
+        public RelayCommand(Action<object> execute, Predicate<object> canExecute = null)
+        {
+            _execute = execute ?? throw new ArgumentNullException(nameof(execute));
+            _canExecute = canExecute;
+        }
+
+        public bool CanExecute(object parameter)
+        {
+            return _canExecute == null || _canExecute(parameter);
+        }
+
+        public void Execute(object parameter)
+        {
+            _execute(parameter);
+        }
+
+        public event EventHandler CanExecuteChanged
+        {
+            add => CommandManager.RequerySuggested += value;
+            remove => CommandManager.RequerySuggested -= value;
+        }
+    }
+}

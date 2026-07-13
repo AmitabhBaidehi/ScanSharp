@@ -1,0 +1,112 @@
+<Window x:Class="ScanSharp.UI.Views.HelpWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Help &amp; Documentation — ScanSharp" Height="600" Width="900"
+        WindowStartupLocation="CenterScreen" Background="White">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- HEADER -->
+        <Border Grid.Row="0" Background="#F97316" Padding="30,20">
+            <StackPanel>
+                <TextBlock Text="HELP &amp; DOCUMENTATION" FontSize="20" FontWeight="Bold" Foreground="White"/>
+                <TextBlock Text="Learn how to use ScanSharp and explore rule references" Foreground="#FFEDD5" Margin="0,5,0,0"/>
+            </StackPanel>
+        </Border>
+
+        <!-- TABS -->
+        <TabControl x:Name="MainTabs" Grid.Row="1" BorderThickness="0" Background="Transparent" Padding="20">
+            <TabControl.Resources>
+                <Style TargetType="TabItem">
+                    <Setter Property="FontSize" Value="14"/>
+                    <Setter Property="Padding" Value="20,10"/>
+                </Style>
+            </TabControl.Resources>
+
+            <TabItem Header="Getting Started">
+                <ScrollViewer>
+                    <StackPanel Margin="0,10">
+                        <TextBlock Text="Quick Start Guide" FontSize="18" FontWeight="Bold" Foreground="#1F2937" Margin="0,0,0,15"/>
+                        <TextBlock Text="1. Select your project folder using the 'Browse' button or drag and drop it." TextWrapping="Wrap" Margin="0,0,0,8"/>
+                        <TextBlock Text="2. Review the pre-scan summary to see how many files will be analyzed." TextWrapping="Wrap" Margin="0,0,0,8"/>
+                        <TextBlock Text="3. (Optional) Configure rules in 'Rule Settings' menu." TextWrapping="Wrap" Margin="0,0,0,8"/>
+                        <TextBlock Text="4. Click 'START SCAN' to begin the analysis." TextWrapping="Wrap" Margin="0,0,0,8"/>
+                        <TextBlock Text="5. View issues in the results dashboard and export a PDF report." TextWrapping="Wrap" Margin="0,0,0,8"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="Rule Reference">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="ScanSharp includes 60 automated code review rules spanning Security, Performance, and SharePoint best practices." TextWrapping="Wrap" Margin="0,0,0,20" Foreground="#6B7280"/>
+                    
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding AllRules}" AutoGenerateColumns="False" IsReadOnly="True" GridLinesVisibility="None" Padding="10">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="ID" Binding="{Binding RuleId}" Width="60"/>
+                            <DataGridTextColumn Header="Category" Binding="{Binding Category}" Width="100"/>
+                            <DataGridTextColumn Header="Description" Binding="{Binding Description}" Width="*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="Understanding the Report">
+                <ScrollViewer>
+                    <StackPanel Margin="0,10">
+                        <TextBlock Text="Interpreting Severity" FontSize="18" FontWeight="Bold" Foreground="#1F2937" Margin="0,0,0,15"/>
+                        <BulletDecorator Margin="0,0,0,10">
+                            <TextBlock Text="Critical: Security vulnerabilities that must be addressed immediately." TextWrapping="Wrap"/>
+                        </BulletDecorator>
+                        <BulletDecorator Margin="0,0,0,10">
+                            <TextBlock Text="High: Major performance or stability impacts." TextWrapping="Wrap"/>
+                        </BulletDecorator>
+                        <BulletDecorator Margin="0,0,0,10">
+                            <TextBlock Text="Medium: Standard code quality and documentation issues." TextWrapping="Wrap"/>
+                        </BulletDecorator>
+                        <BulletDecorator Margin="0,0,0,10">
+                            <TextBlock Text="Low: Minor style and convention infractions." TextWrapping="Wrap"/>
+                        </BulletDecorator>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="Custom Rules">
+                <ScrollViewer>
+                    <StackPanel Margin="0,10">
+                        <TextBlock Text="How to Add or Remove Rules" FontSize="18" FontWeight="Bold" Foreground="#1F2937" Margin="0,0,0,15"/>
+                        <TextBlock Text="Managing rules is easy in ScanSharp. You can add or remove rules to customize your analysis results." TextWrapping="Wrap" Margin="0,0,0,15"/>
+                        
+                        <TextBlock Text="Adding a Rule" FontSize="14" FontWeight="Bold" Margin="0,0,0,5"/>
+                        <TextBlock Text="1. Go to 'Rule Settings' from the main dashboard." TextWrapping="Wrap" Margin="10,0,0,5"/>
+                        <TextBlock Text="2. Click the '+ Add Rule' button in the toolbar." TextWrapping="Wrap" Margin="10,0,0,5"/>
+                        <TextBlock Text="3. Enter a unique Rule ID, a Category, and the Description." TextWrapping="Wrap" Margin="10,0,0,5"/>
+                        <TextBlock Text="4. Specify the Severity level and Recommendation for resolving issues." TextWrapping="Wrap" Margin="10,0,0,15"/>
+                        
+                        <TextBlock Text="Removing a Rule" FontSize="14" FontWeight="Bold" Margin="0,0,0,5"/>
+                        <TextBlock Text="1. Select the rule you want to delete from the list." TextWrapping="Wrap" Margin="10,0,0,5"/>
+                        <TextBlock Text="2. Click the '- Remove' button." TextWrapping="Wrap" Margin="10,0,0,15"/>
+                        
+                        <TextBlock Text="💡 Tip: Remember to 'Save' after making changes. The engine will use the new rules on the next scan." 
+                                   Background="#EFF6FF" Padding="15" Margin="0,10,0,0" Foreground="#1E40AF" FontWeight="SemiBold"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="About">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                    <TextBlock Text="ScanSharp" FontSize="24" FontWeight="Bold" Foreground="#F97316" HorizontalAlignment="Center"/>
+                    <TextBlock Text="Version 1.0.0" Foreground="#9CA3AF" HorizontalAlignment="Center" Margin="0,2,0,20"/>
+                    <TextBlock Text="Enterprise Static Code Analysis Tool" Foreground="#4B5563" HorizontalAlignment="Center"/>
+                    <TextBlock Text="Developed with 🧡 by Amitabh Baidehi" Foreground="#9CA3AF" FontSize="12" Margin="0,50,0,0" HorizontalAlignment="Center"/>
+                </StackPanel>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</Window>

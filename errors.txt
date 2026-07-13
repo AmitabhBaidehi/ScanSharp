@@ -1,0 +1,13 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  ScanSharp.Core -> E:\Backup\ScanSharp\ScanSharp.Core\bin\Debug\net48\ScanSharp.Core.dll
+  ScanSharp.Tests -> E:\Backup\ScanSharp\ScanSharp.Tests\bin\Debug\net48\ScanSharp.Tests.dll
+E:\Backup\ScanSharp\ScanSharp.UI\Views\DocumentGenerationWindow.xaml(76,51): error MC3072: The property 'Height' does not exist in XML namespace 'http://schemas.microsoft.com/winfx/2006/xaml/presentation'. Line 76 Position 51. [E:\Backup\ScanSharp\ScanSharp.UI\ScanSharp.UI.csproj]
+
+Build FAILED.
+
+E:\Backup\ScanSharp\ScanSharp.UI\Views\DocumentGenerationWindow.xaml(76,51): error MC3072: The property 'Height' does not exist in XML namespace 'http://schemas.microsoft.com/winfx/2006/xaml/presentation'. Line 76 Position 51. [E:\Backup\ScanSharp\ScanSharp.UI\ScanSharp.UI.csproj]
+    0 Warning(s)
+    1 Error(s)
+
+Time Elapsed 00:00:01.73

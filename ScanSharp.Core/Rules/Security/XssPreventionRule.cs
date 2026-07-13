@@ -1,0 +1,73 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using ScanSharp.Core.Models;
+using ScanSharp.Core.Scanner;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+
+namespace ScanSharp.Core.Rules.Security
+{
+    /// <summary>
+    /// CR028 — Prevent XSS.
+    /// Detection: [ROSLYN-AST] + [REGEX] — Finds Response.Write() calls where 
+    /// the argument is not wrapped in HttpUtility.HtmlEncode() or Server.HtmlEncode().
+    /// </summary>
+    public class XssPreventionRule : CodeReviewRuleBase
+    {
+        private static readonly Regex UnencodedWriteRegex = new Regex(
+            @"Response\.Write\s*\([^)]*(?!HtmlEncode)", 
+            RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+        /// <inheritdoc/>
+        public override string RuleId => "CR028";
+
+        /// <inheritdoc/>
+        public override string Description => "Response.Write output must be HTML-encoded to prevent XSS.";
+
+        /// <inheritdoc/>
+        protected override string Recommendation =>
+            "Wrap output variables in HttpUtility.HtmlEncode() or Server.HtmlEncode() before writing to the response.";
+
+        /// <inheritdoc/>
+        public override string Category => IssueTypeConstants.Security;
+
+        /// <inheritdoc/>
+        public override Severity Severity => Severity.High;
+
+        /// <inheritdoc/>
+        public override bool AppliesTo(string fileType) => fileType == FileTypeTokens.CSharp;
+
+        /// <inheritdoc/>
+        public override List<CodeIssue> Analyze(FileContext context)
+        {
+            var issues = new List<CodeIssue>();
+
+            if (context.SyntaxTree is null) return issues;
+
+            var root = context.SyntaxTree.GetRoot();
+            var invocations = root.DescendantNodes().OfType<InvocationExpressionSyntax>();
+
+            foreach (var inv in invocations)
+            {
+                var text = inv.ToString();
+                if (text.Contains("Response.Write") && !IsEncoded(text))
+                {
+                    var lineNum = inv.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+                    issues.Add(CreateIssue(context, lineNum, 
+                        description: "Possible XSS vulnerability: Output is sent to Response.Write without HTML encoding."));
+                }
+            }
+
+            return issues;
+        }
+
+        private static bool IsEncoded(string expression)
+        {
+            return expression.Contains("HtmlEncode") || 
+                   expression.Contains("UrlEncode") ||
+                   expression.Contains("AttributeEncode");
+        }
+    }
+}

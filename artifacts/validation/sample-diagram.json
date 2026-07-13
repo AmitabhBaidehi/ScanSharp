@@ -1,0 +1,1 @@
+﻿{"title":"Layered Architecture","mermaidText":"flowchart TD\nA[UI] --> B[Business]\nB --> C[Data]","theme":"neutral"}

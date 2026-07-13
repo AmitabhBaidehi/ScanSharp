@@ -1,0 +1,238 @@
+using OfficeOpenXml;
+using OfficeOpenXml.Style;
+using ScanSharp.Core.Models;
+using System;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+
+namespace ScanSharp.Core.Report
+{
+    public class ExcelReportGenerator
+    {
+        public void ExportToExcel(ScanResult result, string outputPath)
+        {
+            using (var package = new ExcelPackage())
+            {
+                // 1. Summary Sheet
+                var summarySheet = package.Workbook.Worksheets.Add("Summary");
+                CreateSummarySheet(summarySheet, result);
+
+                // 2. All Issues Sheet
+                var issuesSheet = package.Workbook.Worksheets.Add("All Issues");
+                CreateIssuesSheet(issuesSheet, result);
+
+                // 3. Security Issues (Red Tab)
+                var securitySheet = package.Workbook.Worksheets.Add("Security Issues");
+                securitySheet.TabColor = Color.Red;
+                CreateCategorySheet(securitySheet, result, IssueTypeConstants.Security);
+
+                // 4. Performance Issues (Orange Tab)
+                var perfSheet = package.Workbook.Worksheets.Add("Performance Issues");
+                perfSheet.TabColor = Color.Orange;
+                CreateCategorySheet(perfSheet, result, IssueTypeConstants.Performance);
+
+                // 5. By Project
+                var projectSheet = package.Workbook.Worksheets.Add("By Project");
+                CreateByProjectSheet(projectSheet, result);
+
+                // 6. Rule Summary
+                var ruleSheet = package.Workbook.Worksheets.Add("Rule Summary");
+                CreateRuleSummarySheet(ruleSheet, result);
+
+                // Finalize and save
+                FileInfo fi = new FileInfo(outputPath);
+                if (fi.Exists) fi.Delete();
+                package.SaveAs(fi);
+            }
+        }
+
+        private void CreateSummarySheet(ExcelWorksheet sheet, ScanResult result)
+        {
+            // Title
+            sheet.Cells["A1:D1"].Merge = true;
+            sheet.Cells["A1"].Value = "ScanSharp Report — " + result.SolutionName;
+            sheet.Cells["A1"].Style.Font.Size = 20;
+            sheet.Cells["A1"].Style.Font.Bold = true;
+            
+            sheet.Cells["A3"].Value = "Scan Date:";
+            sheet.Cells["B3"].Value = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
+            
+            sheet.Cells["A4"].Value = "Overall Score:";
+            sheet.Cells["B4"].Value = result.Summary.OverallScore + "%";
+            
+            sheet.Cells["A5"].Value = "Grade:";
+            sheet.Cells["B5"].Value = result.Summary.OverallGrade;
+
+            // Issue Matrix Table
+            sheet.Cells["A7"].Value = "Issue Breakdown (Category x Severity)";
+            sheet.Cells["A7"].Style.Font.Bold = true;
+            
+            string[] severities = { "Critical", "High", "Medium", "Low" };
+            string[] categories = { 
+                IssueTypeConstants.Documentation, IssueTypeConstants.DeadCode, IssueTypeConstants.Naming,
+                IssueTypeConstants.Complexity, IssueTypeConstants.Security, IssueTypeConstants.Performance,
+                IssueTypeConstants.AspNet, IssueTypeConstants.SharePoint, IssueTypeConstants.JavaScript,
+                IssueTypeConstants.Css, IssueTypeConstants.Config, IssueTypeConstants.CodeQuality 
+            };
+
+            // Headers
+            for (int i = 0; i < severities.Length; i++)
+                sheet.Cells[8, i + 2].Value = severities[i];
+
+            // Rows
+            for (int r = 0; r < categories.Length; r++)
+            {
+                sheet.Cells[r + 9, 1].Value = categories[r];
+                for (int c = 0; c < severities.Length; c++)
+                {
+                    int count = result.Issues.Count(i => i.IssueType == categories[r] && i.Severity.ToString() == severities[c]);
+                    sheet.Cells[r + 9, c + 2].Value = count;
+                }
+            }
+            
+            sheet.Column(1).AutoFit();
+        }
+
+        private void CreateIssuesSheet(ExcelWorksheet sheet, ScanResult result)
+        {
+            string[] headers = { "RuleId", "Severity", "Category", "Project", "File", "Line", "Method", "Description", "Recommendation" };
+            for (int i = 0; i < headers.Length; i++)
+            {
+                sheet.Cells[1, i + 1].Value = headers[i];
+                sheet.Cells[1, i + 1].Style.Fill.PatternType = ExcelFillStyle.Solid;
+                sheet.Cells[1, i + 1].Style.Fill.BackgroundColor.SetColor(ColorTranslator.FromHtml("#1A1A2E"));
+                sheet.Cells[1, i + 1].Style.Font.Color.SetColor(Color.White);
+                sheet.Cells[1, i + 1].Style.Font.Bold = true;
+            }
+
+            int row = 2;
+            foreach (var i in result.Issues)
+            {
+                sheet.Cells[row, 1].Value = i.RuleId;
+                sheet.Cells[row, 2].Value = i.Severity.ToString();
+                sheet.Cells[row, 3].Value = i.IssueType;
+                sheet.Cells[row, 4].Value = i.ProjectName;
+                sheet.Cells[row, 5].Value = i.FileName;
+                sheet.Cells[row, 6].Value = i.LineNumber;
+                sheet.Cells[row, 7].Value = i.MethodName;
+                sheet.Cells[row, 8].Value = i.Description;
+                sheet.Cells[row, 9].Value = i.Recommendation;
+
+                // Alternate row color
+                if (row % 2 != 0)
+                {
+                    sheet.Cells[row, 1, row, 9].Style.Fill.PatternType = ExcelFillStyle.Solid;
+                    sheet.Cells[row, 1, row, 9].Style.Fill.BackgroundColor.SetColor(ColorTranslator.FromHtml("#F5F5F5"));
+                }
+                row++;
+            }
+
+            // Formatting
+            sheet.View.FreezePanes(2, 1);
+            sheet.Cells[1, 1, row - 1, 9].AutoFilter = true;
+            for (int c = 1; c <= 9; c++) sheet.Column(c).AutoFit();
+
+            // Conditional formatting for Severity
+            AddSeverityFormatting(sheet, 2, "Critical", Color.Red);
+            AddSeverityFormatting(sheet, 2, "High", Color.Orange);
+            AddSeverityFormatting(sheet, 2, "Medium", Color.Yellow);
+            AddSeverityFormatting(sheet, 2, "Low", Color.LightBlue);
+        }
+
+        private void CreateCategorySheet(ExcelWorksheet sheet, ScanResult result, string category)
+        {
+            // Same as Issues sheet but filtered
+            string[] headers = { "RuleId", "Severity", "Category", "Project", "File", "Line", "Method", "Description" };
+            for (int i = 0; i < headers.Length; i++)
+            {
+                sheet.Cells[1, i + 1].Value = headers[i];
+                sheet.Cells[1, i + 1].Style.Font.Bold = true;
+            }
+
+            int row = 2;
+            foreach (var i in result.Issues.Where(x => x.IssueType == category))
+            {
+                sheet.Cells[row, 1].Value = i.RuleId;
+                sheet.Cells[row, 2].Value = i.Severity.ToString();
+                sheet.Cells[row, 3].Value = i.IssueType;
+                sheet.Cells[row, 4].Value = i.ProjectName;
+                sheet.Cells[row, 5].Value = i.FileName;
+                sheet.Cells[row, 6].Value = i.LineNumber;
+                sheet.Cells[row, 7].Value = i.MethodName;
+                sheet.Cells[row, 8].Value = i.Description;
+                row++;
+            }
+            sheet.Cells.AutoFitColumns();
+        }
+
+        private void CreateByProjectSheet(ExcelWorksheet sheet, ScanResult result)
+        {
+            int row = 1;
+            foreach (var proj in result.Projects)
+            {
+                sheet.Cells[row, 1, row, 5].Merge = true;
+                sheet.Cells[row, 1].Value = "PROJECT: " + proj.Name;
+                sheet.Cells[row, 1].Style.Fill.PatternType = ExcelFillStyle.Solid;
+                sheet.Cells[row, 1].Style.Fill.BackgroundColor.SetColor(Color.DarkBlue);
+                sheet.Cells[row, 1].Style.Font.Color.SetColor(Color.White);
+                sheet.Cells[row, 1].Style.Font.Bold = true;
+                row++;
+
+                var projIssues = result.Issues.Where(i => i.ProjectName == proj.Name);
+                foreach (var i in projIssues)
+                {
+                    sheet.Cells[row, 1].Value = i.Severity.ToString();
+                    sheet.Cells[row, 2].Value = i.FileName;
+                    sheet.Cells[row, 3].Value = i.LineNumber;
+                    sheet.Cells[row, 4].Value = i.Description;
+                    row++;
+                }
+                row += 2; // Spacer
+            }
+            sheet.Column(1).AutoFit();
+            sheet.Column(4).Width = 100;
+        }
+
+        private void CreateRuleSummarySheet(ExcelWorksheet sheet, ScanResult result)
+        {
+            string[] headers = { "RuleId", "Description", "Severity", "Violation Count" };
+            for (int i = 0; i < headers.Length; i++) { sheet.Cells[1, i + 1].Value = headers[i]; sheet.Cells[1, i + 1].Style.Font.Bold = true; }
+
+            var ruleGroup = result.Issues.GroupBy(i => i.RuleId)
+                .Select(g => new { 
+                    Id = g.Key, 
+                    Count = g.Count(), 
+                    Desc = g.First().Description, 
+                    Sev = g.First().Severity 
+                })
+                .OrderByDescending(r => r.Count);
+
+            int row = 2;
+            foreach (var r in ruleGroup)
+            {
+                sheet.Cells[row, 1].Value = r.Id;
+                sheet.Cells[row, 2].Value = r.Desc;
+                sheet.Cells[row, 3].Value = r.Sev.ToString();
+                sheet.Cells[row, 4].Value = r.Count;
+                row++;
+            }
+            sheet.Column(2).Width = 80;
+            sheet.Cells.AutoFitColumns(0);
+        }
+
+        private void AddSeverityFormatting(ExcelWorksheet sheet, int startRow, string severity, Color color)
+        {
+            // Simple manual loop for EPPlus 4.x compatibility instead of complex conditional formatting expressions
+            var range = sheet.Cells[startRow, 2, sheet.Dimension.End.Row, 2];
+            foreach (var cell in range)
+            {
+                if (cell.Text == severity)
+                {
+                    cell.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                    cell.Style.Fill.BackgroundColor.SetColor(color);
+                }
+            }
+        }
+    }
+}

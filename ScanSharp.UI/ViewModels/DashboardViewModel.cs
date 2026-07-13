@@ -1,0 +1,232 @@
+using ScanSharp.Core.Models;
+using ScanSharp.Core.Services;
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Threading.Tasks;
+
+namespace ScanSharp.UI.ViewModels
+{
+    public class DashboardViewModel : INotifyPropertyChanged
+    {
+        private readonly ScanResult _result;
+        private readonly SolutionDesignModel _prefetchedDesignModel;
+        private readonly CodebaseInsightsModel _prefetchedInsightsModel;
+        private bool _isLoading;
+        private string _loadError = string.Empty;
+        private SolutionDesignModel _designModel;
+        private CodebaseInsightsModel _insightsModel;
+        private bool _isInitialized;
+
+        public DashboardViewModel(ScanResult result, SolutionDesignModel designModel = null, CodebaseInsightsModel insightsModel = null)
+        {
+            _result = result ?? throw new ArgumentNullException(nameof(result));
+            _prefetchedDesignModel = designModel;
+            _prefetchedInsightsModel = insightsModel;
+            SeverityData = new ObservableCollection<ChartPoint>();
+            CategoryData = new ObservableCollection<ChartPoint>();
+            SummaryCards = new ObservableCollection<DashboardCardModel>();
+            LayerBreakdown = new ObservableCollection<LayerBreakdownModel>();
+            ProjectHealth = new List<ProjectHealthModel>();
+
+            InitializeStats();
+            InitializeCards();
+        }
+
+        public string SolutionName => _result.SolutionName;
+        public string OverallGrade => _result.Summary.OverallGrade;
+        public double OverallScore => _result.Summary.OverallScore;
+        public int TotalIssues => _result.Summary.TotalIssuesFound;
+        public int TotalFiles => _result.Summary.TotalFilesScanned;
+        public string ArchitectureSummary => _insightsModel == null ? "Loading architecture model..." : _insightsModel.ArchitectureSummary;
+        public string LargestProject => _insightsModel == null || string.IsNullOrWhiteSpace(_insightsModel.LargestProject)
+            ? "Loading..."
+            : _insightsModel.LargestProject + " (" + _insightsModel.LargestProjectClassCount + " classes)";
+        public string AverageMethodsPerClass => _insightsModel == null ? "Loading..." : _insightsModel.AverageMethodsPerClass.ToString("F2");
+
+        public bool IsLoading
+        {
+            get => _isLoading;
+            private set { _isLoading = value; OnPropertyChanged(); }
+        }
+
+        public string LoadError
+        {
+            get => _loadError;
+            private set
+            {
+                _loadError = value ?? string.Empty;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(HasLoadError));
+            }
+        }
+
+        public bool HasLoadError => !string.IsNullOrWhiteSpace(LoadError);
+
+        public ObservableCollection<ChartPoint> SeverityData { get; }
+        public ObservableCollection<ChartPoint> CategoryData { get; }
+        public ObservableCollection<DashboardCardModel> SummaryCards { get; }
+        public ObservableCollection<LayerBreakdownModel> LayerBreakdown { get; }
+        public List<ProjectHealthModel> ProjectHealth { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            if (_isInitialized || IsLoading)
+            {
+                return;
+            }
+
+            IsLoading = true;
+            LoadError = string.Empty;
+
+            try
+            {
+                _designModel = _prefetchedDesignModel;
+                _insightsModel = _prefetchedInsightsModel;
+
+                if (_designModel == null || _insightsModel == null)
+                {
+                    var designExtractor = new DesignExtractorService();
+                    var insightsService = new CodebaseInsightsService();
+                    _designModel = await designExtractor.ExtractAsync(_result.Solution).ConfigureAwait(true);
+                    _insightsModel = insightsService.Generate(_designModel);
+                }
+
+                InitializeCards();
+                InitializeLayers();
+                OnPropertyChanged(nameof(ArchitectureSummary));
+                OnPropertyChanged(nameof(LargestProject));
+                OnPropertyChanged(nameof(AverageMethodsPerClass));
+                OnPropertyChanged(nameof(ProjectHealth));
+                _isInitialized = true;
+            }
+            catch (Exception ex)
+            {
+                LoadError = "Dashboard insights failed to load: " + ex.Message;
+            }
+            finally
+            {
+                IsLoading = false;
+            }
+        }
+
+        private void InitializeCards()
+        {
+            SummaryCards.Clear();
+            SummaryCards.Add(new DashboardCardModel("Score", OverallScore.ToString("F1") + "%", OverallGrade, "#E11D48"));
+            SummaryCards.Add(new DashboardCardModel("Issues", TotalIssues.ToString(), "Detected across the scan", "#F97316"));
+            SummaryCards.Add(new DashboardCardModel("Files", TotalFiles.ToString(), "Analyzed assets", "#38BDF8"));
+            SummaryCards.Add(new DashboardCardModel("Classes", _insightsModel == null ? "Loading" : _insightsModel.TotalClasses.ToString(), _insightsModel == null ? "Extracting design model" : "Roslyn extracted types", "#22C55E"));
+            SummaryCards.Add(new DashboardCardModel("Interfaces", _insightsModel == null ? "Loading" : _insightsModel.TotalInterfaces.ToString(), _insightsModel == null ? "Extracting design model" : "Contracts discovered", "#A78BFA"));
+            SummaryCards.Add(new DashboardCardModel("Largest Project", _insightsModel == null ? "Loading" : _insightsModel.LargestProjectClassCount.ToString(), LargestProject, "#E11D48"));
+        }
+
+        private void InitializeLayers()
+        {
+            LayerBreakdown.Clear();
+            if (_insightsModel == null)
+            {
+                return;
+            }
+
+            foreach (var item in _insightsModel.LayerClassifications
+                .GroupBy(l => l.LayerName)
+                .Select(g => new LayerBreakdownModel
+                {
+                    LayerName = g.Key,
+                    ProjectCount = g.Count(),
+                    Projects = string.Join(", ", g.Select(x => x.ProjectName))
+                })
+                .OrderBy(g => g.LayerName))
+            {
+                LayerBreakdown.Add(item);
+            }
+        }
+
+        private void InitializeStats()
+        {
+            SeverityData.Clear();
+            SeverityData.Add(new ChartPoint("Critical", _result.Issues.Count(i => i.Severity == Severity.Critical), "#ef4444"));
+            SeverityData.Add(new ChartPoint("High", _result.Issues.Count(i => i.Severity == Severity.High), "#f97316"));
+            SeverityData.Add(new ChartPoint("Medium", _result.Issues.Count(i => i.Severity == Severity.Medium), "#f59e0b"));
+            SeverityData.Add(new ChartPoint("Low", _result.Issues.Count(i => i.Severity == Severity.Low), "#3b82f6"));
+
+            CategoryData.Clear();
+            foreach (var point in _result.Issues.GroupBy(i => i.IssueType)
+                .Select(g => new ChartPoint(g.Key, g.Count(), "#E11D48"))
+                .OrderByDescending(p => p.Value)
+                .Take(8))
+            {
+                CategoryData.Add(point);
+            }
+
+            ProjectHealth = _result.Projects.Select(p =>
+            {
+                var issues = _result.Issues.Where(i => i.ProjectName == p.Name).ToList();
+                var score = Math.Max(100 - (issues.Count * 2.5), 0);
+                return new ProjectHealthModel
+                {
+                    ProjectName = p.Name,
+                    IssueCount = issues.Count,
+                    HealthScore = score,
+                    HealthColor = score > 80 ? "#22c55e" : (score > 50 ? "#f59e0b" : "#ef4444")
+                };
+            }).OrderByDescending(p => p.HealthScore).ToList();
+        }
+
+        public event PropertyChangedEventHandler PropertyChanged;
+
+        protected void OnPropertyChanged([CallerMemberName] string propertyName = null)
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        }
+    }
+
+    public class DashboardCardModel
+    {
+        public DashboardCardModel(string title, string value, string subtitle, string accent)
+        {
+            Title = title;
+            Value = value;
+            Subtitle = subtitle;
+            Accent = accent;
+        }
+
+        public string Title { get; set; }
+        public string Value { get; set; }
+        public string Subtitle { get; set; }
+        public string Accent { get; set; }
+    }
+
+    public class LayerBreakdownModel
+    {
+        public string LayerName { get; set; }
+        public int ProjectCount { get; set; }
+        public string Projects { get; set; }
+    }
+
+    public class ChartPoint
+    {
+        public string Label { get; set; }
+        public double Value { get; set; }
+        public string ColorHex { get; set; }
+
+        public ChartPoint(string label, double value, string colorHex)
+        {
+            Label = label;
+            Value = value;
+            ColorHex = colorHex;
+        }
+    }
+
+    public class ProjectHealthModel
+    {
+        public string ProjectName { get; set; }
+        public int IssueCount { get; set; }
+        public double HealthScore { get; set; }
+        public string HealthColor { get; set; }
+    }
+}

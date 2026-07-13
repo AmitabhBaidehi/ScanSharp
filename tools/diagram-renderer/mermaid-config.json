@@ -1,0 +1,13 @@
+{
+  "startOnLoad": false,
+  "theme": "neutral",
+  "deterministicIds": true,
+  "look": "classic",
+  "flowchart": {
+    "htmlLabels": false,
+    "useMaxWidth": false,
+    "nodeSpacing": 60,
+    "rankSpacing": 90,
+    "padding": 18
+  }
+}

@@ -1,0 +1,16 @@
+# Build outputs
+bin/
+obj/
+
+# IDE configurations
+.vs/
+*.user
+*_wpftmp.csproj
+
+# Package directories
+packages/
+tools/diagram-renderer/node_modules/
+
+# Logs
+*.log
+task-*.log
