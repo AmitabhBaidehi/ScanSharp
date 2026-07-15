@@ -51,5 +51,8 @@ namespace ScanSharp.Core.Rules
         /// <param name="fileType">The file type token: "cs", "aspx", "js", "css", "config", "xml".</param>
         /// <returns>True if this rule should run against the given file type.</returns>
         bool AppliesTo(string fileType);
+
+        /// <summary>Gets or sets the quick-fix suggestion string.</summary>
+        string SuggestedFix { get; set; }
     }
 }

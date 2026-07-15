@@ -81,6 +81,9 @@ namespace ScanSharp.Core.Models
         /// </summary>
         public int SnippetHighlightLine { get; set; } = 5;
 
+        /// <summary>Gets or sets the actionable code fix guidance for this violation.</summary>
+        public string SuggestedFix { get; set; } = string.Empty;
+
         /// <summary>Gets or sets whether this issue is suppressed by comments or config.</summary>
         public bool IsSuppressed { get; set; }
     }

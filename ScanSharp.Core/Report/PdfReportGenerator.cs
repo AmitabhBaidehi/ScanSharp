@@ -348,6 +348,7 @@ namespace ScanSharp.Core.Report
             // ── Description + Recommendation ──────────────────────────────────────
             AddSubSection(doc, "DESCRIPTION",    issue.Description);
             AddSubSection(doc, "RECOMMENDATION", issue.Recommendation);
+            AddSubSection(doc, "SUGGESTED FIX",  issue.SuggestedFix ?? "N/A");
 
             // ── Code snippet (optional) ───────────────────────────────────────────
             if (issue.CodeSnippet != null && issue.CodeSnippet.Length > 0)

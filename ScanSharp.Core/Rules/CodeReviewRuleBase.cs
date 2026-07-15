@@ -29,6 +29,9 @@ namespace ScanSharp.Core.Rules
         public bool IsEnabled { get; set; } = true;
 
         /// <inheritdoc/>
+        public string SuggestedFix { get; set; } = string.Empty;
+
+        /// <inheritdoc/>
         public abstract List<CodeIssue> Analyze(FileContext context);
 
         /// <inheritdoc/>
@@ -78,6 +81,7 @@ namespace ScanSharp.Core.Rules
                 Severity            = severity ?? Severity,
                 Description         = description ?? Description,
                 Recommendation      = recommendation ?? Recommendation,
+                SuggestedFix        = !string.IsNullOrEmpty(SuggestedFix) ? SuggestedFix : "Fix: Refer to rule guidelines.",
                 CodeSnippet         = snippet,
                 SnippetHighlightLine = highlightIndex
             };

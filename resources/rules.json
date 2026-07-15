@@ -6,7 +6,8 @@
       "Severity": "Medium",
       "Description": "Public methods must contain XML summary comments",
       "Recommendation": "Add /// <summary> XML documentation above every public method signature.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Add /// <summary> XML documentation above every public method signature."
     },
     {
       "RuleId": "CR002",
@@ -14,7 +15,8 @@
       "Severity": "Medium",
       "Description": "Public method parameters must be documented with <param> tags",
       "Recommendation": "Add a /// <param name=\"paramName\"> tag for each parameter in the XML doc block.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Add a /// <param name=\"paramName\"> tag for each parameter in the XML doc block."
     },
     {
       "RuleId": "CR003",
@@ -22,7 +24,8 @@
       "Severity": "Low",
       "Description": "Non-void public methods must include a <returns> documentation tag",
       "Recommendation": "Add /// <returns> to describe what the method returns.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Add /// <returns> to describe what the method returns."
     },
     {
       "RuleId": "CR004",
@@ -30,7 +33,8 @@
       "Severity": "Medium",
       "Description": "Classes must contain XML summary comments",
       "Recommendation": "Add /// <summary> XML documentation above every class declaration.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Add /// <summary> XML documentation above every class declaration."
     },
     {
       "RuleId": "CR005",
@@ -38,7 +42,8 @@
       "Severity": "Medium",
       "Description": "Interfaces must contain XML summary comments",
       "Recommendation": "Add /// <summary> XML documentation above every interface declaration.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Add /// <summary> XML documentation above every interface declaration."
     },
     {
       "RuleId": "CR006",
@@ -46,7 +51,8 @@
       "Severity": "Low",
       "Description": "Public properties must contain XML documentation",
       "Recommendation": "Add /// <summary> above each public property to describe its purpose.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Add /// <summary> above each public property to describe its purpose."
     },
     {
       "RuleId": "CR007",
@@ -54,7 +60,8 @@
       "Severity": "Medium",
       "Description": "Service and Repository classes must contain XML documentation",
       "Recommendation": "Classes ending in 'Service' or 'Repository' must have class-level /// <summary> documentation.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Classes ending in 'Service' or 'Repository' must have class-level /// <summary> documentation."
     },
     {
       "RuleId": "CR008",
@@ -62,7 +69,8 @@
       "Severity": "Low",
       "Description": "Complex methods (cyclomatic complexity > 5) must include inline comments",
       "Recommendation": "Add explanatory comments inside complex methods to aid maintainability.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Add explanatory comments inside complex methods to aid maintainability."
     },
     {
       "RuleId": "CR009",
@@ -70,7 +78,8 @@
       "Severity": "Low",
       "Description": "Commented-out code blocks must be removed",
       "Recommendation": "Remove all commented-out code. Use source control history to recover deleted code if needed.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Remove all commented-out code. Use source control history to recover deleted code if needed."
     },
     {
       "RuleId": "CR010",
@@ -78,7 +87,8 @@
       "Severity": "Low",
       "Description": "Unused local variables must be removed",
       "Recommendation": "Remove variables that are declared but never read after assignment.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Remove variables that are declared but never read after assignment."
     },
     {
       "RuleId": "CR011",
@@ -86,7 +96,8 @@
       "Severity": "Medium",
       "Description": "Unused private methods must be removed",
       "Recommendation": "Remove private methods that are declared but never called from anywhere in the class.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Remove private methods that are declared but never called from anywhere in the class."
     },
     {
       "RuleId": "CR012",
@@ -94,7 +105,8 @@
       "Severity": "High",
       "Description": "Empty catch blocks are not allowed",
       "Recommendation": "Either handle the exception appropriately, log it, or rethrow. Never silently swallow exceptions.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Either handle the exception appropriately, log it, or rethrow. Never silently swallow exceptions."
     },
     {
       "RuleId": "CR013",
@@ -102,7 +114,8 @@
       "Severity": "Low",
       "Description": "TODO comments must not remain in production code",
       "Recommendation": "Resolve all TODO items and remove the comment, or track them in a proper issue tracker.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Resolve all TODO items and remove the comment, or track them in a proper issue tracker."
     },
     {
       "RuleId": "CR014",
@@ -110,7 +123,8 @@
       "Severity": "Low",
       "Description": "Local variables must use camelCase naming",
       "Recommendation": "Rename variables to start with a lowercase letter and use camelCase (e.g. myVariable).",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Rename variables to start with a lowercase letter and use camelCase (e.g. myVariable)."
     },
     {
       "RuleId": "CR015",
@@ -118,7 +132,8 @@
       "Severity": "Low",
       "Description": "Methods must use PascalCase naming",
       "Recommendation": "Rename methods to start with an uppercase letter and use PascalCase (e.g. GetInvestigation).",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Rename methods to start with an uppercase letter and use PascalCase (e.g. GetInvestigation)."
     },
     {
       "RuleId": "CR016",
@@ -126,7 +141,8 @@
       "Severity": "Low",
       "Description": "Classes must use PascalCase naming",
       "Recommendation": "Rename classes to start with an uppercase letter and use PascalCase.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Rename classes to start with an uppercase letter and use PascalCase."
     },
     {
       "RuleId": "CR017",
@@ -134,7 +150,8 @@
       "Severity": "Low",
       "Description": "Constants must use UPPER_SNAKE_CASE naming",
       "Recommendation": "Rename constants to all uppercase with underscores (e.g. MAX_RETRY_COUNT).",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Rename constants to all uppercase with underscores (e.g. MAX_RETRY_COUNT)."
     },
     {
       "RuleId": "CR018",
@@ -142,7 +159,8 @@
       "Severity": "Low",
       "Description": "Boolean variables must use meaningful prefixes (is, has, can, should, enable, allow, show)",
       "Recommendation": "Prefix boolean variables with is, has, can, should, enable, allow, or show.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Prefix boolean variables with is, has, can, should, enable, allow, or show."
     },
     {
       "RuleId": "CR019",
@@ -150,7 +168,8 @@
       "Severity": "Medium",
       "Description": "Methods must not exceed 50 lines",
       "Recommendation": "Refactor long methods by extracting logical sections into smaller, focused helper methods.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Refactor long methods by extracting logical sections into smaller, focused helper methods."
     },
     {
       "RuleId": "CR020",
@@ -158,7 +177,8 @@
       "Severity": "Medium",
       "Description": "Methods must follow single responsibility principle",
       "Recommendation": "Separate DB access, IO, UI rendering, and business logic into distinct layers.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Separate DB access, IO, UI rendering, and business logic into distinct layers."
     },
     {
       "RuleId": "CR021",
@@ -166,7 +186,8 @@
       "Severity": "Medium",
       "Description": "Deep nesting (more than 4 levels) must be avoided",
       "Recommendation": "Use early returns, guard clauses, and extract helper methods to reduce nesting depth.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Use early returns, guard clauses, and extract helper methods to reduce nesting depth."
     },
     {
       "RuleId": "CR022",
@@ -174,7 +195,8 @@
       "Severity": "Medium",
       "Description": "Duplicate logic must be extracted into shared methods",
       "Recommendation": "Extract duplicated statement blocks (> 70% similarity) into reusable shared methods.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Extract duplicated statement blocks (> 70% similarity) into reusable shared methods."
     },
     {
       "RuleId": "CR023",
@@ -182,7 +204,8 @@
       "Severity": "Critical",
       "Description": "SQL queries must use parameterized queries — SQL injection risk detected",
       "Recommendation": "Replace string-concatenated SQL with parameterized queries using SqlCommand.Parameters.Add().",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Replace string concatenation in queries with SqlCommand.Parameters.AddWithValue(\"@param\", value);"
     },
     {
       "RuleId": "CR024",
@@ -190,7 +213,8 @@
       "Severity": "Critical",
       "Description": "SQL string concatenation in command execution is forbidden",
       "Recommendation": "Use SqlCommand parameters instead of building SQL strings by concatenation.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Use parameterized queries instead of string concatenation in SqlCommand."
     },
     {
       "RuleId": "CR025",
@@ -198,7 +222,8 @@
       "Severity": "Critical",
       "Description": "Hardcoded credentials must not appear in source code or config",
       "Recommendation": "Move credentials to environment variables, Azure Key Vault, or a secrets manager.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Retrieve credentials from WebConfigurationManager.AppSettings[\"SecretKey\"] or a secure vaults service."
     },
     {
       "RuleId": "CR026",
@@ -206,7 +231,8 @@
       "Severity": "High",
       "Description": "Sensitive data (passwords, SSN, tokens) must not be written to logs",
       "Recommendation": "Remove or mask sensitive fields before passing data to any logging framework.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Mask sensitive parameters or remove them from log messages before logging."
     },
     {
       "RuleId": "CR027",
@@ -214,7 +240,8 @@
       "Severity": "High",
       "Description": "User inputs from Request.QueryString/Form must be validated before use",
       "Recommendation": "Validate all user inputs for null/empty and expected format before processing.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Wrap input reading with validator calls: string cleanInput = SanitizeInput(Request.QueryString[\"param\"]);"
     },
     {
       "RuleId": "CR028",
@@ -222,7 +249,8 @@
       "Severity": "High",
       "Description": "Response.Write output must be HTML-encoded to prevent XSS",
       "Recommendation": "Wrap all Response.Write arguments with HttpUtility.HtmlEncode() or Server.HtmlEncode().",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Encode string argument: Response.Write(HttpUtility.HtmlEncode(userInput));"
     },
     {
       "RuleId": "CR029",
@@ -230,7 +258,8 @@
       "Severity": "High",
       "Description": "Stack traces must not be exposed to end users via Response.Write or page output",
       "Recommendation": "Log the exception server-side and show a generic error message to users.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Log the exception server-side and show a generic error message to users."
     },
     {
       "RuleId": "CR030",
@@ -238,7 +267,8 @@
       "Severity": "High",
       "Description": "Database calls inside loops cause N+1 query problems",
       "Recommendation": "Fetch all required data before the loop using a single batch query.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Batch query or load the list into memory first: var data = GetBatchData(ids);"
     },
     {
       "RuleId": "CR031",
@@ -246,7 +276,8 @@
       "Severity": "Medium",
       "Description": "Unnecessary object creation inside loops wastes memory",
       "Recommendation": "Move StringBuilder, List<T>, DataTable, SqlConnection instantiation outside the loop.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Declare container objects outside the loop: var list = new List<string>(); for (...) { list.Clear(); }"
     },
     {
       "RuleId": "CR032",
@@ -254,7 +285,8 @@
       "Severity": "Medium",
       "Description": "Large ViewState on data-bound controls degrades page performance",
       "Recommendation": "Set EnableViewState=\"false\" on GridView, Repeater, and DataList controls.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Set EnableViewState=\"false\" on GridView, Repeater, and DataList controls."
     },
     {
       "RuleId": "CR033",
@@ -262,7 +294,8 @@
       "Severity": "Info",
       "Description": "Frequently called DB methods should use caching",
       "Recommendation": "Wrap repeated DB calls with HttpRuntime.Cache, MemoryCache, or a caching service.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Wrap repeated DB calls with HttpRuntime.Cache, MemoryCache, or a caching service."
     },
     {
       "RuleId": "CR034",
@@ -270,7 +303,8 @@
       "Severity": "Medium",
       "Description": "Heavy LINQ chains with more than 3 operations impact performance",
       "Recommendation": "Simplify LINQ chains or push filtering/sorting to the database layer via SQL.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Simplify LINQ chains or push filtering/sorting to the database layer via SQL."
     },
     {
       "RuleId": "CR035",
@@ -278,7 +312,8 @@
       "Severity": "Medium",
       "Description": "Avoid loading unnecessary data with SELECT * or GetAll() followed by Take(1)",
       "Recommendation": "Query only required columns and use WHERE clauses or pagination at the database level.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Query only required columns and use WHERE clauses or pagination at the database level."
     },
     {
       "RuleId": "CR036",
@@ -286,7 +321,8 @@
       "Severity": "Medium",
       "Description": "Inline server-side code blocks (<% %>) in ASPX pages must be avoided",
       "Recommendation": "Move all server-side logic to the code-behind file or a dedicated service class.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Move all server-side logic to the code-behind file or a dedicated service class."
     },
     {
       "RuleId": "CR037",
@@ -294,7 +330,8 @@
       "Severity": "High",
       "Description": "Business logic and database calls must not exist in code-behind UI files",
       "Recommendation": "Move data access to a repository layer and business logic to a service layer.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Move data access to a repository layer and business logic to a service layer."
     },
     {
       "RuleId": "CR038",
@@ -302,7 +339,8 @@
       "Severity": "Medium",
       "Description": "ViewState should be disabled on data-bound controls where not required",
       "Recommendation": "Add EnableViewState=\"false\" to GridView, Repeater, and DataList tags.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Add EnableViewState=\"false\" to GridView, Repeater, and DataList tags."
     },
     {
       "RuleId": "CR039",
@@ -310,7 +348,8 @@
       "Severity": "Medium",
       "Description": "Page lifecycle methods (Page_Load, Page_Init) must not exceed 30 lines",
       "Recommendation": "Extract complex page initialization into private helper methods.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Extract complex page initialization into private helper methods."
     },
     {
       "RuleId": "CR040",
@@ -318,7 +357,8 @@
       "Severity": "Medium",
       "Description": "Event handler methods (*_Click, *_Changed) must remain lightweight (max 20 lines)",
       "Recommendation": "Delegate business logic from event handlers to service methods.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Delegate business logic from event handlers to service methods."
     },
     {
       "RuleId": "CR041",
@@ -326,7 +366,8 @@
       "Severity": "Critical",
       "Description": "Direct database access in SharePoint code bypasses SharePoint APIs and security",
       "Recommendation": "Use CAML queries via SPQuery/SPSiteDataQuery instead of direct SQL.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Query SharePoint lists using SPQuery query = new SPQuery(); instead of raw ADO.NET SQL calls."
     },
     {
       "RuleId": "CR042",
@@ -334,7 +375,8 @@
       "Severity": "High",
       "Description": "Raw SQL queries detected in SharePoint context — use SharePoint APIs instead",
       "Recommendation": "Replace SELECT/INSERT/UPDATE/DELETE SQL with CAML via SPQuery or LINQ to SharePoint.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Replace SELECT/INSERT/UPDATE/DELETE SQL with CAML via SPQuery or LINQ to SharePoint."
     },
     {
       "RuleId": "CR043",
@@ -342,7 +384,8 @@
       "Severity": "High",
       "Description": "SharePoint SPSite/SPWeb objects must be properly disposed",
       "Recommendation": "Wrap SPSite and SPWeb in a using block or call .Dispose() in a finally block.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Wrap SPSite/SPWeb creation in a using block: using (SPSite site = new SPSite(url)) { ... }"
     },
     {
       "RuleId": "CR044",
@@ -350,7 +393,8 @@
       "Severity": "High",
       "Description": "Large SPSecurity.RunWithElevatedPrivileges blocks indicate misuse of elevated permissions",
       "Recommendation": "Keep elevated privilege blocks minimal (< 10 lines) and perform only what requires elevation.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Keep elevated privilege blocks minimal (< 10 lines) and perform only what requires elevation."
     },
     {
       "RuleId": "CR045",
@@ -358,7 +402,8 @@
       "Severity": "Medium",
       "Description": "Heavy logic or DB calls in WebPart render methods degrade page load performance",
       "Recommendation": "Move data loading to CreateChildControls and cache the results. Keep Render() lightweight.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Move data loading to CreateChildControls and cache the results. Keep Render() lightweight."
     },
     {
       "RuleId": "CR046",
@@ -366,7 +411,8 @@
       "Severity": "High",
       "Description": "Thread.Sleep() in UI/WebPart code blocks the main thread and degrades user experience",
       "Recommendation": "Use async/await with Task.Delay() instead of Thread.Sleep() in UI contexts.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Use async/await with Task.Delay() instead of Thread.Sleep() in UI contexts."
     },
     {
       "RuleId": "CR047",
@@ -374,7 +420,8 @@
       "Severity": "Medium",
       "Description": "Global JavaScript variables pollute the global scope and cause conflicts",
       "Recommendation": "Wrap all code in an IIFE or module pattern to avoid polluting the global scope.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Wrap all code in an IIFE or module pattern to avoid polluting the global scope."
     },
     {
       "RuleId": "CR048",
@@ -382,7 +429,8 @@
       "Severity": "Medium",
       "Description": "Inline JavaScript in markup files is forbidden",
       "Recommendation": "Move all JavaScript to external .js files and remove inline script and event attributes.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Move all JavaScript to external .js files and remove inline script and event attributes."
     },
     {
       "RuleId": "CR049",
@@ -390,7 +438,8 @@
       "Severity": "Low",
       "Description": "Direct element event binding should use event delegation",
       "Recommendation": "Use $(document).on('click', '#elementId', handler) instead of $('#elementId').click(handler).",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Use $(document).on('click', '#elementId', handler) instead of $('#elementId').click(handler)."
     },
     {
       "RuleId": "CR050",
@@ -398,7 +447,8 @@
       "Severity": "Low",
       "Description": "Unused JavaScript functions must be removed",
       "Recommendation": "Remove functions that are declared but never called within the file.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Remove functions that are declared but never called within the file."
     },
     {
       "RuleId": "CR051",
@@ -406,7 +456,8 @@
       "Severity": "High",
       "Description": "Synchronous AJAX calls block the browser and degrade user experience",
       "Recommendation": "Remove async: false from jQuery AJAX calls and use callbacks, promises, or async/await.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Remove async: false from jQuery AJAX calls and use callbacks, promises, or async/await."
     },
     {
       "RuleId": "CR052",
@@ -414,7 +465,8 @@
       "Severity": "Low",
       "Description": "Meaningless JavaScript function names (fn, temp, foo, bar, test) are not allowed",
       "Recommendation": "Use descriptive verb-noun function names that clearly express what the function does.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Use descriptive verb-noun function names that clearly express what the function does."
     },
     {
       "RuleId": "CR053",
@@ -422,7 +474,8 @@
       "Severity": "Low",
       "Description": "Inline CSS style attributes must be avoided in markup",
       "Recommendation": "Move all inline styles to external .css stylesheet classes.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Move all inline styles to external .css stylesheet classes."
     },
     {
       "RuleId": "CR054",
@@ -430,7 +483,8 @@
       "Severity": "Medium",
       "Description": "Duplicate CSS class definitions waste bandwidth and cause unpredictable styling",
       "Recommendation": "Merge duplicate CSS class definitions into a single rule.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Merge duplicate CSS class definitions into a single rule."
     },
     {
       "RuleId": "CR055",
@@ -438,7 +492,8 @@
       "Severity": "Low",
       "Description": "Overly complex CSS selectors (more than 3 levels) reduce maintainability",
       "Recommendation": "Flatten deep selectors by adding more specific class names to HTML elements.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Flatten deep selectors by adding more specific class names to HTML elements."
     },
     {
       "RuleId": "CR056",
@@ -446,7 +501,8 @@
       "Severity": "Low",
       "Description": "Inconsistent CSS naming conventions detected in same file",
       "Recommendation": "Choose one naming convention (kebab-case recommended) and apply it consistently.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Choose one naming convention (kebab-case recommended) and apply it consistently."
     },
     {
       "RuleId": "CR057",
@@ -454,7 +510,8 @@
       "Severity": "Critical",
       "Description": "Plaintext passwords in connection strings or app settings are a critical security risk",
       "Recommendation": "Use encrypted config sections, environment variables, or Azure Key Vault for passwords.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Use encrypted config sections, environment variables, or Azure Key Vault for passwords."
     },
     {
       "RuleId": "CR058",
@@ -462,7 +519,8 @@
       "Severity": "High",
       "Description": "Debug mode is enabled in compilation settings — must be disabled for production",
       "Recommendation": "Set debug=\"false\" in <compilation> in web.config for all production deployments.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Set debug=\"false\" in <compilation> in web.config for all production deployments."
     },
     {
       "RuleId": "CR059",
@@ -470,7 +528,8 @@
       "Severity": "High",
       "Description": "Custom error handling is disabled — stack traces may be exposed to users",
       "Recommendation": "Set <customErrors mode=\"RemoteOnly\"> or \"On\" and configure a friendly error page.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Set <customErrors mode=\"RemoteOnly\"> or \"On\" and configure a friendly error page."
     },
     {
       "RuleId": "CR060",
@@ -478,7 +537,8 @@
       "Severity": "Critical",
       "Description": "Hardcoded machine keys or secret values in config create security vulnerabilities",
       "Recommendation": "Remove hardcoded machineKey validationKey/decryptionKey — generate unique keys per environment.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Remove hardcoded machineKey validationKey/decryptionKey — generate unique keys per environment."
     },
     {
       "RuleId": "CR061",
@@ -486,7 +546,8 @@
       "Severity": "Low",
       "Description": "Private fields must use _camelCase naming (underscore prefix)",
       "Recommendation": "Prefix private fields with an underscore and use camelCase, e.g. '_myField'.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Prefix private fields with an underscore and use camelCase, e.g. '_myField'."
     },
     {
       "RuleId": "CR062",
@@ -494,7 +555,8 @@
       "Severity": "Low",
       "Description": "Async methods must be suffixed with 'Async'",
       "Recommendation": "Append 'Async' to the method name, e.g. 'GetDataAsync()'.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Append 'Async' to the method name, e.g. 'GetDataAsync()'."
     },
     {
       "RuleId": "CR063",
@@ -502,7 +564,8 @@
       "Severity": "Medium",
       "Description": "Interface names must start with 'I' prefix",
       "Recommendation": "Prefix interface names with 'I', e.g. 'IMyService' instead of 'MyService'.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Prefix interface names with 'I', e.g. 'IMyService' instead of 'MyService'."
     },
     {
       "RuleId": "CR064",
@@ -510,7 +573,8 @@
       "Severity": "Low",
       "Description": "Generic type parameters must start with 'T'",
       "Recommendation": "Prefix generic type parameters with 'T', e.g. 'TKey', 'TValue', or simply 'T'.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Prefix generic type parameters with 'T', e.g. 'TKey', 'TValue', or simply 'T'."
     },
     {
       "RuleId": "CR065",
@@ -518,7 +582,8 @@
       "Severity": "Low",
       "Description": "Use 'var' when the type is obvious from the right-hand side",
       "Recommendation": "Replace the explicit type with 'var' when the right side is a new expression.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Replace the explicit type with 'var' when the right side is a new expression."
     },
     {
       "RuleId": "CR066",
@@ -526,7 +591,8 @@
       "Severity": "Low",
       "Description": "Prefer object initializers over separate property assignments",
       "Recommendation": "Use object initializer syntax: var obj = new MyClass { Prop1 = val1, Prop2 = val2 };",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Use object initializer syntax: var obj = new MyClass { Prop1 = val1, Prop2 = val2 };"
     },
     {
       "RuleId": "CR067",
@@ -534,7 +600,8 @@
       "Severity": "Low",
       "Description": "Avoid unnecessary 'this.' qualifier",
       "Recommendation": "Remove 'this.' prefix unless needed for disambiguation with a parameter or local of the same name.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Remove 'this.' prefix unless needed for disambiguation with a parameter or local of the same name."
     },
     {
       "RuleId": "CR068",
@@ -542,7 +609,8 @@
       "Severity": "Low",
       "Description": "Prefer string interpolation over string.Format()",
       "Recommendation": "Replace string.Format(\"...\", args) with $\"...{args}\" for readability.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Replace string.Format(\"...\", args) with $\"...{args}\" for readability."
     },
     {
       "RuleId": "CR069",
@@ -550,7 +618,8 @@
       "Severity": "High",
       "Description": "Avoid catching generic 'Exception' without re-throwing or logging",
       "Recommendation": "Either catch a specific exception type, or re-throw/log the exception. Never silently swallow a generic Exception.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Either catch a specific exception type, or re-throw/log the exception. Never silently swallow a generic Exception."
     },
     {
       "RuleId": "CR070",
@@ -558,7 +627,8 @@
       "Severity": "High",
       "Description": "Do not use 'throw ex' — use 'throw' to preserve stack trace",
       "Recommendation": "Replace 'throw ex;' with 'throw;' to preserve the original stack trace.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Replace 'throw ex;' with 'throw;' to preserve the original stack trace."
     },
     {
       "RuleId": "CR071",
@@ -566,7 +636,8 @@
       "Severity": "Low",
       "Description": "Use string.IsNullOrWhiteSpace() instead of manual null + Trim() checks",
       "Recommendation": "Replace manual null/Trim() checks with string.IsNullOrWhiteSpace(value).",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Replace manual null/Trim() checks with string.IsNullOrWhiteSpace(value)."
     },
     {
       "RuleId": "CR072",
@@ -574,7 +645,8 @@
       "Severity": "Medium",
       "Description": "Use StringBuilder for 3+ string concatenations in a loop",
       "Recommendation": "Replace string += concatenation inside loops with StringBuilder.Append() for better performance.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Replace string += concatenation inside loops with StringBuilder.Append() for better performance."
     },
     {
       "RuleId": "CR073",
@@ -582,7 +654,8 @@
       "Severity": "Medium",
       "Description": "Public API members (methods and properties) must have XML summary documentation",
       "Recommendation": "Add /// <summary> XML documentation to all public methods and properties.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Add /// <summary> XML documentation to all public methods and properties."
     },
     {
       "RuleId": "CR074",
@@ -590,7 +663,8 @@
       "Severity": "High",
       "Description": "God Class (Single Responsibility Principle violation): too many methods (> 20)",
       "Recommendation": "Refactor the class to split responsibilities into smaller, focused classes.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Refactor the class to split responsibilities into smaller, focused classes."
     },
     {
       "RuleId": "CR075",
@@ -598,7 +672,8 @@
       "Severity": "Medium",
       "Description": "Large parameter list (> 5): suggests use of a parameter object",
       "Recommendation": "Encapsulate parameters into a class or DTO.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Encapsulate parameters into a class or DTO."
     },
     {
       "RuleId": "CR076",
@@ -606,7 +681,8 @@
       "Description": "Direct Dependency: constructor-instantiation of services hinders DI",
       "Severity": "Medium",
       "Recommendation": "Inject the service via constructor instead of using 'new'.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Inject the service via constructor instead of using 'new'."
     },
     {
       "RuleId": "CR077",
@@ -614,7 +690,8 @@
       "Severity": "Medium",
       "Description": "Fat Interface (Interface Segregation Principle violation): too many members (> 10)",
       "Recommendation": "Split the interface into smaller, logically grouped interfaces.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Split the interface into smaller, logically grouped interfaces."
     },
     {
       "RuleId": "CR078",
@@ -622,7 +699,8 @@
       "Severity": "Medium",
       "Description": "Instantiating 'Base' class suggests missing 'abstract' keyword",
       "Recommendation": "Mark the base class as 'abstract' to prevent direct instantiation.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Mark the base class as 'abstract' to prevent direct instantiation."
     },
     {
       "RuleId": "CR079",
@@ -630,7 +708,8 @@
       "Severity": "Critical",
       "Description": "'async void' usage outside of event handlers is dangerous",
       "Recommendation": "Always return 'Task' or 'Task<T>' instead of 'void' in async methods.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Always return 'Task' or 'Task<T>' instead of 'void' in async methods."
     },
     {
       "RuleId": "CR080",
@@ -638,7 +717,8 @@
       "Severity": "Low",
       "Description": "Missing .ConfigureAwait(false) in library code",
       "Recommendation": "Use .ConfigureAwait(false) to prevent deadlocks in libraries.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Use .ConfigureAwait(false) to prevent deadlocks in libraries."
     },
     {
       "RuleId": "CR081",
@@ -646,7 +726,8 @@
       "Severity": "Critical",
       "Description": "Blocking async call detected (.Result or .Wait())",
       "Recommendation": "Use 'await' instead of synchronously blocking on a task.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Use 'await' instead of synchronously blocking on a task."
     },
     {
       "RuleId": "CR082",
@@ -654,7 +735,8 @@
       "Severity": "Medium",
       "Description": "Using Thread.Sleep instead of Task.Delay in async method",
       "Recommendation": "Replace Thread.Sleep with 'await Task.Delay()' to yield thread.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Replace Thread.Sleep with 'await Task.Delay()' to yield thread."
     },
     {
       "RuleId": "CR083",
@@ -662,7 +744,8 @@
       "Severity": "Low",
       "Description": "Unnecessary async wrapper: method only awaits one task at the end",
       "Recommendation": "Remove async/await and return the Task directly.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Remove async/await and return the Task directly."
     },
     {
       "RuleId": "CR084",
@@ -670,7 +753,8 @@
       "Severity": "High",
       "Description": "Missing 'using' statement for IDisposable resource",
       "Recommendation": "Wrap the disposable object in a 'using' statement.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Wrap the disposable object in a 'using' statement."
     },
     {
       "RuleId": "CR085",
@@ -678,7 +762,8 @@
       "Severity": "High",
       "Description": "Class has disposable fields but doesn't implement IDisposable",
       "Recommendation": "Implement IDisposable to ensure fields are disposed.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Implement IDisposable to ensure fields are disposed."
     },
     {
       "RuleId": "CR086",
@@ -686,7 +771,8 @@
       "Severity": "Medium",
       "Description": "Dispose() method missing GC.SuppressFinalize(this)",
       "Recommendation": "Add GC.SuppressFinalize(this) to improve GC efficiency.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Add GC.SuppressFinalize(this) to improve GC efficiency."
     },
     {
       "RuleId": "CR087",
@@ -694,7 +780,8 @@
       "Severity": "High",
       "Description": "Class has finalizer but doesn't implement IDisposable",
       "Recommendation": "Provide deterministic disposal via IDisposable.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Provide deterministic disposal via IDisposable."
     },
     {
       "RuleId": "CR088",
@@ -702,7 +789,8 @@
       "Severity": "Low",
       "Description": "Prefer 'using' over manual try/finally for disposal",
       "Recommendation": "Use the more idiomatic 'using' statement.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Use the more idiomatic 'using' statement."
     },
     {
       "RuleId": "CR089",
@@ -710,7 +798,8 @@
       "Severity": "Critical",
       "Description": "Swallowed exception: empty catch block detected",
       "Recommendation": "Log or re-throw the exception instead of swallowing it.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Log or re-throw the exception instead of swallowing it."
     },
     {
       "RuleId": "CR090",
@@ -718,7 +807,8 @@
       "Severity": "Critical",
       "Description": "Code throws from a 'finally' block: masks original exception",
       "Recommendation": "Avoid throwing from finally blocks to preserve error state.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Avoid throwing from finally blocks to preserve error state."
     },
     {
       "RuleId": "CR091",
@@ -726,7 +816,8 @@
       "Severity": "Medium",
       "Description": "Catching NullReferenceException instead of null-checking",
       "Recommendation": "Use explicit null checks instead of catching this exception.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Use explicit null checks instead of catching this exception."
     },
     {
       "RuleId": "CR092",
@@ -734,7 +825,8 @@
       "Severity": "Medium",
       "Description": "'throw new Exception' with empty or missing message",
       "Recommendation": "Provide a meaningful error message when throwing.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Provide a meaningful error message when throwing."
     },
     {
       "RuleId": "CR093",
@@ -742,7 +834,8 @@
       "Severity": "Low",
       "Description": "Log and re-throw anti-pattern detected",
       "Recommendation": "Either log and handle, or just re-throw; avoid redundant logging.",
-      "Enabled": true
+      "Enabled": true,
+      "FixExample": "Fix: Either log and handle, or just re-throw; avoid redundant logging."
     }
   ]
 }

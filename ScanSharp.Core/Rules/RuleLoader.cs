@@ -44,6 +44,7 @@ namespace ScanSharp.Core.Rules
                 if (configMap.TryGetValue(rule.RuleId, out var cfg))
                 {
                     rule.IsEnabled = cfg.Enabled;
+                    rule.SuggestedFix = cfg.FixExample;
 
                     // Apply severity override from config if valid.
                     // Enum.TryParse handles "Info", "Critical", etc. safely.
@@ -147,6 +148,9 @@ namespace ScanSharp.Core.Rules
 
             [JsonProperty("Recommendation")]
             public string Recommendation { get; set; } = string.Empty;
+
+            [JsonProperty("FixExample")]
+            public string FixExample { get; set; } = string.Empty;
 
             [JsonProperty("Enabled")]
             public bool Enabled { get; set; } = true;

@@ -14,6 +14,7 @@ namespace ScanSharp.Tests.Rules
         public string Category => "Security";
         public Severity Severity => Severity.High;
         public bool IsEnabled { get; set; } = true;
+        public string SuggestedFix { get; set; } = string.Empty;
 
         public bool AppliesTo(string fileType) => true;
 
