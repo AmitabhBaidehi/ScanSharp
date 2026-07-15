@@ -156,6 +156,10 @@ namespace ScanSharp.Core.Scanner
             stopwatch.Stop();
 
             var issuesList = allIssues.ToList();
+            if (_ruleEngine.ActiveProfileRuleIds != null)
+            {
+                issuesList = issuesList.Where(i => _ruleEngine.ActiveProfileRuleIds.Contains(i.RuleId)).ToList();
+            }
             var score = CalculateScore(solution, issuesList);
             var summary = BuildSummary(solution, issuesList);
             summary.OverallGrade = score.Grade;

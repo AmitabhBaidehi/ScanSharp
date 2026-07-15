@@ -137,6 +137,11 @@ namespace ScanSharp.UI.ViewModels
                 _ => RemoveSelectedRule(),
                 _ => SelectedRule != null);
 
+            // Seed example profiles on window open in case they haven't been seeded yet
+            string rulesPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "resources", "rules.json");
+            string profilesDir = Core.Scanner.ScannerFactory.GetProfilesDirectory();
+            Core.Scanner.ScannerFactory.SeedExampleProfiles(profilesDir, rulesPath);
+
             // Load profiles
             LoadProfilesList();
 
@@ -150,7 +155,7 @@ namespace ScanSharp.UI.ViewModels
             _profiles.Clear();
             _profiles.Add("All Rules");
 
-            string profilesDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "profiles");
+            string profilesDir = Core.Scanner.ScannerFactory.GetProfilesDirectory();
             if (Directory.Exists(profilesDir))
             {
                 foreach (var file in Directory.GetFiles(profilesDir, "*.json"))
@@ -195,7 +200,7 @@ namespace ScanSharp.UI.ViewModels
                 return;
             }
 
-            string profilesDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "profiles");
+            string profilesDir = Core.Scanner.ScannerFactory.GetProfilesDirectory();
             string profilePath = Path.Combine(profilesDir, SelectedProfileName + ".json");
             if (File.Exists(profilePath))
             {
@@ -247,12 +252,7 @@ namespace ScanSharp.UI.ViewModels
 
             try
             {
-                string profilesDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "profiles");
-                if (!Directory.Exists(profilesDir))
-                {
-                    Directory.CreateDirectory(profilesDir);
-                }
-
+                string profilesDir = Core.Scanner.ScannerFactory.GetProfilesDirectory();
                 string filePath = Path.Combine(profilesDir, profileName + ".json");
                 string json = JsonConvert.SerializeObject(profile, Formatting.Indented);
                 File.WriteAllText(filePath, json);
@@ -287,7 +287,7 @@ namespace ScanSharp.UI.ViewModels
             {
                 try
                 {
-                    string profilesDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "profiles");
+                    string profilesDir = Core.Scanner.ScannerFactory.GetProfilesDirectory();
                     string filePath = Path.Combine(profilesDir, SelectedProfileName + ".json");
                     if (File.Exists(filePath))
                     {

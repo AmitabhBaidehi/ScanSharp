@@ -20,6 +20,20 @@ namespace ScanSharp.Core.Scanner
         public static ProfileModel ActiveProfile { get; set; }
 
         /// <summary>
+        /// Gets the path to the user's AppData directory for profiles.
+        /// </summary>
+        public static string GetProfilesDirectory()
+        {
+            string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+            string dir = Path.Combine(appData, "ScanSharp", "profiles");
+            if (!Directory.Exists(dir))
+            {
+                Directory.CreateDirectory(dir);
+            }
+            return dir;
+        }
+
+        /// <summary>
         /// Creates a SolutionScanner configured with rules loaded from rules.json and
         /// any active profile filters applied.
         /// </summary>
@@ -51,8 +65,8 @@ namespace ScanSharp.Core.Scanner
                 rulesPath = System.IO.Path.Combine(System.AppDomain.CurrentDomain.BaseDirectory, "resources", "rules.json");
             }
 
-            // Seed example profiles in app directory
-            string profilesDir = System.IO.Path.Combine(System.AppDomain.CurrentDomain.BaseDirectory, "profiles");
+            // Seed example profiles in AppData directory
+            string profilesDir = GetProfilesDirectory();
             SeedExampleProfiles(profilesDir, rulesPath);
 
             var rules = ruleLoader.LoadAll(rulesPath);

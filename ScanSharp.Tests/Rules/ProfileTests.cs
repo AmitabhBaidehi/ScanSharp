@@ -106,6 +106,47 @@ namespace ScanSharp.Tests.Rules
             Assert.Equal("CR001", issues[0].RuleId);
         }
 
+        [Fact]
+        public async System.Threading.Tasks.Task Profile_RulesFiltering_ScanCounts()
+        {
+            var rulesPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "resources", "rules.json");
+            
+            // 1. Scan with All Rules
+            ScannerFactory.ActiveProfile = null;
+            var scannerAll = ScannerFactory.CreateDefault(rulesPath);
+            var rootDir = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "..", ".."));
+            var solutionModel = await scannerAll.ScanFolderAsync(rootDir);
+            var resultAll = await scannerAll.ScanAsync(solutionModel, new Progress<ScanProgressReport>(_ => {}));
+
+            int unfilteredCount = resultAll.Issues.Count;
+            Assert.True(unfilteredCount > 0);
+
+            // 2. Scan with EXACTLY 5 rules enabled
+            var activeProfile = new ProfileModel
+            {
+                ProfileName = "Manual Verification Profile",
+                EnabledRuleIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    "CR001", "CR002", "CR003", "CR004", "CR005"
+                }
+            };
+            ScannerFactory.ActiveProfile = activeProfile;
+            var scannerFiltered = ScannerFactory.CreateDefault(rulesPath);
+            var resultFiltered = await scannerFiltered.ScanAsync(solutionModel, new Progress<ScanProgressReport>(_ => {}));
+
+            int filteredCount = resultFiltered.Issues.Count;
+            Assert.True(filteredCount > 0);
+            Assert.True(filteredCount < unfilteredCount);
+
+            foreach (var issue in resultFiltered.Issues)
+            {
+                Assert.Contains(issue.RuleId, activeProfile.EnabledRuleIds);
+            }
+
+            // Reset active profile
+            ScannerFactory.ActiveProfile = null;
+        }
+
         private class DummyRule : ICodeReviewRule
         {
             public string RuleId { get; }
