@@ -51,12 +51,20 @@ namespace ScanSharp.UI.ViewModels
             set { _showSuppressedIssues = value; OnPropertyChanged(); ApplyFilters(); }
         }
 
+        /// <summary>
+        /// Gets or sets a value indicating whether to filter issues by comparing them to the saved baseline.
+        /// This is a UI-bound toggle state representing the user's explicit choice to filter the results list.
+        /// </summary>
         public bool CompareToBaseline
         {
             get => _compareToBaseline;
             set { _compareToBaseline = value; OnPropertyChanged(); ApplyFilters(); }
         }
 
+        /// <summary>
+        /// Gets or sets a value indicating whether a baseline exists on disk.
+        /// This is a computed/tracked state checking whether a valid baseline file is currently available for comparison.
+        /// </summary>
         public bool HasBaseline
         {
             get => _hasBaseline;
@@ -166,6 +174,13 @@ namespace ScanSharp.UI.ViewModels
             if (!ShowSuppressedIssues)
                 filtered = filtered.Where(i => !i.IsSuppressed);
 
+            // Compare results to baseline when the user toggles baseline comparison:
+            // 1. A stable primary key is constructed: (RelativePath + RuleId + MethodName) for C# files, 
+            //    or (RelativePath + RuleId + LineNumber) for non-C# files.
+            // 2. Line number shifts (e.g. inserting lines above an existing violation) are handled by ignoring 
+            //    LineNumber on C# files and matching by method context instead.
+            // 3. Duplicate issues within the same scope are tracked via occurrence counting (counting how many times
+            //    a rule is violated in a method/file, so introducing a NEW copy of a duplicate issue shows as new).
             if (CompareToBaseline && _baseline != null)
             {
                 var solutionPath = _scanResult.Solution.SolutionPath;

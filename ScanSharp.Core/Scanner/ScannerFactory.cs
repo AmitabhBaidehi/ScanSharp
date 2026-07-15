@@ -6,11 +6,34 @@ namespace ScanSharp.Core.Scanner
 {
     public static class ScannerFactory
     {
-        public static SolutionScanner CreateDefault()
+        public static SolutionScanner CreateDefault(string customRulesPath = null)
         {
             var ruleLoader = new RuleLoader();
-            // Path relative to the executable
-            string rulesPath = System.IO.Path.Combine(System.AppDomain.CurrentDomain.BaseDirectory, "resources", "rules.json");
+            string rulesPath = customRulesPath;
+
+            if (string.IsNullOrEmpty(rulesPath))
+            {
+                rulesPath = System.Environment.GetEnvironmentVariable("SCANSHARP_RULES_PATH");
+            }
+
+            if (string.IsNullOrEmpty(rulesPath))
+            {
+                try
+                {
+                    rulesPath = System.Configuration.ConfigurationManager.AppSettings["RulesPath"];
+                }
+                catch
+                {
+                    // Fail-safe if System.Configuration is not referenced or accessible
+                }
+            }
+
+            if (string.IsNullOrEmpty(rulesPath))
+            {
+                // Path relative to the executable fallback
+                rulesPath = System.IO.Path.Combine(System.AppDomain.CurrentDomain.BaseDirectory, "resources", "rules.json");
+            }
+
             var rules = ruleLoader.LoadAll(rulesPath);
             var engine = new RuleEngine(rules);
 

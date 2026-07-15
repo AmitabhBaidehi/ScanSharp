@@ -51,6 +51,10 @@ namespace ScanSharp.Core.Rules
                     int currentLineNum = i + 1;
                     string lineText = context.Lines[i];
 
+                    // Parse line comments for inline suppression directives:
+                    // 1. "scansharp-disable-next-line" applies to the single line immediately following this comment.
+                    // 2. "scansharp-disable" starts a block-range suppression.
+                    // 3. "scansharp-restore" ends a block-range suppression.
                     if (lineText != null && lineText.Contains("scansharp-"))
                     {
                         if (lineText.Contains("scansharp-disable-next-line"))
@@ -196,6 +200,11 @@ namespace ScanSharp.Core.Rules
             return string.Empty;
         }
 
+        /// <summary>
+        /// Parses rule IDs following a suppression keyword in an inline comment.
+        /// Unknown or invalid rule IDs are ignored (fail-safe design so developers don't accidentally
+        /// type incorrect suppression targets and cause compiler-like noise or failure).
+        /// </summary>
         private HashSet<string> ParseRulesFromComment(string lineText, string keyword, HashSet<string> validRuleIds)
         {
             var result = new HashSet<string>();
