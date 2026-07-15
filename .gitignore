@@ -17,3 +17,4 @@ task-*.log
 
 # Artifacts
 artifacts/
+.scansharp.cache
