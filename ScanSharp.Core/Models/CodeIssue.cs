@@ -84,6 +84,11 @@ namespace ScanSharp.Core.Models
         /// <summary>Gets or sets the actionable code fix guidance for this violation.</summary>
         public string SuggestedFix { get; set; } = string.Empty;
 
+        /// <summary>Gets whether this issue has a specific suggested fix distinct from its recommendation.</summary>
+        public bool HasSpecificSuggestedFix => 
+            !string.IsNullOrEmpty(SuggestedFix) && 
+            SuggestedFix != "Fix: " + Recommendation;
+
         /// <summary>Gets or sets whether this issue is suppressed by comments or config.</summary>
         public bool IsSuppressed { get; set; }
     }

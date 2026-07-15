@@ -111,7 +111,17 @@ namespace ScanSharp.Core.Report
 
         private void CreateIssuesSheet(ExcelWorksheet sheet, ScanResult result)
         {
-            string[] headers = { "RuleId", "Severity", "Category", "Project", "File", "Line", "Method", "Description", "Recommendation", "SuggestedFix" };
+            bool includeSuggestedFix = result.Issues.Any(i => i.HasSpecificSuggestedFix);
+            System.Collections.Generic.List<string> headersList = new System.Collections.Generic.List<string> 
+            { 
+                "RuleId", "Severity", "Category", "Project", "File", "Line", "Method", "Description", "Recommendation" 
+            };
+            if (includeSuggestedFix)
+            {
+                headersList.Add("SuggestedFix");
+            }
+            string[] headers = headersList.ToArray();
+
             for (int i = 0; i < headers.Length; i++)
             {
                 sheet.Cells[1, i + 1].Value = headers[i];
@@ -122,6 +132,7 @@ namespace ScanSharp.Core.Report
             }
 
             int row = 2;
+            int maxCol = includeSuggestedFix ? 10 : 9;
             foreach (var i in result.Issues)
             {
                 sheet.Cells[row, 1].Value = i.RuleId;
@@ -133,21 +144,24 @@ namespace ScanSharp.Core.Report
                 sheet.Cells[row, 7].Value = i.MethodName;
                 sheet.Cells[row, 8].Value = i.Description;
                 sheet.Cells[row, 9].Value = i.Recommendation;
-                sheet.Cells[row, 10].Value = i.SuggestedFix;
+                if (includeSuggestedFix)
+                {
+                    sheet.Cells[row, 10].Value = i.HasSpecificSuggestedFix ? i.SuggestedFix : string.Empty;
+                }
 
                 // Alternate row color
                 if (row % 2 != 0)
                 {
-                    sheet.Cells[row, 1, row, 10].Style.Fill.PatternType = ExcelFillStyle.Solid;
-                    sheet.Cells[row, 1, row, 10].Style.Fill.BackgroundColor.SetColor(ColorTranslator.FromHtml("#F5F5F5"));
+                    sheet.Cells[row, 1, row, maxCol].Style.Fill.PatternType = ExcelFillStyle.Solid;
+                    sheet.Cells[row, 1, row, maxCol].Style.Fill.BackgroundColor.SetColor(ColorTranslator.FromHtml("#F5F5F5"));
                 }
                 row++;
             }
 
             // Formatting
             sheet.View.FreezePanes(2, 1);
-            sheet.Cells[1, 1, row - 1, 10].AutoFilter = true;
-            for (int c = 1; c <= 10; c++) sheet.Column(c).AutoFit();
+            sheet.Cells[1, 1, row - 1, maxCol].AutoFilter = true;
+            for (int c = 1; c <= maxCol; c++) sheet.Column(c).AutoFit();
 
             // Conditional formatting for Severity
             AddSeverityFormatting(sheet, 2, "Critical", Color.Red);
@@ -158,8 +172,18 @@ namespace ScanSharp.Core.Report
 
         private void CreateCategorySheet(ExcelWorksheet sheet, ScanResult result, string category)
         {
-            // Same as Issues sheet but filtered
-            string[] headers = { "RuleId", "Severity", "Category", "Project", "File", "Line", "Method", "Description", "SuggestedFix" };
+            var categoryIssues = result.Issues.Where(x => x.IssueType == category).ToList();
+            bool includeSuggestedFix = categoryIssues.Any(i => i.HasSpecificSuggestedFix);
+            System.Collections.Generic.List<string> headersList = new System.Collections.Generic.List<string> 
+            { 
+                "RuleId", "Severity", "Category", "Project", "File", "Line", "Method", "Description" 
+            };
+            if (includeSuggestedFix)
+            {
+                headersList.Add("SuggestedFix");
+            }
+            string[] headers = headersList.ToArray();
+
             for (int i = 0; i < headers.Length; i++)
             {
                 sheet.Cells[1, i + 1].Value = headers[i];
@@ -167,7 +191,7 @@ namespace ScanSharp.Core.Report
             }
 
             int row = 2;
-            foreach (var i in result.Issues.Where(x => x.IssueType == category))
+            foreach (var i in categoryIssues)
             {
                 sheet.Cells[row, 1].Value = i.RuleId;
                 sheet.Cells[row, 2].Value = i.Severity.ToString();
@@ -177,7 +201,10 @@ namespace ScanSharp.Core.Report
                 sheet.Cells[row, 6].Value = i.LineNumber;
                 sheet.Cells[row, 7].Value = i.MethodName;
                 sheet.Cells[row, 8].Value = i.Description;
-                sheet.Cells[row, 9].Value = i.SuggestedFix;
+                if (includeSuggestedFix)
+                {
+                    sheet.Cells[row, 9].Value = i.HasSpecificSuggestedFix ? i.SuggestedFix : string.Empty;
+                }
                 row++;
             }
             sheet.Cells.AutoFitColumns();

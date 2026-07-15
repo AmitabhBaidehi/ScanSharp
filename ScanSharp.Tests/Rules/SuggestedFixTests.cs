@@ -73,6 +73,26 @@ namespace ScanSharp.Tests.Rules
             Assert.Equal("CR025", issue.RuleId);
             Assert.Equal(rule.SuggestedFix, issue.SuggestedFix);
             Assert.Equal("Fix: Retrieve credentials from WebConfigurationManager.AppSettings[\"SecretKey\"] or a secure vaults service.", issue.SuggestedFix);
+            Assert.True(issue.HasSpecificSuggestedFix);
+
+            // Verify fallback rule (e.g. CR001) does not claim to have a specific Suggested Fix
+            var fallbackRule = rules.FirstOrDefault(r => r.RuleId == "CR001");
+            Assert.NotNull(fallbackRule);
+            var fallbackCode = "public class A { public void M() {} }";
+            var fallbackContext = new FileContext
+            {
+                FilePath    = @"C:\Test\A.cs",
+                FileName    = "A.cs",
+                ProjectName = "TestProject",
+                FileType    = "cs",
+                RawContent  = fallbackCode,
+                Lines       = fallbackCode.Split('\n'),
+                SyntaxTree  = Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(fallbackCode)
+            };
+            var fallbackIssues = fallbackRule.Analyze(fallbackContext);
+            Assert.NotEmpty(fallbackIssues);
+            var fbIssue = fallbackIssues.First();
+            Assert.False(fbIssue.HasSpecificSuggestedFix);
         }
     }
 }
