@@ -43,5 +43,8 @@ namespace ScanSharp.Core.Models
         /// Null for non-C# file types or when semantic analysis is unavailable.
         /// </summary>
         public SemanticModel SemanticModel { get; set; }
+
+        /// <summary>Gets or sets the rules suppressed for this file via glob config.</summary>
+        public System.Collections.Generic.HashSet<string> SuppressedRules { get; set; } = new System.Collections.Generic.HashSet<string>();
     }
 }

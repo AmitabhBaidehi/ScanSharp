@@ -63,8 +63,28 @@ namespace ScanSharp.Core.Scanner
             var allErrors = new System.Collections.Concurrent.ConcurrentBag<ScanError>();
 
             var solutionDir = Path.GetDirectoryName(solution.SolutionPath) ?? solution.SolutionPath;
+            
+            string rcPath = Path.Combine(solutionDir, ".scansharprc");
+            string rcHash = string.Empty;
+            if (File.Exists(rcPath))
+            {
+                rcHash = _cacheService.ComputeHash(rcPath);
+            }
+            
             var oldCache = _cacheService.LoadCache(solutionDir);
-            var newCache = new Services.ScanCache { SolutionPath = solution.SolutionPath, LastScanDate = DateTime.Now };
+            if (oldCache != null && oldCache.RcFileHash != rcHash)
+            {
+                oldCache = null; // Invalidate the entire cache if .scansharprc changed
+            }
+
+            var newCache = new Services.ScanCache 
+            { 
+                SolutionPath = solution.SolutionPath, 
+                LastScanDate = DateTime.Now,
+                RcFileHash = rcHash
+            };
+
+            var fileSuppressions = LoadFileSuppressions(solutionDir);
 
             var filesToScan = solution.Projects.SelectMany(p => p.Files.Select(f => new { Path = f, Project = p.ProjectName })).ToList();
             var totalFiles = filesToScan.Count;
@@ -84,10 +104,15 @@ namespace ScanSharp.Core.Scanner
                     if (oldCache != null && oldCache.FileEntries.TryGetValue(file.Path, out var entry) && entry.Hash == hash)
                     {
                         fileIssues = entry.CachedIssues;
+                        var suppressedRulesForFile = GetSuppressedRulesForFile(file.Path, fileSuppressions);
+                        foreach (var issue in fileIssues)
+                        {
+                            issue.IsSuppressed = suppressedRulesForFile.Contains(issue.RuleId);
+                        }
                     }
                     else
                     {
-                        fileIssues = await ProcessFileAsync(file.Path, file.Project, allErrors, cancellationToken);
+                        fileIssues = await ProcessFileAsync(file.Path, file.Project, fileSuppressions, allErrors, cancellationToken);
                     }
 
                     foreach (var issue in fileIssues)
@@ -441,6 +466,7 @@ namespace ScanSharp.Core.Scanner
         private async Task<List<CodeIssue>> ProcessFileAsync(
             string filePath,
             string projectName,
+            List<FileSuppression> fileSuppressions,
             System.Collections.Concurrent.ConcurrentBag<ScanError> errors,
             CancellationToken ct)
         {
@@ -470,6 +496,10 @@ namespace ScanSharp.Core.Scanner
             try
             {
                 context = await analyzer.BuildContextAsync(filePath, projectName, ct);
+                if (context != null)
+                {
+                    context.SuppressedRules = GetSuppressedRulesForFile(filePath, fileSuppressions);
+                }
             }
             catch (Exception ex)
             {
@@ -540,35 +570,39 @@ namespace ScanSharp.Core.Scanner
                 }
             }
 
+            var activeIssues = issues.Where(i => !i.IsSuppressed).ToList();
+
             return new ScanSummary
             {
                 TotalProjects = solution.Projects.Count,
                 TotalFilesScanned = solution.TotalFileCount,
-                TotalIssuesFound = issues.Count,
+                TotalIssuesFound = activeIssues.Count,
+                SuppressedCount = issues.Count(i => i.IsSuppressed),
                 CSharpFiles = cs,
                 AspxFiles = aspx,
                 JavaScriptFiles = js,
                 CssFiles = css,
                 ConfigFiles = config,
                 XmlFiles = xml,
-                SecurityIssues = issues.Count(i => i.IssueType == IssueTypeConstants.Security),
-                PerformanceIssues = issues.Count(i => i.IssueType == IssueTypeConstants.Performance),
-                DocumentationIssues = issues.Count(i => i.IssueType == IssueTypeConstants.Documentation),
-                NamingIssues = issues.Count(i => i.IssueType == IssueTypeConstants.Naming),
-                ComplexityIssues = issues.Count(i => i.IssueType == IssueTypeConstants.Complexity),
-                DeadCodeIssues = issues.Count(i => i.IssueType == IssueTypeConstants.DeadCode),
-                AspNetIssues = issues.Count(i => i.IssueType == IssueTypeConstants.AspNet),
-                SharePointIssues = issues.Count(i => i.IssueType == IssueTypeConstants.SharePoint),
-                JavaScriptIssues = issues.Count(i => i.IssueType == IssueTypeConstants.JavaScript),
-                CssIssues = issues.Count(i => i.IssueType == IssueTypeConstants.Css),
-                ConfigIssues = issues.Count(i => i.IssueType == IssueTypeConstants.Config)
+                SecurityIssues = activeIssues.Count(i => i.IssueType == IssueTypeConstants.Security),
+                PerformanceIssues = activeIssues.Count(i => i.IssueType == IssueTypeConstants.Performance),
+                DocumentationIssues = activeIssues.Count(i => i.IssueType == IssueTypeConstants.Documentation),
+                NamingIssues = activeIssues.Count(i => i.IssueType == IssueTypeConstants.Naming),
+                ComplexityIssues = activeIssues.Count(i => i.IssueType == IssueTypeConstants.Complexity),
+                DeadCodeIssues = activeIssues.Count(i => i.IssueType == IssueTypeConstants.DeadCode),
+                AspNetIssues = activeIssues.Count(i => i.IssueType == IssueTypeConstants.AspNet),
+                SharePointIssues = activeIssues.Count(i => i.IssueType == IssueTypeConstants.SharePoint),
+                JavaScriptIssues = activeIssues.Count(i => i.IssueType == IssueTypeConstants.JavaScript),
+                CssIssues = activeIssues.Count(i => i.IssueType == IssueTypeConstants.Css),
+                ConfigIssues = activeIssues.Count(i => i.IssueType == IssueTypeConstants.Config)
             };
         }
 
         private static QualityScore CalculateScore(SolutionModel solution, List<CodeIssue> issues)
         {
             var totalFiles = Math.Max(solution.TotalFileCount, 1);
-            var penalty = issues.Sum(i => SeverityWeight(i.Severity));
+            var activeIssues = issues.Where(i => !i.IsSuppressed).ToList();
+            var penalty = activeIssues.Sum(i => SeverityWeight(i.Severity));
             var normalized = penalty / (totalFiles * 10.0);
             var overall = Math.Max(0, Math.Min(100, 100 - (normalized * 100)));
 
@@ -576,7 +610,7 @@ namespace ScanSharp.Core.Scanner
             foreach (var project in solution.Projects)
             {
                 var projectFiles = Math.Max(project.Files.Count, 1);
-                var projectIssues = issues.Where(i => i.ProjectName == project.ProjectName).ToList();
+                var projectIssues = activeIssues.Where(i => i.ProjectName == project.ProjectName).ToList();
                 var projectPenalty = projectIssues.Sum(i => SeverityWeight(i.Severity));
                 var projectNormalized = projectPenalty / (projectFiles * 10.0);
                 projectScores[project.ProjectName] = Math.Max(0, Math.Min(100, 100 - (projectNormalized * 100)));
@@ -605,5 +639,78 @@ namespace ScanSharp.Core.Scanner
                     return 0;
             }
         }
+
+        private List<FileSuppression> LoadFileSuppressions(string solutionDir)
+        {
+            var list = new List<FileSuppression>();
+            string rcPath = Path.Combine(solutionDir, ".scansharprc");
+            if (!File.Exists(rcPath))
+            {
+                return list;
+            }
+
+            try
+            {
+                string jsonText = File.ReadAllText(rcPath);
+                var obj = JObject.Parse(jsonText);
+                var suppressions = obj["suppressions"] as JArray;
+                if (suppressions != null)
+                {
+                    foreach (var token in suppressions)
+                    {
+                        var path = token["path"]?.ToString();
+                        var rulesToken = token["rules"] as JArray;
+                        if (!string.IsNullOrEmpty(path) && rulesToken != null)
+                        {
+                            var rules = rulesToken.Select(r => r.ToString()).ToList();
+                            list.Add(new FileSuppression { PathPattern = path, Rules = rules });
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine("[SolutionScanner] Error loading .scansharprc: " + ex.Message);
+            }
+
+            return list;
+        }
+
+        private HashSet<string> GetSuppressedRulesForFile(string filePath, List<FileSuppression> fileSuppressions)
+        {
+            var suppressedRulesForFile = new HashSet<string>();
+            foreach (var suppression in fileSuppressions)
+            {
+                if (MatchGlob(suppression.PathPattern, filePath))
+                {
+                    foreach (var rule in suppression.Rules)
+                    {
+                        suppressedRulesForFile.Add(rule);
+                    }
+                }
+            }
+            return suppressedRulesForFile;
+        }
+
+        public static bool MatchGlob(string globPattern, string filePath)
+        {
+            string normalizedPath = filePath.Replace('\\', '/');
+            string normalizedPattern = globPattern.Replace('\\', '/');
+
+            string regexPattern = System.Text.RegularExpressions.Regex.Escape(normalizedPattern)
+                .Replace(@"\*\*\/", "(?:.*/)?")
+                .Replace(@"\*\*", ".*")
+                .Replace(@"\*", "[^/]*")
+                .Replace(@"\?", ".");
+            
+            string finalRegex = "(?:^|/)" + regexPattern + "$";
+            return System.Text.RegularExpressions.Regex.IsMatch(normalizedPath, finalRegex, System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        }
+    }
+
+    public class FileSuppression
+    {
+        public string PathPattern { get; set; }
+        public List<string> Rules { get; set; }
     }
 }

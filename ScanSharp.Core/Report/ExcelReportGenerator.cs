@@ -12,6 +12,21 @@ namespace ScanSharp.Core.Report
     {
         public void ExportToExcel(ScanResult result, string outputPath)
         {
+            if (result == null) throw new ArgumentNullException(nameof(result));
+
+            var filteredIssues = result.Issues.Where(i => !i.IsSuppressed).ToList();
+            var filteredResult = new ScanResult
+            {
+                Solution = result.Solution,
+                Issues = filteredIssues,
+                Errors = result.Errors,
+                Summary = result.Summary,
+                Score = result.Score,
+                ScanDuration = result.ScanDuration,
+                ScanDate = result.ScanDate
+            };
+            result = filteredResult;
+
             using (var package = new ExcelPackage())
             {
                 // 1. Summary Sheet

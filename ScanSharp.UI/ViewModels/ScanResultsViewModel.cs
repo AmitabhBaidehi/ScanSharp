@@ -29,6 +29,7 @@ namespace ScanSharp.UI.ViewModels
         private string _selectedSeverity = "All";
         private string _selectedCategory = "All";
         private string _selectedProject = "All";
+        private bool _showSuppressedIssues;
         
         private bool _isExporting;
         private double _exportProgress;
@@ -36,7 +37,14 @@ namespace ScanSharp.UI.ViewModels
         public ScanResult ScanResult => _scanResult;
         public string SolutionName => _scanResult.Solution.SolutionName;
         public string ScanDate => _scanResult.ScanDate.ToString("dd MMMM yyyy");
-        public int TotalIssues => _scanResult.Issues.Count;
+        public int TotalIssues => _scanResult.Issues.Count(i => !i.IsSuppressed);
+        public int SuppressedCount => _scanResult.Summary.SuppressedCount;
+
+        public bool ShowSuppressedIssues
+        {
+            get => _showSuppressedIssues;
+            set { _showSuppressedIssues = value; OnPropertyChanged(); ApplyFilters(); }
+        }
 
         public ObservableCollection<CodeIssue> FilteredIssues
         {
@@ -44,7 +52,7 @@ namespace ScanSharp.UI.ViewModels
             set { _filteredIssues = value; OnPropertyChanged(); OnPropertyChanged(nameof(FilteredCount)); }
         }
 
-        public string FilteredCount => $"Displaying {FilteredIssues.Count} of {_allIssues.Count} results";
+        public string FilteredCount => $"Displaying {FilteredIssues.Count} of {(ShowSuppressedIssues ? _allIssues.Count : _allIssues.Count(i => !i.IsSuppressed))} results";
 
         public CodeIssue SelectedIssue
         {
@@ -108,7 +116,7 @@ namespace ScanSharp.UI.ViewModels
         {
             _scanResult = scanResult;
             _allIssues = scanResult.Issues.OrderByDescending(i => i.Severity).ToList();
-            _filteredIssues = new ObservableCollection<CodeIssue>(_allIssues);
+            _filteredIssues = new ObservableCollection<CodeIssue>(_allIssues.Where(i => !i.IsSuppressed));
 
             ExportPdfCommand = new RelayCommand(_ => ExportPdf());
             ExportExcelCommand = new RelayCommand(_ => ExportExcel());
@@ -117,13 +125,16 @@ namespace ScanSharp.UI.ViewModels
             ShowDashboardCommand = new RelayCommand(_ => new Views.DashboardWindow(_scanResult).Show());
 
             Severities = new[] { "All", "Critical", "High", "Medium", "Low" };
-            Categories = new[] { "All" }.Concat(_allIssues.Select(i => i.IssueType).Distinct().OrderBy(c => c)).ToArray();
-            Projects = new[] { "All" }.Concat(_allIssues.Select(i => i.ProjectName).Distinct().OrderBy(p => p)).ToArray();
+            Categories = new[] { "All" }.Concat(_allIssues.Where(i => !i.IsSuppressed).Select(i => i.IssueType).Distinct().OrderBy(c => c)).ToArray();
+            Projects = new[] { "All" }.Concat(_allIssues.Where(i => !i.IsSuppressed).Select(i => i.ProjectName).Distinct().OrderBy(p => p)).ToArray();
         }
 
         private void ApplyFilters()
         {
             var filtered = _allIssues.AsEnumerable();
+
+            if (!ShowSuppressedIssues)
+                filtered = filtered.Where(i => !i.IsSuppressed);
 
             if (!string.IsNullOrWhiteSpace(SearchText))
                 filtered = filtered.Where(i => 

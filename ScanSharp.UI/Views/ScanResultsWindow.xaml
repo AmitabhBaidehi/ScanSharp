@@ -93,6 +93,9 @@
 
                     <Button Content="Clear All Filters" Command="{Binding ClearFiltersCommand}" Style="{StaticResource SidebarButton}" HorizontalAlignment="Left" Foreground="#6366F1"/>
                     
+                    <CheckBox Content="Show Suppressed Issues" IsChecked="{Binding ShowSuppressedIssues}" Margin="0,15,0,5" Foreground="#374151"/>
+                    <TextBlock Text="{Binding SuppressedCount, StringFormat='{}{0} issues suppressed'}" FontSize="11" Foreground="#9CA3AF" FontStyle="Italic" Margin="20,0,0,0"/>
+
                     <Separator Margin="0,30,0,20" Background="#F3F4F6"/>
                     <TextBlock Text="{Binding FilteredCount}" FontSize="12" Foreground="#64748B" FontStyle="Italic" TextWrapping="Wrap" TextAlignment="Center"/>
                 </StackPanel>
@@ -141,6 +144,7 @@
                                 <DataGridTextColumn Header="Rule ID" Binding="{Binding RuleId}" Width="100"/>
                                 <DataGridTextColumn Header="File" Binding="{Binding FileName}" Width="200"/>
                                 <DataGridTextColumn Header="Line" Binding="{Binding LineNumber}" Width="60"/>
+                                <DataGridCheckBoxColumn Header="Suppressed" Binding="{Binding IsSuppressed}" Width="90"/>
                                 <DataGridTextColumn Header="Description" Binding="{Binding Description}" Width="*"/>
                             </DataGrid.Columns>
                         </DataGrid>

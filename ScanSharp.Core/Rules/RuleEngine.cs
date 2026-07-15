@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace ScanSharp.Core.Rules
 {
@@ -35,6 +36,60 @@ namespace ScanSharp.Core.Rules
             if (context is null)
                 throw new ArgumentNullException(nameof(context));
 
+            var validRuleIds = new HashSet<string>(_rules.Select(r => r.RuleId));
+
+            var activeDisabled = new HashSet<string>();
+            var nextLineSuppressions = new Dictionary<int, HashSet<string>>();
+            var suppressedRulesByLine = new Dictionary<int, HashSet<string>>();
+
+            if (context.Lines != null)
+            {
+                for (int i = 0; i < context.Lines.Length; i++)
+                {
+                    int currentLineNum = i + 1;
+                    string lineText = context.Lines[i];
+
+                    if (lineText != null && lineText.Contains("scansharp-"))
+                    {
+                        if (lineText.Contains("scansharp-disable-next-line"))
+                        {
+                            var rules = ParseRulesFromComment(lineText, "scansharp-disable-next-line", validRuleIds);
+                            if (rules.Count > 0)
+                            {
+                                int nextLineNum = currentLineNum + 1;
+                                if (!nextLineSuppressions.TryGetValue(nextLineNum, out var set))
+                                {
+                                    set = new HashSet<string>();
+                                    nextLineSuppressions[nextLineNum] = set;
+                                }
+                                foreach (var r in rules) set.Add(r);
+                            }
+                        }
+                        else if (lineText.Contains("scansharp-disable"))
+                        {
+                            var rules = ParseRulesFromComment(lineText, "scansharp-disable", validRuleIds);
+                            foreach (var r in rules) activeDisabled.Add(r);
+                        }
+                        else if (lineText.Contains("scansharp-restore"))
+                        {
+                            var rules = ParseRulesFromComment(lineText, "scansharp-restore", validRuleIds);
+                            foreach (var r in rules) activeDisabled.Remove(r);
+                        }
+                    }
+
+                    var suppressedForThisLine = new HashSet<string>(activeDisabled);
+                    if (nextLineSuppressions.TryGetValue(currentLineNum, out var nextSet))
+                    {
+                        foreach (var r in nextSet) suppressedForThisLine.Add(r);
+                    }
+
+                    if (suppressedForThisLine.Count > 0)
+                    {
+                        suppressedRulesByLine[currentLineNum] = suppressedForThisLine;
+                    }
+                }
+            }
+
             var issues = new List<CodeIssue>();
 
             foreach (var rule in _rules.Where(r => r.IsEnabled && r.AppliesTo(context.FileType)))
@@ -43,7 +98,23 @@ namespace ScanSharp.Core.Rules
                 {
                     var ruleIssues = rule.Analyze(context);
                     if (ruleIssues != null)
-                        issues.AddRange(ruleIssues);
+                    {
+                        foreach (var issue in ruleIssues)
+                        {
+                            bool isSuppressed = context.SuppressedRules != null && context.SuppressedRules.Contains(issue.RuleId);
+
+                            if (!isSuppressed && suppressedRulesByLine.TryGetValue(issue.LineNumber, out var lineSuppressedRules))
+                            {
+                                if (lineSuppressedRules.Contains(issue.RuleId))
+                                {
+                                    isSuppressed = true;
+                                }
+                            }
+
+                            issue.IsSuppressed = isSuppressed;
+                            issues.Add(issue);
+                        }
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -53,6 +124,25 @@ namespace ScanSharp.Core.Rules
             }
 
             return issues;
+        }
+
+        private HashSet<string> ParseRulesFromComment(string lineText, string keyword, HashSet<string> validRuleIds)
+        {
+            var result = new HashSet<string>();
+            int idx = lineText.IndexOf(keyword);
+            if (idx < 0) return result;
+
+            string suffix = lineText.Substring(idx + keyword.Length);
+            var matches = Regex.Matches(suffix, @"[a-zA-Z0-9_-]+");
+            foreach (Match match in matches)
+            {
+                string word = match.Value;
+                if (validRuleIds.Contains(word))
+                {
+                    result.Add(word);
+                }
+            }
+            return result;
         }
 
         /// <summary>

@@ -68,5 +68,8 @@ namespace ScanSharp.Core.Models
 
         /// <summary>Gets or sets the number of configuration file issues detected.</summary>
         public int ConfigIssues { get; set; }
+
+        /// <summary>Gets or sets the count of suppressed violations.</summary>
+        public int SuppressedCount { get; set; }
     }
 }

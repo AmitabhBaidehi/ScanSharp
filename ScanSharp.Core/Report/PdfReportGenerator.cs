@@ -48,6 +48,19 @@ namespace ScanSharp.Core.Report
             if (string.IsNullOrWhiteSpace(outputPath))
                 throw new ArgumentException("Output path must not be empty.", nameof(outputPath));
 
+            var filteredIssues = scanResult.Issues.Where(i => !i.IsSuppressed).ToList();
+            var filteredScanResult = new ScanResult
+            {
+                Solution = scanResult.Solution,
+                Issues = filteredIssues,
+                Errors = scanResult.Errors,
+                Summary = scanResult.Summary,
+                Score = scanResult.Score,
+                ScanDuration = scanResult.ScanDuration,
+                ScanDate = scanResult.ScanDate
+            };
+            scanResult = filteredScanResult;
+
             progress?.Report(0);
             InitFonts();
 

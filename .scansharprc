@@ -1,0 +1,8 @@
+{
+  "suppressions": [
+    {
+      "path": "**/Services/ScanCache.cs",
+      "rules": [ "CR006" ]
+    }
+  ]
+}

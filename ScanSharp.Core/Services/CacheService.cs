@@ -18,6 +18,7 @@ namespace ScanSharp.Core.Services
                 var json = JsonConvert.SerializeObject(cache);
                 File.WriteAllText(cachePath, json);
             }
+            // scansharp-disable-next-line CR012
             catch { /* Best effort */ }
         }
 
@@ -31,7 +32,9 @@ namespace ScanSharp.Core.Services
                 var json = File.ReadAllText(cachePath);
                 return JsonConvert.DeserializeObject<ScanCache>(json);
             }
+            // scansharp-disable CR012
             catch { return null; }
+            // scansharp-restore CR012
         }
 
         public string ComputeHash(string filePath)

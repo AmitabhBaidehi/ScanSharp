@@ -80,5 +80,8 @@ namespace ScanSharp.Core.Models
         /// the issue line. Normally 5 (the center of 11 lines).
         /// </summary>
         public int SnippetHighlightLine { get; set; } = 5;
+
+        /// <summary>Gets or sets whether this issue is suppressed by comments or config.</summary>
+        public bool IsSuppressed { get; set; }
     }
 }
