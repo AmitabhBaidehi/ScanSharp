@@ -35,21 +35,34 @@
 
         <!-- TOOLBAR -->
         <Border Grid.Row="1" Background="White" CornerRadius="12" Padding="20,15" Margin="0,0,0,20" BorderBrush="#E5E7EB" BorderThickness="1">
-            <DockPanel LastChildFill="False">
-                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
-                    <TextBlock Text="Filter by Category:" VerticalAlignment="Center" Foreground="#6B7280" Margin="0,0,10,0"/>
-                    <ComboBox ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}" Width="150" Padding="10,5"/>
-                    <Border Width="1" Background="#E5E7EB" Margin="15,5"/>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Orientation="Horizontal">
+                    <TextBlock Text="Filter Category:" VerticalAlignment="Center" Foreground="#6B7280" Margin="0,0,5,0"/>
+                    <ComboBox ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}" Width="110" Padding="10,5"/>
+                    <Border Width="1" Background="#E5E7EB" Margin="10,5"/>
+
+                    <TextBlock Text="Profile:" VerticalAlignment="Center" Foreground="#6B7280" Margin="0,0,5,0"/>
+                    <ComboBox ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfileName}" Width="120" Padding="10,5"/>
+                    <Button Content="Load" Style="{StaticResource SidebarButton}" Command="{Binding LoadProfileCommand}" Margin="3,0"/>
+                    <Button Content="Save As..." Style="{StaticResource SidebarButton}" Command="{Binding SaveProfileCommand}" Margin="3,0" Foreground="#10B981"/>
+                    <Button Content="Delete" Style="{StaticResource SidebarButton}" Command="{Binding DeleteProfileCommand}" Margin="3,0" Foreground="#EF4444"/>
+
+                    <Border Width="1" Background="#E5E7EB" Margin="10,5"/>
                     <Button Content="+ Add Rule" Style="{StaticResource SidebarButton}" Command="{Binding AddRuleCommand}" Foreground="#10B981"/>
-                    <Button Content="- Remove" Style="{StaticResource SidebarButton}" Command="{Binding RemoveRuleCommand}" Foreground="#EF4444" Margin="10,0"/>
+                    <Button Content="- Remove" Style="{StaticResource SidebarButton}" Command="{Binding RemoveRuleCommand}" Foreground="#EF4444" Margin="5,0"/>
                 </StackPanel>
 
-                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
                     <Button Content="Enable All" Style="{StaticResource SidebarButton}" Command="{Binding EnableAllCommand}" Foreground="#6366F1"/>
-                    <Button Content="Disable All" Style="{StaticResource SidebarButton}" Command="{Binding DisableAllCommand}" Foreground="#EF4444" Margin="10,0"/>
+                    <Button Content="Disable All" Style="{StaticResource SidebarButton}" Command="{Binding DisableAllCommand}" Foreground="#EF4444" Margin="5,0"/>
                     <Button Content="Reset Default" Style="{StaticResource SidebarButton}" Command="{Binding ResetDefaultCommand}"/>
                 </StackPanel>
-            </DockPanel>
+            </Grid>
         </Border>
 
         <!-- DATAGRID AND EDITOR -->

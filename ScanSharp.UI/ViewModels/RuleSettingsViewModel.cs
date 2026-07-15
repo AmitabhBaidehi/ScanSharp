@@ -73,6 +73,9 @@ namespace ScanSharp.UI.ViewModels
         private RuleSettingItem _selectedRule;
         private string _selectedCategory = "All";
 
+        private ObservableCollection<string> _profiles = new ObservableCollection<string>();
+        private string _selectedProfileName;
+
         public ICollectionView RulesView => _rulesView;
 
         public RuleSettingItem SelectedRule
@@ -92,6 +95,14 @@ namespace ScanSharp.UI.ViewModels
             }
         }
 
+        public ObservableCollection<string> Profiles => _profiles;
+
+        public string SelectedProfileName
+        {
+            get => _selectedProfileName;
+            set { _selectedProfileName = value; OnPropertyChanged(); }
+        }
+
         public List<string> Categories { get; } = new List<string>
         {
             "All", "Documentation", "DeadCode", "Naming", "Complexity",
@@ -105,6 +116,10 @@ namespace ScanSharp.UI.ViewModels
         public ICommand ResetDefaultCommand { get; }
         public ICommand AddRuleCommand { get; }
         public ICommand RemoveRuleCommand { get; }
+
+        public ICommand LoadProfileCommand { get; }
+        public ICommand SaveProfileCommand { get; }
+        public ICommand DeleteProfileCommand { get; }
 
         public RuleSettingsViewModel()
         {
@@ -121,6 +136,226 @@ namespace ScanSharp.UI.ViewModels
             RemoveRuleCommand   = new RelayCommand(
                 _ => RemoveSelectedRule(),
                 _ => SelectedRule != null);
+
+            // Load profiles
+            LoadProfilesList();
+
+            LoadProfileCommand = new RelayCommand(_ => LoadProfile());
+            SaveProfileCommand = new RelayCommand(_ => SaveCurrentAsProfile());
+            DeleteProfileCommand = new RelayCommand(_ => DeleteProfile());
+        }
+
+        private void LoadProfilesList()
+        {
+            _profiles.Clear();
+            _profiles.Add("All Rules");
+
+            string profilesDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "profiles");
+            if (Directory.Exists(profilesDir))
+            {
+                foreach (var file in Directory.GetFiles(profilesDir, "*.json"))
+                {
+                    try
+                    {
+                        var json = File.ReadAllText(file);
+                        var profile = JsonConvert.DeserializeObject<Core.Models.ProfileModel>(json);
+                        if (profile != null && !string.IsNullOrEmpty(profile.ProfileName))
+                        {
+                            _profiles.Add(profile.ProfileName);
+                        }
+                    }
+                    catch
+                    {
+                        // Ignore
+                    }
+                }
+            }
+
+            if (Core.Scanner.ScannerFactory.ActiveProfile != null)
+            {
+                SelectedProfileName = Core.Scanner.ScannerFactory.ActiveProfile.ProfileName;
+            }
+            else
+            {
+                SelectedProfileName = "All Rules";
+            }
+        }
+
+        private void LoadProfile()
+        {
+            if (string.IsNullOrEmpty(SelectedProfileName) || SelectedProfileName == "All Rules")
+            {
+                Core.Scanner.ScannerFactory.ActiveProfile = null;
+                foreach (var rule in _rules)
+                {
+                    rule.IsEnabled = true;
+                }
+                _rulesView.Refresh();
+                System.Windows.MessageBox.Show("Profile 'All Rules' loaded. Session-level filters cleared.", "Profile Loaded", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            string profilesDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "profiles");
+            string profilePath = Path.Combine(profilesDir, SelectedProfileName + ".json");
+            if (File.Exists(profilePath))
+            {
+                try
+                {
+                    var json = File.ReadAllText(profilePath);
+                    var profile = JsonConvert.DeserializeObject<Core.Models.ProfileModel>(json);
+                    if (profile != null)
+                    {
+                        Core.Scanner.ScannerFactory.ActiveProfile = profile;
+                        foreach (var rule in _rules)
+                        {
+                            rule.IsEnabled = profile.EnabledRuleIds.Contains(rule.RuleId);
+                        }
+                        _rulesView.Refresh();
+                        System.Windows.MessageBox.Show($"Profile '{profile.ProfileName}' loaded successfully for this session.", "Profile Loaded", MessageBoxButton.OK, MessageBoxImage.Information);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    System.Windows.MessageBox.Show("Failed to load profile: " + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+            }
+        }
+
+        private void SaveCurrentAsProfile()
+        {
+            string profileName = ShowInputDialog("Save Profile", "Enter a name for the new profile:");
+            if (string.IsNullOrEmpty(profileName)) return;
+
+            profileName = profileName.Trim();
+            if (profileName.Equals("All Rules", StringComparison.OrdinalIgnoreCase))
+            {
+                System.Windows.MessageBox.Show("Cannot overwrite standard 'All Rules' profile.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                return;
+            }
+
+            var enabledRuleIds = new HashSet<string>(
+                _rules.Where(r => r.IsEnabled).Select(r => r.RuleId),
+                StringComparer.OrdinalIgnoreCase
+            );
+
+            var profile = new Core.Models.ProfileModel
+            {
+                ProfileName = profileName,
+                EnabledRuleIds = enabledRuleIds,
+                CreatedDate = DateTime.UtcNow
+            };
+
+            try
+            {
+                string profilesDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "profiles");
+                if (!Directory.Exists(profilesDir))
+                {
+                    Directory.CreateDirectory(profilesDir);
+                }
+
+                string filePath = Path.Combine(profilesDir, profileName + ".json");
+                string json = JsonConvert.SerializeObject(profile, Formatting.Indented);
+                File.WriteAllText(filePath, json);
+
+                LoadProfilesList();
+                SelectedProfileName = profileName;
+
+                System.Windows.MessageBox.Show($"Profile '{profileName}' saved successfully.", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                System.Windows.MessageBox.Show("Failed to save profile: " + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void DeleteProfile()
+        {
+            if (string.IsNullOrEmpty(SelectedProfileName) || SelectedProfileName == "All Rules")
+            {
+                System.Windows.MessageBox.Show("Cannot delete the default 'All Rules' profile.", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            var result = System.Windows.MessageBox.Show(
+                $"Are you sure you want to delete profile '{SelectedProfileName}'?",
+                "Confirm Delete",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question
+            );
+
+            if (result == MessageBoxResult.Yes)
+            {
+                try
+                {
+                    string profilesDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "profiles");
+                    string filePath = Path.Combine(profilesDir, SelectedProfileName + ".json");
+                    if (File.Exists(filePath))
+                    {
+                        File.Delete(filePath);
+                    }
+
+                    if (Core.Scanner.ScannerFactory.ActiveProfile != null && Core.Scanner.ScannerFactory.ActiveProfile.ProfileName == SelectedProfileName)
+                    {
+                        Core.Scanner.ScannerFactory.ActiveProfile = null;
+                    }
+
+                    LoadProfilesList();
+                    System.Windows.MessageBox.Show("Profile deleted successfully.", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+                }
+                catch (Exception ex)
+                {
+                    System.Windows.MessageBox.Show("Failed to delete profile: " + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+            }
+        }
+
+        private string ShowInputDialog(string title, string prompt, string defaultVal = "")
+        {
+            var dialog = new Window
+            {
+                Title = title,
+                Width = 350,
+                Height = 150,
+                WindowStartupLocation = WindowStartupLocation.CenterScreen,
+                ResizeMode = ResizeMode.NoResize,
+                Background = System.Windows.Media.Brushes.White,
+                ShowInTaskbar = false
+            };
+
+            var grid = new System.Windows.Controls.Grid { Margin = new Thickness(15) };
+            grid.RowDefinitions.Add(new System.Windows.Controls.RowDefinition { Height = System.Windows.GridLength.Auto });
+            grid.RowDefinitions.Add(new System.Windows.Controls.RowDefinition { Height = new System.Windows.GridLength(10) });
+            grid.RowDefinitions.Add(new System.Windows.Controls.RowDefinition { Height = System.Windows.GridLength.Auto });
+            grid.RowDefinitions.Add(new System.Windows.Controls.RowDefinition { Height = new System.Windows.GridLength(15) });
+            grid.RowDefinitions.Add(new System.Windows.Controls.RowDefinition { Height = System.Windows.GridLength.Auto });
+
+            var label = new System.Windows.Controls.TextBlock { Text = prompt, Foreground = System.Windows.Media.Brushes.Black };
+            System.Windows.Controls.Grid.SetRow(label, 0);
+
+            var textBox = new System.Windows.Controls.TextBox { Text = defaultVal, Padding = new Thickness(3) };
+            System.Windows.Controls.Grid.SetRow(textBox, 2);
+
+            var buttonPanel = new System.Windows.Controls.StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            System.Windows.Controls.Grid.SetRow(buttonPanel, 4);
+
+            var btnOk = new System.Windows.Controls.Button { Content = "OK", Width = 75, IsDefault = true, Margin = new Thickness(0, 0, 5, 0) };
+            btnOk.Click += (s, e) => { dialog.DialogResult = true; dialog.Close(); };
+            var btnCancel = new System.Windows.Controls.Button { Content = "Cancel", Width = 75, IsCancel = true };
+            btnCancel.Click += (s, e) => { dialog.DialogResult = false; dialog.Close(); };
+
+            buttonPanel.Children.Add(btnOk);
+            buttonPanel.Children.Add(btnCancel);
+
+            grid.Children.Add(label);
+            grid.Children.Add(textBox);
+            grid.Children.Add(buttonPanel);
+
+            dialog.Content = grid;
+            if (dialog.ShowDialog() == true)
+            {
+                return textBox.Text;
+            }
+            return null;
         }
 
         private bool FilterRules(object obj)
@@ -143,6 +378,14 @@ namespace ScanSharp.UI.ViewModels
                     _rules.Clear();
                     foreach (var rule in config.Rules)
                         _rules.Add(rule);
+
+                    if (Core.Scanner.ScannerFactory.ActiveProfile != null)
+                    {
+                        foreach (var rule in _rules)
+                        {
+                            rule.IsEnabled = Core.Scanner.ScannerFactory.ActiveProfile.EnabledRuleIds.Contains(rule.RuleId);
+                        }
+                    }
 
                     _rulesView.Refresh();
                 }

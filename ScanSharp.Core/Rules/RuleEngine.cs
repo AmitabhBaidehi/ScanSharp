@@ -19,6 +19,12 @@ namespace ScanSharp.Core.Rules
         private readonly List<ICodeReviewRule> _rules;
 
         /// <summary>
+        /// Gets or sets the active rule ID profile filter.
+        /// If not null, only rules whose IDs are in this set will be executed.
+        /// </summary>
+        public HashSet<string> ActiveProfileRuleIds { get; set; }
+
+        /// <summary>
         /// Initialises the engine with the complete list of rules (enabled and disabled).
         /// </summary>
         /// <param name="rules">Full rule list produced by RuleLoader.</param>
@@ -100,6 +106,10 @@ namespace ScanSharp.Core.Rules
 
             foreach (var rule in _rules.Where(r => r.IsEnabled && r.AppliesTo(context.FileType)))
             {
+                if (ActiveProfileRuleIds != null && !ActiveProfileRuleIds.Contains(rule.RuleId))
+                {
+                    continue;
+                }
                 try
                 {
                     var ruleIssues = rule.Analyze(context);

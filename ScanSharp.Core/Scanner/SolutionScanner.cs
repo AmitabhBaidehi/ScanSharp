@@ -50,6 +50,11 @@ namespace ScanSharp.Core.Scanner
             _analyzers = analyzers ?? throw new ArgumentNullException(nameof(analyzers));
         }
 
+        /// <summary>
+        /// Gets the RuleEngine instance used by this scanner.
+        /// </summary>
+        public RuleEngine RuleEngine => _ruleEngine;
+
         public async Task<SolutionModel> ScanFolderAsync(string rootPath, CancellationToken cancellationToken = default(CancellationToken))
         {
             if (string.IsNullOrWhiteSpace(rootPath)) throw new ArgumentException("Root path must not be empty.");
