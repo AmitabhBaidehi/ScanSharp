@@ -1,5 +1,0 @@
-e:\Backup\ScanSharp\artifacts\obj-ui\Debug\net48\ScanSharp.Core.csproj.AssemblyReference.cache
-e:\Backup\ScanSharp\artifacts\obj-ui\Debug\net48\ScanSharp.Core.GeneratedMSBuildEditorConfig.editorconfig
-e:\Backup\ScanSharp\artifacts\obj-ui\Debug\net48\ScanSharp.Core.AssemblyInfoInputs.cache
-e:\Backup\ScanSharp\artifacts\obj-ui\Debug\net48\ScanSharp.Core.AssemblyInfo.cs
-e:\Backup\ScanSharp\artifacts\obj-ui\Debug\net48\ScanSharp.Core.csproj.CoreCompileInputs.cache

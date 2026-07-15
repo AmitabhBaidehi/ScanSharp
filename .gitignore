@@ -14,3 +14,6 @@ tools/diagram-renderer/node_modules/
 # Logs
 *.log
 task-*.log
+
+# Artifacts
+artifacts/
