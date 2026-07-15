@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
@@ -30,6 +31,10 @@ namespace ScanSharp.UI.ViewModels
         private string _selectedCategory = "All";
         private string _selectedProject = "All";
         private bool _showSuppressedIssues;
+        private bool _compareToBaseline;
+        private bool _hasBaseline;
+        private string _baselineInfoText = string.Empty;
+        private BaselineModel _baseline;
         
         private bool _isExporting;
         private double _exportProgress;
@@ -45,6 +50,28 @@ namespace ScanSharp.UI.ViewModels
             get => _showSuppressedIssues;
             set { _showSuppressedIssues = value; OnPropertyChanged(); ApplyFilters(); }
         }
+
+        public bool CompareToBaseline
+        {
+            get => _compareToBaseline;
+            set { _compareToBaseline = value; OnPropertyChanged(); ApplyFilters(); }
+        }
+
+        public bool HasBaseline
+        {
+            get => _hasBaseline;
+            set { _hasBaseline = value; OnPropertyChanged(); OnPropertyChanged(nameof(BaselineTooltip)); }
+        }
+
+        public string BaselineInfoText
+        {
+            get => _baselineInfoText;
+            set { _baselineInfoText = value; OnPropertyChanged(); }
+        }
+
+        public string BaselineTooltip => HasBaseline ? "Filters out pre-existing issues found in baseline." : "No baseline saved yet";
+
+        public ICommand SaveBaselineCommand { get; }
 
         public ObservableCollection<CodeIssue> FilteredIssues
         {
@@ -123,6 +150,9 @@ namespace ScanSharp.UI.ViewModels
             NewScanCommand = new RelayCommand(_ => NewScan());
             ClearFiltersCommand = new RelayCommand(_ => ClearFilters());
             ShowDashboardCommand = new RelayCommand(_ => new Views.DashboardWindow(_scanResult).Show());
+            SaveBaselineCommand = new RelayCommand(_ => SaveBaseline());
+
+            LoadBaseline();
 
             Severities = new[] { "All", "Critical", "High", "Medium", "Low" };
             Categories = new[] { "All" }.Concat(_allIssues.Where(i => !i.IsSuppressed).Select(i => i.IssueType).Distinct().OrderBy(c => c)).ToArray();
@@ -135,6 +165,53 @@ namespace ScanSharp.UI.ViewModels
 
             if (!ShowSuppressedIssues)
                 filtered = filtered.Where(i => !i.IsSuppressed);
+
+            if (CompareToBaseline && _baseline != null)
+            {
+                var solutionPath = _scanResult.Solution.SolutionPath;
+                var solutionDir = Path.GetDirectoryName(solutionPath) ?? solutionPath;
+
+                var baselineCounts = new Dictionary<string, int>();
+                foreach (var bIssue in _baseline.Issues)
+                {
+                    string key = $"{bIssue.FilePath}|{bIssue.RuleId}|{(bIssue.FilePath.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(bIssue.MethodName) ? bIssue.MethodName : bIssue.LineNumber.ToString())}";
+                    if (baselineCounts.ContainsKey(key))
+                        baselineCounts[key]++;
+                    else
+                        baselineCounts[key] = 1;
+                }
+
+                var currentCounts = new Dictionary<string, int>();
+                var newIssues = new List<CodeIssue>();
+
+                foreach (var issue in filtered)
+                {
+                    string relativePath = GetRelativePath(issue.FilePath, solutionDir);
+                    string matchKey = issue.FilePath.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(issue.MethodName)
+                        ? $"{relativePath}|{issue.RuleId}|{issue.MethodName}"
+                        : $"{relativePath}|{issue.RuleId}|{issue.LineNumber}";
+
+                    if (currentCounts.ContainsKey(matchKey))
+                        currentCounts[matchKey]++;
+                    else
+                        currentCounts[matchKey] = 1;
+
+                    bool isPreExisting = false;
+                    if (baselineCounts.TryGetValue(matchKey, out var maxCount))
+                    {
+                        if (currentCounts[matchKey] <= maxCount)
+                        {
+                            isPreExisting = true;
+                        }
+                    }
+
+                    if (!isPreExisting)
+                    {
+                        newIssues.Add(issue);
+                    }
+                }
+                filtered = newIssues;
+            }
 
             if (!string.IsNullOrWhiteSpace(SearchText))
                 filtered = filtered.Where(i => 
@@ -253,6 +330,143 @@ namespace ScanSharp.UI.ViewModels
             var main = new Views.MainWindow();
             main.Show();
             System.Windows.Application.Current.Windows.OfType<Views.ScanResultsWindow>().FirstOrDefault()?.Close();
+        }
+
+        private void LoadBaseline()
+        {
+            try
+            {
+                var solutionPath = _scanResult.Solution.SolutionPath;
+                var solutionDir = Path.GetDirectoryName(solutionPath) ?? solutionPath;
+                var baselinePath = Path.Combine(solutionDir, ".scansharp-baseline.json");
+
+                if (File.Exists(baselinePath))
+                {
+                    var json = File.ReadAllText(baselinePath);
+                    _baseline = Newtonsoft.Json.JsonConvert.DeserializeObject<BaselineModel>(json);
+                    HasBaseline = _baseline != null;
+                    if (HasBaseline)
+                    {
+                        int newCount = CalculateNewIssuesCount();
+                        BaselineInfoText = $"{newCount} new issues since baseline (baseline captured on {_baseline.CapturedDate:yyyy-MM-dd HH:mm})";
+                    }
+                    else
+                    {
+                        BaselineInfoText = string.Empty;
+                    }
+                }
+                else
+                {
+                    HasBaseline = false;
+                    BaselineInfoText = string.Empty;
+                }
+            }
+            catch (Exception ex)
+            {
+                HasBaseline = false;
+                BaselineInfoText = "Baseline file corrupted";
+                System.Windows.MessageBox.Show("Failed to load baseline: " + ex.Message, "Error", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+            }
+        }
+
+        private int CalculateNewIssuesCount()
+        {
+            if (_baseline == null) return _allIssues.Count;
+
+            var solutionPath = _scanResult.Solution.SolutionPath;
+            var solutionDir = Path.GetDirectoryName(solutionPath) ?? solutionPath;
+
+            var baselineCounts = new Dictionary<string, int>();
+            foreach (var bIssue in _baseline.Issues)
+            {
+                string key = $"{bIssue.FilePath}|{bIssue.RuleId}|{(bIssue.FilePath.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(bIssue.MethodName) ? bIssue.MethodName : bIssue.LineNumber.ToString())}";
+                if (baselineCounts.ContainsKey(key))
+                    baselineCounts[key]++;
+                else
+                    baselineCounts[key] = 1;
+            }
+
+            var currentCounts = new Dictionary<string, int>();
+            int newCount = 0;
+
+            foreach (var issue in _allIssues)
+            {
+                string relativePath = GetRelativePath(issue.FilePath, solutionDir);
+                string matchKey = issue.FilePath.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(issue.MethodName)
+                    ? $"{relativePath}|{issue.RuleId}|{issue.MethodName}"
+                    : $"{relativePath}|{issue.RuleId}|{issue.LineNumber}";
+
+                if (currentCounts.ContainsKey(matchKey))
+                    currentCounts[matchKey]++;
+                else
+                    currentCounts[matchKey] = 1;
+
+                bool isPreExisting = false;
+                if (baselineCounts.TryGetValue(matchKey, out var maxCount))
+                {
+                    if (currentCounts[matchKey] <= maxCount)
+                    {
+                        isPreExisting = true;
+                    }
+                }
+
+                if (!isPreExisting)
+                {
+                    newCount++;
+                }
+            }
+
+            return newCount;
+        }
+
+        private void SaveBaseline()
+        {
+            try
+            {
+                var solutionPath = _scanResult.Solution.SolutionPath;
+                var solutionDir = Path.GetDirectoryName(solutionPath) ?? solutionPath;
+                var baselinePath = Path.Combine(solutionDir, ".scansharp-baseline.json");
+
+                var baseline = new BaselineModel
+                {
+                    CapturedDate = DateTime.Now,
+                    SolutionPath = solutionPath,
+                    Issues = _scanResult.Issues.Select(i => new BaselineIssue
+                    {
+                        FilePath = GetRelativePath(i.FilePath, solutionDir),
+                        RuleId = i.RuleId,
+                        MethodName = i.MethodName,
+                        LineNumber = i.LineNumber
+                    }).ToList()
+                };
+
+                var json = Newtonsoft.Json.JsonConvert.SerializeObject(baseline, Newtonsoft.Json.Formatting.Indented);
+                File.WriteAllText(baselinePath, json);
+
+                System.Windows.MessageBox.Show("Baseline saved successfully.", "Success", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+                LoadBaseline();
+                ApplyFilters();
+            }
+            catch (Exception ex)
+            {
+                System.Windows.MessageBox.Show("Failed to save baseline: " + ex.Message, "Error", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+            }
+        }
+
+        private string GetRelativePath(string absolutePath, string solutionDir)
+        {
+            if (string.IsNullOrEmpty(absolutePath) || string.IsNullOrEmpty(solutionDir))
+                return absolutePath;
+
+            string normAbs = Path.GetFullPath(absolutePath).Replace('\\', '/');
+            string normSol = Path.GetFullPath(solutionDir).Replace('\\', '/');
+            if (!normSol.EndsWith("/")) normSol += "/";
+
+            if (normAbs.StartsWith(normSol, StringComparison.OrdinalIgnoreCase))
+            {
+                return normAbs.Substring(normSol.Length);
+            }
+            return absolutePath;
         }
 
         public event PropertyChangedEventHandler PropertyChanged;

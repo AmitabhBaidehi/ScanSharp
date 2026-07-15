@@ -4,6 +4,8 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Text.RegularExpressions;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace ScanSharp.Core.Rules
 {
@@ -123,7 +125,75 @@ namespace ScanSharp.Core.Rules
                 }
             }
 
+            if (context.SyntaxTree != null)
+            {
+                try
+                {
+                    var root = context.SyntaxTree.GetRoot();
+                    var sourceText = root.GetText();
+                    foreach (var issue in issues)
+                    {
+                        if (string.IsNullOrEmpty(issue.MethodName))
+                        {
+                            issue.MethodName = FindContainingMethodOrContext(root, sourceText, issue.LineNumber);
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"[RuleEngine] C# MethodName resolution failed: {ex.Message}");
+                }
+            }
+
             return issues;
+        }
+
+        private string FindContainingMethodOrContext(SyntaxNode root, Microsoft.CodeAnalysis.Text.SourceText text, int lineNumber)
+        {
+            try
+            {
+                int lineIndex = lineNumber - 1;
+                if (lineIndex < 0 || lineIndex >= text.Lines.Count)
+                    return string.Empty;
+
+                var linePosition = text.Lines[lineIndex].Start;
+                var token = root.FindToken(linePosition);
+                var node = token.Parent;
+
+                while (node != null)
+                {
+                    if (node is MethodDeclarationSyntax method)
+                    {
+                        return method.Identifier.Text;
+                    }
+                    if (node is ConstructorDeclarationSyntax ctor)
+                    {
+                        return ctor.Identifier.Text;
+                    }
+                    if (node is DestructorDeclarationSyntax dtor)
+                    {
+                        return "~" + dtor.Identifier.Text;
+                    }
+                    if (node is PropertyDeclarationSyntax prop)
+                    {
+                        return prop.Identifier.Text;
+                    }
+                    if (node is EventDeclarationSyntax ev)
+                    {
+                        return ev.Identifier.Text;
+                    }
+                    if (node is IndexerDeclarationSyntax indexer)
+                    {
+                        return "this[]";
+                    }
+                    node = node.Parent;
+                }
+            }
+            catch
+            {
+                // Best effort
+            }
+            return string.Empty;
         }
 
         private HashSet<string> ParseRulesFromComment(string lineText, string keyword, HashSet<string> validRuleIds)

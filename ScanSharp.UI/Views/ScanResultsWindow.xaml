@@ -96,6 +96,12 @@
                     <CheckBox Content="Show Suppressed Issues" IsChecked="{Binding ShowSuppressedIssues}" Margin="0,15,0,5" Foreground="#374151"/>
                     <TextBlock Text="{Binding SuppressedCount, StringFormat='{}{0} issues suppressed'}" FontSize="11" Foreground="#9CA3AF" FontStyle="Italic" Margin="20,0,0,0"/>
 
+                    <Separator Margin="0,20,0,20" Background="#F3F4F6"/>
+                    <TextBlock Text="BASELINE COMPARISON" FontSize="12" FontWeight="Bold" Foreground="#9CA3AF" Margin="0,0,0,15"/>
+                    <Button Content="Save Current as Baseline" Command="{Binding SaveBaselineCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,0,10" Background="#4F46E5"/>
+                    <CheckBox Content="Compare to Baseline" IsChecked="{Binding CompareToBaseline}" IsEnabled="{Binding HasBaseline}" Margin="0,5,0,5" Foreground="#374151" ToolTip="{Binding BaselineTooltip}"/>
+                    <TextBlock Text="{Binding BaselineInfoText}" FontSize="11" Foreground="#6B7280" FontStyle="Italic" Margin="20,0,0,0" TextWrapping="Wrap"/>
+
                     <Separator Margin="0,30,0,20" Background="#F3F4F6"/>
                     <TextBlock Text="{Binding FilteredCount}" FontSize="12" Foreground="#64748B" FontStyle="Italic" TextWrapping="Wrap" TextAlignment="Center"/>
                 </StackPanel>
