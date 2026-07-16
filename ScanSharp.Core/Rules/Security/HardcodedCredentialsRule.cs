@@ -13,7 +13,11 @@ namespace ScanSharp.Core.Rules.Security
     public class HardcodedCredentialsRule : CodeReviewRuleBase
     {
         private static readonly Regex CredentialPattern = new Regex(
-            @"(password|pwd)\s*=\s*([""'])?[^;$""' ]{3,}([""'])?|connectionString.*password=[^;]+", 
+            @"(password|pwd)\s*=\s*([""'])?[^;$""' ]{3,}([""'])?|connectionString.*(password|pwd)=[^;]+", 
+            RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+        private static readonly Regex SecretTokenPattern = new Regex(
+            @"\b\w*(key|secret|token|apikey|iv|salt)\w*\s*=\s*[""']([a-zA-Z0-9_\-\+/=]{16,})[""']", 
             RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
         /// <inheritdoc/>
@@ -49,6 +53,11 @@ namespace ScanSharp.Core.Rules.Security
                 {
                     issues.Add(CreateIssue(context, i + 1, 
                         description: "Detected potential hardcoded password or credential in source/config."));
+                }
+                else if (SecretTokenPattern.IsMatch(line))
+                {
+                    issues.Add(CreateIssue(context, i + 1, 
+                        description: "Detected potential hardcoded API key, secret token, or encryption key/IV."));
                 }
             }
 

@@ -854,6 +854,15 @@
       "Recommendation": "Cache the results of expensive operations in a local variable, memory cache, or dictionary.",
       "Enabled": true,
       "FixExample": "Fix: Store in local variable: var result = FetchData(id); Use result multiple times."
+    },
+    {
+      "RuleId": "CR098",
+      "Category": "Security",
+      "Severity": "High",
+      "Description": "Usage of weak/insecure cryptographic algorithms or random number generators.",
+      "Recommendation": "Use secure cryptographic algorithms (e.g., SHA256, SHA512, AES) and secure randomness (RandomNumberGenerator).",
+      "Enabled": true,
+      "FixExample": "Fix: Use secure cryptography: var sha = SHA256.Create(); or RandomNumberGenerator.Create();"
     }
   ]
 }

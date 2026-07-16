@@ -74,6 +74,42 @@ namespace ScanSharp.Core.Rules.Security
                 }
             }
 
+            // Check string.Format and StringBuilder appends for SQL
+            foreach (var invocation in root.DescendantNodes().OfType<InvocationExpressionSyntax>())
+            {
+                var exprStr = invocation.Expression.ToString();
+                if (exprStr.EndsWith(".Format") || exprStr == "Format")
+                {
+                    if (invocation.ArgumentList.Arguments.Count > 1)
+                    {
+                        var firstArg = invocation.ArgumentList.Arguments[0].Expression;
+                        if (firstArg is LiteralExpressionSyntax lit && 
+                            lit.IsKind(SyntaxKind.StringLiteralExpression) && 
+                            SqlPattern.IsMatch(lit.Token.ValueText))
+                        {
+                            var lineNum = invocation.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+                            issues.Add(CreateIssue(context, lineNum, 
+                                description: "Potential SQL injection risk: SQL string built using string.Format instead of parameters."));
+                        }
+                    }
+                }
+                
+                if (exprStr.Contains(".Append"))
+                {
+                    foreach (var arg in invocation.ArgumentList.Arguments)
+                    {
+                        var argStr = arg.Expression.ToString();
+                        if ((arg.Expression is BinaryExpressionSyntax || arg.Expression is InterpolatedStringExpressionSyntax) &&
+                            SqlPattern.IsMatch(argStr))
+                        {
+                            var lineNum = invocation.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+                            issues.Add(CreateIssue(context, lineNum, 
+                                description: "Potential SQL injection risk: SQL string appended to StringBuilder with concatenation/interpolation."));
+                        }
+                    }
+                }
+            }
+
             return issues;
         }
     }
