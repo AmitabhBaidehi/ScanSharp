@@ -1,0 +1,237 @@
+using ScanSharp.Core.Services;
+using System;
+using System.IO;
+using System.Linq;
+using Xunit;
+
+namespace ScanSharp.Tests.Services
+{
+    /// <summary>
+    /// Verifies the structural duplicate code detector.
+    /// </summary>
+    public class DuplicateCodeDetectorTests
+    {
+        [Fact]
+        public void Detector_ShouldDetect_IdenticalMethods_WithRenamedVariables()
+        {
+            var tempDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+            Directory.CreateDirectory(tempDir);
+
+            try
+            {
+                string file1 = Path.Combine(tempDir, "File1.cs");
+                string file1Content = @"
+using System;
+public class Class1
+{
+    public int CalculateSum(int firstVal, int secondVal)
+    {
+        int resultSum = firstVal + secondVal;
+        resultSum += 10;
+        resultSum *= 2;
+        Console.WriteLine(resultSum);
+        return resultSum;
+    }
+}";
+                File.WriteAllText(file1, file1Content);
+
+                string file2 = Path.Combine(tempDir, "File2.cs");
+                string file2Content = @"
+using System;
+public class Class2
+{
+    public int AddNumbers(int x, int y)
+    {
+        int z = x + y;
+        z += 10;
+        z *= 2;
+        Console.WriteLine(z);
+        return z;
+    }
+}";
+                File.WriteAllText(file2, file2Content);
+
+                var detector = new DuplicateCodeDetectorService();
+                var results = detector.FindDuplicates(new[] { file1, file2 }.ToList(), lineThreshold: 4);
+
+                Assert.Single(results);
+                var group = results[0];
+                Assert.Equal(2, group.Locations.Count);
+                Assert.Contains(group.Locations, l => l.MethodName == "CalculateSum");
+                Assert.Contains(group.Locations, l => l.MethodName == "AddNumbers");
+            }
+            finally
+            {
+                Directory.Delete(tempDir, true);
+            }
+        }
+
+        [Fact]
+        public void Detector_ShouldIgnore_Methods_BelowLineThreshold()
+        {
+            var tempDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+            Directory.CreateDirectory(tempDir);
+
+            try
+            {
+                string file1 = Path.Combine(tempDir, "File1.cs");
+                string file1Content = @"
+public class Class1
+{
+    public int ShortMethod1(int a, int b)
+    {
+        return a + b;
+    }
+}";
+                File.WriteAllText(file1, file1Content);
+
+                string file2 = Path.Combine(tempDir, "File2.cs");
+                string file2Content = @"
+public class Class2
+{
+    public int ShortMethod2(int x, int y)
+    {
+        return x + y;
+    }
+}";
+                File.WriteAllText(file2, file2Content);
+
+                var detector = new DuplicateCodeDetectorService();
+                var results = detector.FindDuplicates(new[] { file1, file2 }.ToList(), lineThreshold: 6);
+
+                Assert.Empty(results);
+            }
+            finally
+            {
+                Directory.Delete(tempDir, true);
+            }
+        }
+
+        [Fact]
+        public void Detector_ShouldNotFlag_GenuinelyDifferentMethods()
+        {
+            var tempDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+            Directory.CreateDirectory(tempDir);
+
+            try
+            {
+                string file1 = Path.Combine(tempDir, "File1.cs");
+                string file1Content = @"
+using System;
+public class Class1
+{
+    public void ProcessData1(int count)
+    {
+        int temp = count * 2;
+        temp += 100;
+        Console.WriteLine(temp);
+        if (temp > 500)
+        {
+            Console.WriteLine(""Large"");
+        }
+    }
+}";
+                File.WriteAllText(file1, file1Content);
+
+                string file2 = Path.Combine(tempDir, "File2.cs");
+                string file2Content = @"
+using System;
+public class Class2
+{
+    public void ProcessData2(int count)
+    {
+        int val = count / 2;
+        val -= 50;
+        Console.WriteLine(val);
+        while (val < 10)
+        {
+            val++;
+        }
+    }
+}";
+                File.WriteAllText(file2, file2Content);
+
+                var detector = new DuplicateCodeDetectorService();
+                var results = detector.FindDuplicates(new[] { file1, file2 }.ToList(), lineThreshold: 4);
+
+                Assert.Empty(results);
+            }
+            finally
+            {
+                Directory.Delete(tempDir, true);
+            }
+        }
+
+        [Fact]
+        public void Detector_ShouldGroup_MethodsDuplicatedThreeOrMoreTimes_InSingleGroup()
+        {
+            var tempDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+            Directory.CreateDirectory(tempDir);
+
+            try
+            {
+                string file1 = Path.Combine(tempDir, "File1.cs");
+                string file1Content = @"
+using System;
+public class Class1
+{
+    public int DoWork1(int a, int b)
+    {
+        int res = a * b;
+        res += 5;
+        res -= 2;
+        Console.WriteLine(res);
+        return res;
+    }
+}";
+                File.WriteAllText(file1, file1Content);
+
+                string file2 = Path.Combine(tempDir, "File2.cs");
+                string file2Content = @"
+using System;
+public class Class2
+{
+    public int DoWork2(int x, int y)
+    {
+        int val = x * y;
+        val += 5;
+        val -= 2;
+        Console.WriteLine(val);
+        return val;
+    }
+}";
+                File.WriteAllText(file2, file2Content);
+
+                string file3 = Path.Combine(tempDir, "File3.cs");
+                string file3Content = @"
+using System;
+public class Class3
+{
+    public int DoWork3(int foo, int bar)
+    {
+        int result = foo * bar;
+        result += 5;
+        result -= 2;
+        Console.WriteLine(result);
+        return result;
+    }
+}";
+                File.WriteAllText(file3, file3Content);
+
+                var detector = new DuplicateCodeDetectorService();
+                var results = detector.FindDuplicates(new[] { file1, file2, file3 }.ToList(), lineThreshold: 4);
+
+                Assert.Single(results);
+                var group = results[0];
+                Assert.Equal(3, group.Locations.Count);
+                Assert.Contains(group.Locations, l => l.MethodName == "DoWork1");
+                Assert.Contains(group.Locations, l => l.MethodName == "DoWork2");
+                Assert.Contains(group.Locations, l => l.MethodName == "DoWork3");
+            }
+            finally
+            {
+                Directory.Delete(tempDir, true);
+            }
+        }
+    }
+}

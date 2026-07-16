@@ -155,6 +155,19 @@ namespace ScanSharp.Core.Scanner
             _cacheService.SaveCache(solutionDir, newCache);
             stopwatch.Stop();
 
+            // Run duplicate code detector
+            var duplicateBlocks = new List<DuplicateBlockResult>();
+            try
+            {
+                var filePaths = filesToScan.Select(f => f.Path).ToList();
+                var detector = new Services.DuplicateCodeDetectorService();
+                duplicateBlocks = detector.FindDuplicates(filePaths);
+            }
+            catch
+            {
+                // Fail-safe
+            }
+
             var issuesList = allIssues.ToList();
             if (_ruleEngine.ActiveProfileRuleIds != null)
             {
@@ -165,6 +178,9 @@ namespace ScanSharp.Core.Scanner
             summary.OverallGrade = score.Grade;
             summary.OverallScore = score.OverallScore;
 
+            summary.DuplicateGroupsCount = duplicateBlocks.Count;
+            summary.TotalDuplicateMethodsCount = duplicateBlocks.Sum(b => b.Locations.Count);
+
             return new ScanResult
             {
                 Solution = solution,
@@ -173,7 +189,8 @@ namespace ScanSharp.Core.Scanner
                 Summary = summary,
                 Score = score,
                 ScanDuration = stopwatch.Elapsed,
-                ScanDate = DateTime.Now
+                ScanDate = DateTime.Now,
+                DuplicateBlocks = duplicateBlocks
             };
         }
 

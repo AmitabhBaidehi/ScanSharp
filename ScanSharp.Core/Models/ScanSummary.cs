@@ -71,5 +71,11 @@ namespace ScanSharp.Core.Models
 
         /// <summary>Gets or sets the count of suppressed violations.</summary>
         public int SuppressedCount { get; set; }
+
+        /// <summary>Gets or sets the number of distinct duplicate code groups detected.</summary>
+        public int DuplicateGroupsCount { get; set; }
+
+        /// <summary>Gets or sets the total number of method locations that are duplicates.</summary>
+        public int TotalDuplicateMethodsCount { get; set; }
     }
 }

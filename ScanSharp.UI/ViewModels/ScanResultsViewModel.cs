@@ -101,6 +101,38 @@ namespace ScanSharp.UI.ViewModels
             set { _codeSnippetLines = value; OnPropertyChanged(); }
         }
 
+        private ObservableCollection<DuplicateBlockResult> _duplicateBlocks = new ObservableCollection<DuplicateBlockResult>();
+        private DuplicateBlockResult _selectedDuplicateBlock;
+        private ObservableCollection<string> _duplicateSnippetLines = new ObservableCollection<string>();
+
+        public ObservableCollection<DuplicateBlockResult> DuplicateBlocks => _duplicateBlocks;
+
+        public DuplicateBlockResult SelectedDuplicateBlock
+        {
+            get => _selectedDuplicateBlock;
+            set
+            {
+                _selectedDuplicateBlock = value;
+                OnPropertyChanged();
+                UpdateDuplicateSnippet();
+            }
+        }
+
+        public ObservableCollection<string> DuplicateSnippetLines => _duplicateSnippetLines;
+
+        private void UpdateDuplicateSnippet()
+        {
+            _duplicateSnippetLines.Clear();
+            if (_selectedDuplicateBlock != null && !string.IsNullOrEmpty(_selectedDuplicateBlock.Snippet))
+            {
+                var lines = _selectedDuplicateBlock.Snippet.Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.None);
+                foreach (var line in lines)
+                {
+                    _duplicateSnippetLines.Add(line);
+                }
+            }
+        }
+
         public string SearchText
         {
             get => _searchText;
@@ -152,6 +184,14 @@ namespace ScanSharp.UI.ViewModels
             _scanResult = scanResult;
             _allIssues = scanResult.Issues.OrderByDescending(i => i.Severity).ToList();
             _filteredIssues = new ObservableCollection<CodeIssue>(_allIssues.Where(i => !i.IsSuppressed));
+
+            if (scanResult.DuplicateBlocks != null)
+            {
+                foreach (var block in scanResult.DuplicateBlocks)
+                {
+                    _duplicateBlocks.Add(block);
+                }
+            }
 
             ExportPdfCommand = new RelayCommand(_ => ExportPdf());
             ExportExcelCommand = new RelayCommand(_ => ExportExcel());

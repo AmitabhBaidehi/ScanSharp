@@ -23,7 +23,8 @@ namespace ScanSharp.Core.Report
                 Summary = result.Summary,
                 Score = result.Score,
                 ScanDuration = result.ScanDuration,
-                ScanDate = result.ScanDate
+                ScanDate = result.ScanDate,
+                DuplicateBlocks = result.DuplicateBlocks
             };
             result = filteredResult;
 
@@ -55,11 +56,64 @@ namespace ScanSharp.Core.Report
                 var ruleSheet = package.Workbook.Worksheets.Add("Rule Summary");
                 CreateRuleSummarySheet(ruleSheet, result);
 
+                // 7. Duplicate Code
+                var duplicateSheet = package.Workbook.Worksheets.Add("Duplicate Code");
+                CreateDuplicateSheet(duplicateSheet, result);
+
                 // Finalize and save
                 FileInfo fi = new FileInfo(outputPath);
                 if (fi.Exists) fi.Delete();
                 package.SaveAs(fi);
             }
+        }
+
+        private void CreateDuplicateSheet(ExcelWorksheet sheet, ScanResult result)
+        {
+            string[] headers = { "Group", "Similarity", "Occurrences", "Structural Hash", "Method", "File Path", "Line", "Shared Code Snippet" };
+
+            for (int i = 0; i < headers.Length; i++)
+            {
+                sheet.Cells[1, i + 1].Value = headers[i];
+                sheet.Cells[1, i + 1].Style.Fill.PatternType = ExcelFillStyle.Solid;
+                sheet.Cells[1, i + 1].Style.Fill.BackgroundColor.SetColor(ColorTranslator.FromHtml("#1A1A2E"));
+                sheet.Cells[1, i + 1].Style.Font.Color.SetColor(Color.White);
+                sheet.Cells[1, i + 1].Style.Font.Bold = true;
+            }
+
+            if (result.DuplicateBlocks == null || result.DuplicateBlocks.Count == 0)
+            {
+                sheet.Cells[2, 1].Value = "No duplicate code blocks found across the solution.";
+                sheet.Cells[2, 1, 2, headers.Length].Merge = true;
+                return;
+            }
+
+            int row = 2;
+            int groupIndex = 1;
+            foreach (var group in result.DuplicateBlocks)
+            {
+                foreach (var loc in group.Locations)
+                {
+                    sheet.Cells[row, 1].Value = "Group " + groupIndex;
+                    sheet.Cells[row, 2].Value = group.Similarity;
+                    sheet.Cells[row, 3].Value = group.Locations.Count;
+                    sheet.Cells[row, 4].Value = group.Hash;
+                    sheet.Cells[row, 5].Value = loc.MethodName;
+                    sheet.Cells[row, 6].Value = loc.FilePath;
+                    sheet.Cells[row, 7].Value = loc.LineNumber;
+                    sheet.Cells[row, 8].Value = group.Snippet;
+
+                    row++;
+                }
+                groupIndex++;
+            }
+
+            sheet.Column(1).AutoFit();
+            sheet.Column(2).AutoFit();
+            sheet.Column(3).AutoFit();
+            sheet.Column(4).AutoFit();
+            sheet.Column(5).AutoFit();
+            sheet.Column(6).AutoFit();
+            sheet.Column(7).AutoFit();
         }
 
         private void CreateSummarySheet(ExcelWorksheet sheet, ScanResult result)

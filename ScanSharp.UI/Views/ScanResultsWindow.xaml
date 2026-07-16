@@ -108,126 +108,218 @@
             </Border>
 
             <!-- CENTER PANEL: DataGrid + Detail -->
-            <Grid Grid.Column="1">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="*"/>    <!-- DataGrid -->
-                    <RowDefinition Height="280"/>  <!-- Detail Panel -->
-                </Grid.RowDefinitions>
-
-                <!-- DATAGRID -->
-                <Border Grid.Row="0" Background="White" Margin="20" CornerRadius="12" BorderBrush="#E5E7EB" BorderThickness="1">
+            <TabControl Grid.Column="1" BorderThickness="0" Background="#F3F4F6">
+                <TabItem Header="Code Issues">
                     <Grid>
-                        <DataGrid Name="IssuesGrid" ItemsSource="{Binding FilteredIssues}" SelectedItem="{Binding SelectedIssue}" 
-                                  AutoGenerateColumns="False" IsReadOnly="True" GridLinesVisibility="None"
-                                  HeadersVisibility="Column" Background="Transparent" BorderThickness="0"
-                                  RowHeight="40" SelectionMode="Single">
-                            <DataGrid.ColumnHeaderStyle>
-                                <Style TargetType="DataGridColumnHeader">
-                                    <Setter Property="Background" Value="#F9FAFB"/>
-                                    <Setter Property="Foreground" Value="#6B7280"/>
-                                    <Setter Property="FontWeight" Value="SemiBold"/>
-                                    <Setter Property="Padding" Value="10,12"/>
-                                    <Setter Property="BorderThickness" Value="0,0,0,1"/>
-                                    <Setter Property="BorderBrush" Value="#E5E7EB"/>
-                                </Style>
-                            </DataGrid.ColumnHeaderStyle>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>    <!-- DataGrid -->
+                            <RowDefinition Height="280"/>  <!-- Detail Panel -->
+                        </Grid.RowDefinitions>
 
-                            <DataGrid.RowStyle>
-                                <Style TargetType="DataGridRow">
-                                    <Setter Property="Background" Value="{Binding Severity, Converter={StaticResource SevToColor}}"/>
-                                    <Style.Triggers>
-                                        <!-- Keep row color on selection but darkened -->
-                                        <Trigger Property="IsSelected" Value="True">
-                                            <Setter Property="BorderBrush" Value="#6366F1"/>
-                                            <Setter Property="BorderThickness" Value="2"/>
-                                        </Trigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </DataGrid.RowStyle>
+                        <!-- DATAGRID -->
+                        <Border Grid.Row="0" Background="White" Margin="20" CornerRadius="12" BorderBrush="#E5E7EB" BorderThickness="1">
+                            <Grid>
+                                <DataGrid Name="IssuesGrid" ItemsSource="{Binding FilteredIssues}" SelectedItem="{Binding SelectedIssue}" 
+                                          AutoGenerateColumns="False" IsReadOnly="True" GridLinesVisibility="None"
+                                          HeadersVisibility="Column" Background="Transparent" BorderThickness="0"
+                                          RowHeight="40" SelectionMode="Single">
+                                    <DataGrid.ColumnHeaderStyle>
+                                        <Style TargetType="DataGridColumnHeader">
+                                            <Setter Property="Background" Value="#F9FAFB"/>
+                                            <Setter Property="Foreground" Value="#6B7280"/>
+                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                            <Setter Property="Padding" Value="10,12"/>
+                                            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+                                            <Setter Property="BorderBrush" Value="#E5E7EB"/>
+                                        </Style>
+                                    </DataGrid.ColumnHeaderStyle>
 
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="Severity" Binding="{Binding Severity}" Width="100"/>
-                                <DataGridTextColumn Header="Rule ID" Binding="{Binding RuleId}" Width="100"/>
-                                <DataGridTextColumn Header="File" Binding="{Binding FileName}" Width="200"/>
-                                <DataGridTextColumn Header="Line" Binding="{Binding LineNumber}" Width="60"/>
-                                <DataGridCheckBoxColumn Header="Suppressed" Binding="{Binding IsSuppressed}" Width="90"/>
-                                <DataGridTextColumn Header="Description" Binding="{Binding Description}" Width="*"/>
-                            </DataGrid.Columns>
-                        </DataGrid>
+                                    <DataGrid.RowStyle>
+                                        <Style TargetType="DataGridRow">
+                                            <Setter Property="Background" Value="{Binding Severity, Converter={StaticResource SevToColor}}"/>
+                                            <Style.Triggers>
+                                                <!-- Keep row color on selection but darkened -->
+                                                <Trigger Property="IsSelected" Value="True">
+                                                    <Setter Property="BorderBrush" Value="#6366F1"/>
+                                                    <Setter Property="BorderThickness" Value="2"/>
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </DataGrid.RowStyle>
 
-                        <!-- Empty state message -->
-                        <TextBlock Text="No issues found for this category." HorizontalAlignment="Center" VerticalAlignment="Center" 
-                                   Foreground="#94A3B8" Visibility="{Binding FilteredIssues.Count, Converter={StaticResource InverseValToVis}, ConverterParameter=NotEmpty}"/>
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Severity" Binding="{Binding Severity}" Width="100"/>
+                                        <DataGridTextColumn Header="Rule ID" Binding="{Binding RuleId}" Width="100"/>
+                                        <DataGridTextColumn Header="File" Binding="{Binding FileName}" Width="200"/>
+                                        <DataGridTextColumn Header="Line" Binding="{Binding LineNumber}" Width="60"/>
+                                        <DataGridCheckBoxColumn Header="Suppressed" Binding="{Binding IsSuppressed}" Width="90"/>
+                                        <DataGridTextColumn Header="Description" Binding="{Binding Description}" Width="*"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+
+                                <!-- Empty state message -->
+                                <TextBlock Text="No issues found for this category." HorizontalAlignment="Center" VerticalAlignment="Center" 
+                                           Foreground="#94A3B8" Visibility="{Binding FilteredIssues.Count, Converter={StaticResource InverseValToVis}, ConverterParameter=NotEmpty}"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- DETAIL PANEL -->
+                        <Border Grid.Row="1" Background="White" BorderBrush="#E5E7EB" BorderThickness="0,1,0,0" Padding="30">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <Grid Visibility="{Binding SelectedIssue, Converter={StaticResource ValToVis}}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="3*"/> <!-- Text Details -->
+                                        <ColumnDefinition Width="2*"/> <!-- Code Snippet -->
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Grid.Column="0" Margin="0,0,30,0">
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                            <TextBlock Text="{Binding SelectedIssue.RuleId}" FontSize="24" FontWeight="Bold" Foreground="#1F2937"/>
+                                            <TextBlock Text="{Binding SelectedIssue.IssueType}" FontSize="12" FontWeight="Bold" Foreground="#6366F1" VerticalAlignment="Bottom" Margin="10,0,0,3"/>
+                                        </StackPanel>
+
+                                        <TextBlock Text="{Binding SelectedIssue.FilePath}" FontSize="13" Foreground="#6B7280" Margin="0,0,0,4"/>
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,20">
+                                            <TextBlock Text="{Binding SelectedIssue.ProjectName, StringFormat='Project: {0}'}" FontSize="13" Foreground="#6B7280"/>
+                                            <TextBlock Text=" | " Foreground="#E5E7EB" Margin="10,0"/>
+                                            <TextBlock Text="{Binding SelectedIssue.MethodName, StringFormat='Method: {0}'}" FontSize="13" Foreground="#6B7280"/>
+                                            <TextBlock Text=" | " Foreground="#E5E7EB" Margin="10,0"/>
+                                            <TextBlock Text="{Binding SelectedIssue.LineNumber, StringFormat='Line: {0}'}" FontSize="13" Foreground="#6B7280"/>
+                                        </StackPanel>
+
+                                        <TextBlock Text="DESCRIPTION" FontSize="11" FontWeight="Bold" Foreground="#9CA3AF" Margin="0,0,0,5"/>
+                                        <TextBlock Text="{Binding SelectedIssue.Description}" TextWrapping="Wrap" Foreground="#374151" Margin="0,0,0,20"/>
+
+                                        <TextBlock Text="RECOMMENDATION" FontSize="11" FontWeight="Bold" Foreground="#9CA3AF" Margin="0,0,0,5"/>
+                                        <TextBlock Text="{Binding SelectedIssue.Recommendation}" TextWrapping="Wrap" Foreground="#374151"/>
+                                    </StackPanel>
+
+                                    <!-- CODE SNIPPET (Simple text for now, should ideally be formatted) -->
+                                    <Grid Grid.Column="1">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="*"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <TextBlock Grid.Row="0" Text="CODE SNIPPET" FontSize="11" FontWeight="Bold" Foreground="#9CA3AF" Margin="0,0,0,5"/>
+                                        <Border Grid.Row="1" Background="#1E1E1E" Padding="15" CornerRadius="8">
+                                            <ItemsControl ItemsSource="{Binding CodeSnippetLines}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Grid Background="{Binding IsIssueLine, Converter={StaticResource IssueLineBrush}}">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="40"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock Text="{Binding LineNumber}" Foreground="#858585" FontFamily="Courier New" FontSize="12"/>
+                                                            <TextBlock Grid.Column="1" Text="{Binding Content}" Foreground="#D4D4D4" FontFamily="Courier New" FontSize="12"/>
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </Border>
+
+                                         <StackPanel Grid.Row="2" Margin="0,20,0,0" Visibility="{Binding SelectedIssue.HasSpecificSuggestedFix, Converter={StaticResource ValToVis}}">
+                                             <TextBlock Text="SUGGESTED FIX" FontSize="11" FontWeight="Bold" Foreground="#9CA3AF" Margin="0,0,0,5"/>
+                                             <Border Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="6" Padding="12">
+                                                 <TextBlock Text="{Binding SelectedIssue.SuggestedFix}" TextWrapping="Wrap" Foreground="#1E40AF" FontSize="12" FontFamily="Consolas"/>
+                                             </Border>
+                                         </StackPanel>
+                                    </Grid>
+                                </Grid>
+                            </ScrollViewer>
+                        </Border>
                     </Grid>
-                </Border>
+                </TabItem>
 
-                <!-- DETAIL PANEL -->
-                <Border Grid.Row="1" Background="White" BorderBrush="#E5E7EB" BorderThickness="0,1,0,0" Padding="30">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto">
-                        <Grid Visibility="{Binding SelectedIssue, Converter={StaticResource ValToVis}}">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="3*"/> <!-- Text Details -->
-                                <ColumnDefinition Width="2*"/> <!-- Code Snippet -->
-                            </Grid.ColumnDefinitions>
+                <!-- DUPLICATE CODE TAB -->
+                <TabItem Header="Duplicate Code Blocks">
+                    <Grid Background="#F3F4F6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="2*"/>
+                            <ColumnDefinition Width="3*"/>
+                        </Grid.ColumnDefinitions>
 
-                            <StackPanel Grid.Column="0" Margin="0,0,30,0">
-                                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                                    <TextBlock Text="{Binding SelectedIssue.RuleId}" FontSize="24" FontWeight="Bold" Foreground="#1F2937"/>
-                                    <TextBlock Text="{Binding SelectedIssue.IssueType}" FontSize="12" FontWeight="Bold" Foreground="#6366F1" VerticalAlignment="Bottom" Margin="10,0,0,3"/>
-                                </StackPanel>
-
-                                <TextBlock Text="{Binding SelectedIssue.FilePath}" FontSize="13" Foreground="#6B7280" Margin="0,0,0,4"/>
-                                <StackPanel Orientation="Horizontal" Margin="0,0,0,20">
-                                    <TextBlock Text="{Binding SelectedIssue.ProjectName, StringFormat='Project: {0}'}" FontSize="13" Foreground="#6B7280"/>
-                                    <TextBlock Text=" | " Foreground="#E5E7EB" Margin="10,0"/>
-                                    <TextBlock Text="{Binding SelectedIssue.MethodName, StringFormat='Method: {0}'}" FontSize="13" Foreground="#6B7280"/>
-                                    <TextBlock Text=" | " Foreground="#E5E7EB" Margin="10,0"/>
-                                    <TextBlock Text="{Binding SelectedIssue.LineNumber, StringFormat='Line: {0}'}" FontSize="13" Foreground="#6B7280"/>
-                                </StackPanel>
-
-                                <TextBlock Text="DESCRIPTION" FontSize="11" FontWeight="Bold" Foreground="#9CA3AF" Margin="0,0,0,5"/>
-                                <TextBlock Text="{Binding SelectedIssue.Description}" TextWrapping="Wrap" Foreground="#374151" Margin="0,0,0,20"/>
-
-                                <TextBlock Text="RECOMMENDATION" FontSize="11" FontWeight="Bold" Foreground="#9CA3AF" Margin="0,0,0,5"/>
-                                <TextBlock Text="{Binding SelectedIssue.Recommendation}" TextWrapping="Wrap" Foreground="#374151"/>
-                            </StackPanel>
-
-                            <!-- CODE SNIPPET (Simple text for now, should ideally be formatted) -->
-                            <Grid Grid.Column="1">
+                        <!-- LEFT: Duplicate Groups List -->
+                        <Border Grid.Column="0" Background="White" Margin="15" CornerRadius="12" BorderBrush="#E5E7EB" BorderThickness="1" Padding="10">
+                            <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="*"/>
-                                    <RowDefinition Height="Auto"/>
                                 </Grid.RowDefinitions>
-                                <TextBlock Grid.Row="0" Text="CODE SNIPPET" FontSize="11" FontWeight="Bold" Foreground="#9CA3AF" Margin="0,0,0,5"/>
-                                <Border Grid.Row="1" Background="#1E1E1E" Padding="15" CornerRadius="8">
-                                    <ItemsControl ItemsSource="{Binding CodeSnippetLines}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Grid Background="{Binding IsIssueLine, Converter={StaticResource IssueLineBrush}}">
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="40"/>
-                                                        <ColumnDefinition Width="*"/>
-                                                    </Grid.ColumnDefinitions>
-                                                    <TextBlock Text="{Binding LineNumber}" Foreground="#858585" FontFamily="Courier New" FontSize="12"/>
-                                                    <TextBlock Grid.Column="1" Text="{Binding Content}" Foreground="#D4D4D4" FontFamily="Courier New" FontSize="12"/>
-                                                </Grid>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </Border>
-                                
-                                 <StackPanel Grid.Row="2" Margin="0,20,0,0" Visibility="{Binding SelectedIssue.HasSpecificSuggestedFix, Converter={StaticResource ValToVis}}">
-                                     <TextBlock Text="SUGGESTED FIX" FontSize="11" FontWeight="Bold" Foreground="#9CA3AF" Margin="0,0,0,5"/>
-                                     <Border Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="6" Padding="12">
-                                         <TextBlock Text="{Binding SelectedIssue.SuggestedFix}" TextWrapping="Wrap" Foreground="#1E40AF" FontSize="12" FontFamily="Consolas"/>
-                                     </Border>
-                                 </StackPanel>
+                                <TextBlock Grid.Row="0" Text="DUPLICATE GROUPS" FontSize="11" FontWeight="Bold" Foreground="#9CA3AF" Margin="5,5,5,10"/>
+                                <ListBox Grid.Row="1" ItemsSource="{Binding DuplicateBlocks}" SelectedItem="{Binding SelectedDuplicateBlock}" BorderThickness="0" Background="Transparent" ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderBrush="#F3F4F6" BorderThickness="0,0,0,1" Padding="8,10">
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Similarity}" FontWeight="Bold" Foreground="#F97316" FontSize="13"/>
+                                                    <TextBlock Text="{Binding Locations.Count, StringFormat='{}{0} occurrences across solution'}" FontSize="12" Foreground="#374151" Margin="0,3,0,0"/>
+                                                    <TextBlock Text="{Binding Hash, StringFormat='Hash: {0}'}" FontSize="10" Foreground="#9CA3AF" FontFamily="Consolas" Margin="0,2,0,0"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
                             </Grid>
+                        </Border>
+
+                        <!-- RIGHT: Details & Snippet -->
+                        <Grid Grid.Column="1" Margin="0,15,15,15">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+
+                            <!-- Locations List -->
+                            <Border Grid.Row="0" Background="White" CornerRadius="12" BorderBrush="#E5E7EB" BorderThickness="1" Padding="15" Margin="0,0,0,15">
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="200">
+                                    <StackPanel>
+                                        <TextBlock Text="OCCURRENCE LOCATIONS" FontSize="11" FontWeight="Bold" Foreground="#9CA3AF" Margin="0,0,0,8"/>
+                                        <ItemsControl ItemsSource="{Binding SelectedDuplicateBlock.Locations}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border BorderBrush="#F3F4F6" BorderThickness="0,0,0,1" Padding="0,5">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <TextBlock Text="• " Foreground="#9CA3AF" FontWeight="Bold"/>
+                                                            <TextBlock Text="{Binding MethodName}" FontWeight="Bold" Foreground="#374151" FontSize="12"/>
+                                                            <TextBlock Text=" in " Foreground="#6B7280" FontSize="12"/>
+                                                            <TextBlock Text="{Binding FilePath}" Foreground="#1E40AF" FontSize="12" TextWrapping="Wrap"/>
+                                                            <TextBlock Text="{Binding LineNumber, StringFormat=':L{0}'}" Foreground="#F97316" FontSize="12" FontWeight="Bold" Margin="5,0,0,0"/>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </ScrollViewer>
+                            </Border>
+
+                            <!-- Snippet Code -->
+                            <Border Grid.Row="1" Background="White" CornerRadius="12" BorderBrush="#E5E7EB" BorderThickness="1" Padding="15">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Grid.Row="0" Text="SHARED CODE STRUCTURE" FontSize="11" FontWeight="Bold" Foreground="#9CA3AF" Margin="0,0,0,8"/>
+                                    <Border Grid.Row="1" Background="#1E1E1E" Padding="15" CornerRadius="8">
+                                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
+                                            <ItemsControl ItemsSource="{Binding DuplicateSnippetLines}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding}" Foreground="#D4D4D4" FontFamily="Courier New" FontSize="12"/>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </ScrollViewer>
+                                    </Border>
+                                </Grid>
+                            </Border>
                         </Grid>
-                    </ScrollViewer>
-                </Border>
-            </Grid>
+                    </Grid>
+                </TabItem>
+            </TabControl>
         </Grid>
     </Grid>
 </Window>

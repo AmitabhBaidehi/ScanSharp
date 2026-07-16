@@ -57,7 +57,8 @@ namespace ScanSharp.Core.Report
                 Summary = scanResult.Summary,
                 Score = scanResult.Score,
                 ScanDuration = scanResult.ScanDuration,
-                ScanDate = scanResult.ScanDate
+                ScanDate = scanResult.ScanDate,
+                DuplicateBlocks = scanResult.DuplicateBlocks
             };
             scanResult = filteredScanResult;
 
@@ -79,15 +80,19 @@ namespace ScanSharp.Core.Report
 
                     document.NewPage();
                     AddScanSummary(document, scanResult);
-                    progress?.Report(40);
+                    progress?.Report(35);
 
                     document.NewPage();
                     AddIssueSummaryTable(document, scanResult);
-                    progress?.Report(60);
+                    progress?.Report(50);
 
                     document.NewPage();
                     AddDetailedIssues(document, scanResult, progress);
-                    progress?.Report(90);
+                    progress?.Report(70);
+
+                    document.NewPage();
+                    AddDuplicateCodeSection(document, scanResult);
+                    progress?.Report(85);
 
                     document.NewPage();
                     AddQualityScore(document, scanResult);
@@ -607,6 +612,87 @@ namespace ScanSharp.Core.Report
             if (duration.TotalMinutes >= 1)
                 return ((int)duration.TotalMinutes) + " min " + duration.Seconds + " sec";
             return duration.Seconds + " sec";
+        }
+
+        private void AddDuplicateCodeSection(Document doc, ScanResult result)
+        {
+            AddSectionHeader(doc, "DUPLICATE CODE DETECTION");
+
+            if (result.DuplicateBlocks == null || result.DuplicateBlocks.Count == 0)
+            {
+                var noDupParagraph = new Paragraph("No duplicate code blocks found across the C# files in the solution.", _bodyFont)
+                {
+                    SpacingBefore = 10f
+                };
+                doc.Add(noDupParagraph);
+                return;
+            }
+
+            var introParagraph = new Paragraph($"A total of {result.DuplicateBlocks.Count} duplicate code groups were found. Code duplication can indicate potential maintenance bottlenecks and copy-paste bugs.", _bodyFont)
+            {
+                SpacingAfter = 15f
+            };
+            doc.Add(introParagraph);
+
+            int groupIndex = 1;
+            foreach (var group in result.DuplicateBlocks)
+            {
+                var groupTitle = new Paragraph($"Group {groupIndex++}: {group.Similarity} ({group.Locations.Count} occurrences)", _headingFont)
+                {
+                    SpacingBefore = 15f,
+                    SpacingAfter = 5f
+                };
+                doc.Add(groupTitle);
+
+                var hashText = new Paragraph($"Structural Hash: {group.Hash}", _smallFont)
+                {
+                    SpacingAfter = 8f
+                };
+                doc.Add(hashText);
+
+                // Add occurrence locations table
+                var locationsTable = new PdfPTable(3);
+                locationsTable.WidthPercentage = 100f;
+                locationsTable.SetWidths(new float[] { 3f, 5f, 1f });
+                locationsTable.SpacingAfter = 10f;
+                locationsTable.SplitLate = false;
+
+                // Headers
+                locationsTable.AddCell(new PdfPCell(new Phrase("Method", _whiteHeadingFont)) { BackgroundColor = ColorDarkGrey, Padding = 5f });
+                locationsTable.AddCell(new PdfPCell(new Phrase("File Path", _whiteHeadingFont)) { BackgroundColor = ColorDarkGrey, Padding = 5f });
+                locationsTable.AddCell(new PdfPCell(new Phrase("Line", _whiteHeadingFont)) { BackgroundColor = ColorDarkGrey, Padding = 5f });
+
+                foreach (var loc in group.Locations)
+                {
+                    locationsTable.AddCell(new PdfPCell(new Phrase(loc.MethodName, _bodyFont)) { Padding = 4f });
+                    locationsTable.AddCell(new PdfPCell(new Phrase(loc.FilePath, _bodyFont)) { Padding = 4f });
+                    locationsTable.AddCell(new PdfPCell(new Phrase(loc.LineNumber.ToString(), _bodyFont)) { Padding = 4f });
+                }
+
+                doc.Add(locationsTable);
+
+                // Add snippet
+                var snippetTitle = new Paragraph("Shared Code Snippet Structure:", _smallFont)
+                {
+                    SpacingAfter = 4f
+                };
+                doc.Add(snippetTitle);
+
+                var snippetText = group.Snippet ?? "";
+                if (snippetText.Length > 1000)
+                {
+                    snippetText = snippetText.Substring(0, 997) + "...";
+                }
+
+                var snippetCell = new PdfPCell(new Phrase(snippetText, _codeFont))
+                {
+                    BackgroundColor = ColorCodeBg,
+                    Padding = 8f
+                };
+                var snippetTable = new PdfPTable(1) { WidthPercentage = 100f, SpacingAfter = 15f, SplitLate = false };
+                snippetTable.AddCell(snippetCell);
+                doc.Add(snippetTable);
+            }
         }
     }
 }

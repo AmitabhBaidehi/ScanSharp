@@ -79,6 +79,9 @@ namespace ScanSharp.Core.Models
         /// <summary>Gets all issues classified as code quality issues.</summary>
         public IEnumerable<CodeIssue> CodeQualityIssues =>
             Issues.Where(i => i.IssueType == IssueTypeConstants.CodeQuality);
+
+        /// <summary>Gets or sets the duplicate code blocks detected in C# files.</summary>
+        public List<DuplicateBlockResult> DuplicateBlocks { get; set; } = new List<DuplicateBlockResult>();
     }
 
     /// <summary>
