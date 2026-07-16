@@ -836,6 +836,42 @@
       "Recommendation": "Either log and handle, or just re-throw; avoid redundant logging.",
       "Enabled": true,
       "FixExample": "Fix: Either log and handle, or just re-throw; avoid redundant logging."
+    },
+    {
+      "RuleId": "CR094",
+      "Category": "Performance",
+      "Severity": "High",
+      "Description": "N+1 query pattern: database or SPList/SPQuery execution made inside a loop",
+      "Recommendation": "Fetch all required data in a single query outside the loop or batch operations.",
+      "Enabled": true,
+      "FixExample": "Fix: Load data in batch: var items = dbContext.Items.Where(x => ids.Contains(x.Id)).ToList();"
+    },
+    {
+      "RuleId": "CR095",
+      "Category": "Performance",
+      "Severity": "Medium",
+      "Description": "Synchronous blocking I/O inside a loop: avoid repeated blocking operations",
+      "Recommendation": "Use asynchronous I/O operations or perform batch I/O outside the loop.",
+      "Enabled": true,
+      "FixExample": "Fix: Perform single read or use async: await File.WriteAllTextAsync(...) or read once before loop."
+    },
+    {
+      "RuleId": "CR096",
+      "Category": "Performance",
+      "Severity": "Medium",
+      "Description": "Repeated expensive method calls with identical parameters in the same method body without caching",
+      "Recommendation": "Cache the results of expensive operations in a local variable, memory cache, or dictionary.",
+      "Enabled": true,
+      "FixExample": "Fix: Store in local variable: var result = FetchData(id); Use result multiple times."
+    },
+    {
+      "RuleId": "CR097",
+      "Category": "Performance",
+      "Severity": "Medium",
+      "Description": "ViewState or Session bloat: storing complex/large objects in ViewState/Session or leaving ViewState enabled unnecessarily",
+      "Recommendation": "Set EnableViewState=\"false\" or store complex objects in a database/distributed cache instead of page state.",
+      "Enabled": true,
+      "FixExample": "Fix: Store only primitive IDs or disable ViewState: <asp:GridView EnableViewState=\"false\" ... />"
     }
   ]
 }
