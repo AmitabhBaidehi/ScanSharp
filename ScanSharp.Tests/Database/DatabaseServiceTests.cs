@@ -312,6 +312,22 @@ namespace ScanSharp.Tests.Database
                     cmd.ExecuteNonQuery();
                 }
 
+                // Create OrderDetails table with FK to Orders
+                var tableDetailsSql = @"
+                    IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'OrderDetails')
+                    BEGIN
+                        CREATE TABLE OrderDetails (
+                            OrderDetailID INT PRIMARY KEY,
+                            OrderID INT NOT NULL,
+                            ProductID INT NOT NULL,
+                            CONSTRAINT FK_OrderDetails_Orders FOREIGN KEY (OrderID) REFERENCES Orders(OrderID)
+                        );
+                    END";
+                using (var cmd = new SqlCommand(tableDetailsSql, dbConn))
+                {
+                    cmd.ExecuteNonQuery();
+                }
+
                 // Create Employees table (self-referencing manager relationship)
                 var employeesSql = @"
                     IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'Employees')
