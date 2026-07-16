@@ -18,14 +18,15 @@ namespace ScanSharp.Core.Rules.Performance
         private static readonly string[] DbInvocationKeywords = 
         { 
             "SqlCommand", "ExecuteQuery", "ExecuteNonQuery", "ExecuteScalar", "ExecuteReader",
-            "SqlDataAdapter", "DataContext", "Save", "Add", "Update", "Delete"
+            "SqlDataAdapter", "DataContext", "Save", "Add", "Update", "Delete",
+            "SPQuery", "SPList", "GetItems"
         };
 
         /// <inheritdoc/>
         public override string RuleId => "CR030";
 
         /// <inheritdoc/>
-        public override string Description => "Avoid DB calls inside loops.";
+        public override string Description => "Avoid DB calls or N+1 query patterns inside loops.";
 
         /// <inheritdoc/>
         protected override string Recommendation =>
@@ -93,7 +94,16 @@ namespace ScanSharp.Core.Rules.Performance
 
         private static bool IsDbInvocation(string text)
         {
-            return DbInvocationKeywords.Any(keyword => text.Contains(keyword));
+            if (DbInvocationKeywords.Any(keyword => text.Contains(keyword)))
+                return true;
+
+            if ((text.Contains("db.") || text.Contains("dbContext") || text.Contains("Context.")) && 
+                (text.Contains("ToList") || text.Contains("ToArray") || text.Contains("FirstOrDefault") || text.Contains("Any")))
+            {
+                return true;
+            }
+
+            return false;
         }
     }
 }

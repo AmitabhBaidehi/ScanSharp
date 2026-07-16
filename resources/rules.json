@@ -265,10 +265,10 @@
       "RuleId": "CR030",
       "Category": "Performance",
       "Severity": "High",
-      "Description": "Database calls inside loops cause N+1 query problems",
-      "Recommendation": "Fetch all required data before the loop using a single batch query.",
+      "Description": "Avoid DB calls or N+1 query patterns inside loops",
+      "Recommendation": "Fetch all required data before entering the loop with a single query, or use bulk/batch operations.",
       "Enabled": true,
-      "FixExample": "Fix: Batch query or load the list into memory first: var data = GetBatchData(ids);"
+      "FixExample": "Fix: Load data in batch: var items = dbContext.Items.Where(x => ids.Contains(x.Id)).ToList();"
     },
     {
       "RuleId": "CR031",
@@ -283,17 +283,17 @@
       "RuleId": "CR032",
       "Category": "Performance",
       "Severity": "Medium",
-      "Description": "Large ViewState on data-bound controls degrades page performance",
-      "Recommendation": "Set EnableViewState=\"false\" on GridView, Repeater, and DataList controls.",
+      "Description": "Avoid ViewState/Session bloat by storing large/complex objects in ViewState/Session or leaving ViewState enabled unnecessarily",
+      "Recommendation": "Set EnableViewState=\"false\" on controls that do not need to persist state, or store complex objects in a database/distributed cache instead of page state.",
       "Enabled": true,
-      "FixExample": "Fix: Set EnableViewState=\"false\" on GridView, Repeater, and DataList controls."
+      "FixExample": "Fix: Store only primitive IDs or disable ViewState: <asp:GridView EnableViewState=\"false\" ... />"
     },
     {
       "RuleId": "CR033",
       "Category": "Performance",
       "Severity": "Info",
-      "Description": "Frequently called DB methods should use caching",
-      "Recommendation": "Wrap repeated DB calls with HttpRuntime.Cache, MemoryCache, or a caching service.",
+      "Description": "Define caching inside expensive data retrieval or calculation methods (method-level caching)",
+      "Recommendation": "Wrap long-running data fetches or calculations in a caching layer (HttpContext.Cache).",
       "Enabled": true,
       "FixExample": "Fix: Wrap repeated DB calls with HttpRuntime.Cache, MemoryCache, or a caching service."
     },
@@ -838,15 +838,6 @@
       "FixExample": "Fix: Either log and handle, or just re-throw; avoid redundant logging."
     },
     {
-      "RuleId": "CR094",
-      "Category": "Performance",
-      "Severity": "High",
-      "Description": "N+1 query pattern: database or SPList/SPQuery execution made inside a loop",
-      "Recommendation": "Fetch all required data in a single query outside the loop or batch operations.",
-      "Enabled": true,
-      "FixExample": "Fix: Load data in batch: var items = dbContext.Items.Where(x => ids.Contains(x.Id)).ToList();"
-    },
-    {
       "RuleId": "CR095",
       "Category": "Performance",
       "Severity": "Medium",
@@ -859,19 +850,10 @@
       "RuleId": "CR096",
       "Category": "Performance",
       "Severity": "Medium",
-      "Description": "Repeated expensive method calls with identical parameters in the same method body without caching",
+      "Description": "Avoid repeated calls to the same expensive method with identical parameters in a single method body (call-site caching)",
       "Recommendation": "Cache the results of expensive operations in a local variable, memory cache, or dictionary.",
       "Enabled": true,
       "FixExample": "Fix: Store in local variable: var result = FetchData(id); Use result multiple times."
-    },
-    {
-      "RuleId": "CR097",
-      "Category": "Performance",
-      "Severity": "Medium",
-      "Description": "ViewState or Session bloat: storing complex/large objects in ViewState/Session or leaving ViewState enabled unnecessarily",
-      "Recommendation": "Set EnableViewState=\"false\" or store complex objects in a database/distributed cache instead of page state.",
-      "Enabled": true,
-      "FixExample": "Fix: Store only primitive IDs or disable ViewState: <asp:GridView EnableViewState=\"false\" ... />"
     }
   ]
 }

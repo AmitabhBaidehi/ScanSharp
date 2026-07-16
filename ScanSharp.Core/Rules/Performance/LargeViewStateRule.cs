@@ -13,7 +13,7 @@ namespace ScanSharp.Core.Rules.Performance
     public class LargeViewStateRule : CodeReviewRuleBase
     {
         private static readonly Regex ViewStatePattern = new Regex(
-            @"ViewState\[.*\]\s*=\s*(new DataTable|new List|new DataSet)", 
+            @"(Session|ViewState)\[.*\]\s*=\s*(new\s+([\w\.]*)*(DataTable|List|DataSet|Dictionary|Collection))", 
             RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
         private static readonly Regex AspxViewStateMissing = new Regex(
@@ -24,7 +24,7 @@ namespace ScanSharp.Core.Rules.Performance
         public override string RuleId => "CR032";
 
         /// <inheritdoc/>
-        public override string Description => "Avoid large items in ViewState.";
+        public override string Description => "Avoid ViewState/Session bloat by storing large/complex objects in ViewState/Session or leaving ViewState enabled unnecessarily";
 
         /// <inheritdoc/>
         protected override string Recommendation =>
