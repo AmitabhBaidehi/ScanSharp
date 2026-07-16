@@ -40,6 +40,7 @@ namespace ScanSharp.UI.ViewModels
         private int _configFilesCount;
         private int _xmlFilesCount;
         private string _estimatedScanTime = "0 minutes";
+        private bool _enableDuplicateDetection = true;
         private SolutionModel _loadedSolution;
         private CancellationTokenSource _scanCancellationTokenSource;
 
@@ -149,6 +150,12 @@ namespace ScanSharp.UI.ViewModels
         {
             get => _estimatedScanTime;
             set { _estimatedScanTime = value; OnPropertyChanged(); }
+        }
+
+        public bool EnableDuplicateDetection
+        {
+            get => _enableDuplicateDetection;
+            set { _enableDuplicateDetection = value; OnPropertyChanged(); }
         }
 
         public ICommand BrowseCommand { get; }
@@ -463,7 +470,7 @@ namespace ScanSharp.UI.ViewModels
                         report.FilesScanned,
                         Math.Max(report.TotalFiles, 1)));
             });
-            var scanResult = await scanner.ScanAsync(solution, scanProgress, cancellationToken);
+            var scanResult = await scanner.ScanAsync(solution, scanProgress, cancellationToken, EnableDuplicateDetection);
             LogPipeline("Step 2 completed: issues=" + scanResult.Issues.Count + " errors=" + scanResult.Errors.Count + ".");
 
             ReportPipeline(progress, 64, "Extracting design...");

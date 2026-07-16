@@ -225,6 +225,11 @@
                                 <TextBlock Text="{Binding EstimatedScanTime}" FontWeight="Bold" Foreground="#F97316" FontSize="14"/>
                             </StackPanel>
 
+                            <CheckBox Content="Enable Solution-Wide Duplicate Code Detection" 
+                                      IsChecked="{Binding EnableDuplicateDetection}" 
+                                      Foreground="#4B5563" 
+                                      FontSize="13" Margin="0,15,0,0"/>
+
 
                         </StackPanel>
                     </Border>

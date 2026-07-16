@@ -33,7 +33,8 @@ namespace ScanSharp.Core.Scanner
         Task<ScanResult> ScanAsync(
             SolutionModel solution,
             IProgress<ScanProgressReport> progress,
-            CancellationToken cancellationToken = default);
+            CancellationToken cancellationToken = default,
+            bool enableDuplicateDetection = true);
     }
 
     /// <summary>

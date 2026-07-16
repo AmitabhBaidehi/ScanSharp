@@ -61,7 +61,7 @@ namespace ScanSharp.Core.Scanner
             return await Task.Run(() => Discover(rootPath, cancellationToken), cancellationToken);
         }
 
-        public async Task<ScanResult> ScanAsync(SolutionModel solution, IProgress<ScanProgressReport> progress, CancellationToken cancellationToken = default(CancellationToken))
+        public async Task<ScanResult> ScanAsync(SolutionModel solution, IProgress<ScanProgressReport> progress, CancellationToken cancellationToken = default(CancellationToken), bool enableDuplicateDetection = true)
         {
             var stopwatch = Stopwatch.StartNew();
             var allIssues = new System.Collections.Concurrent.ConcurrentBag<CodeIssue>();
@@ -157,15 +157,18 @@ namespace ScanSharp.Core.Scanner
 
             // Run duplicate code detector
             var duplicateBlocks = new List<DuplicateBlockResult>();
-            try
+            if (enableDuplicateDetection)
             {
-                var filePaths = filesToScan.Select(f => f.Path).ToList();
-                var detector = new Services.DuplicateCodeDetectorService();
-                duplicateBlocks = detector.FindDuplicates(filePaths);
-            }
-            catch
-            {
-                // Fail-safe
+                try
+                {
+                    var filePaths = filesToScan.Select(f => f.Path).ToList();
+                    var detector = new Services.DuplicateCodeDetectorService();
+                    duplicateBlocks = detector.FindDuplicates(filePaths);
+                }
+                catch
+                {
+                    // Fail-safe
+                }
             }
 
             var issuesList = allIssues.ToList();
