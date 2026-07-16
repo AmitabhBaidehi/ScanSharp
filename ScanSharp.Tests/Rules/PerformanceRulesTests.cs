@@ -247,5 +247,59 @@ public class TestClass
 
             Assert.Empty(issues);
         }
+
+        [Fact]
+        public void Verify_NoDuplicates_DbCallAndLargeViewState()
+        {
+            var code = @"
+public class TestClass
+{
+    public void Run()
+    {
+        for (int i = 0; i < 10; i++)
+        {
+            var items = dbContext.Items.ToList();
+        }
+        Session[""Data""] = new System.Data.DataTable();
+    }
+}";
+            var context = BuildCSharpContext(code);
+
+            var dbRule = new DbCallInLoopRule();
+            var dbIssues = dbRule.Analyze(context);
+
+            var viewStateRule = new LargeViewStateRule();
+            var vsIssues = viewStateRule.Analyze(context);
+
+            // Output info
+            Console.WriteLine($"[RESULT] DbCallInLoopRule Count: {dbIssues.Count}");
+            foreach (var issue in dbIssues)
+            {
+                Console.WriteLine($"[RESULT] DbCallInLoopRule Issue: {issue.RuleId} at line {issue.LineNumber}");
+            }
+
+            Console.WriteLine($"[RESULT] LargeViewStateRule Count: {vsIssues.Count}");
+            foreach (var issue in vsIssues)
+            {
+                Console.WriteLine($"[RESULT] LargeViewStateRule Issue: {issue.RuleId} at line {issue.LineNumber}");
+            }
+
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine("Violations found:");
+            foreach (var issue in dbIssues)
+            {
+                sb.AppendLine($"- RuleId: {issue.RuleId}, Line: {issue.LineNumber}, Desc: {issue.Description}");
+            }
+            foreach (var issue in vsIssues)
+            {
+                sb.AppendLine($"- RuleId: {issue.RuleId}, Line: {issue.LineNumber}, Desc: {issue.Description}");
+            }
+
+            Assert.Single(dbIssues);
+            Assert.Equal("CR030", dbIssues[0].RuleId);
+
+            Assert.Single(vsIssues);
+            Assert.Equal("CR032", vsIssues[0].RuleId);
+        }
     }
 }
