@@ -10,7 +10,7 @@ namespace ScanSharp.UI.Views
     public partial class DatabaseConnectionWindow : Window
     {
         /// <summary>
-        /// Instantiates a new DatabaseConnectionWindow and hooks ViewModel password updates.
+        /// Instantiates a new DatabaseConnectionWindow and hooks ViewModel profile updates.
         /// </summary>
         public DatabaseConnectionWindow()
         {
@@ -18,15 +18,18 @@ namespace ScanSharp.UI.Views
             var vm = new DatabaseConnectionViewModel();
             DataContext = vm;
 
-            // Sync PasswordBox from ViewModel (e.g. when connection profile is loaded)
+            // Sync PasswordBox from ViewModel only when profile selection changes
             vm.PropertyChanged += (s, e) =>
             {
-                if (e.PropertyName == nameof(DatabaseConnectionViewModel.Password))
+                if (e.PropertyName == nameof(DatabaseConnectionViewModel.SelectedProfile))
                 {
-                    // Avoid triggering events back and forth
-                    if (DbPasswordBox.Password != vm.Password)
+                    if (vm.SelectedProfile != null && !vm.SelectedProfile.UseWindowsAuth)
                     {
-                        DbPasswordBox.Password = vm.Password ?? string.Empty;
+                        DbPasswordBox.Password = vm.GetDecryptedPasswordOfSelectedProfile() ?? string.Empty;
+                    }
+                    else
+                    {
+                        DbPasswordBox.Password = string.Empty;
                     }
                 }
             };
@@ -36,10 +39,9 @@ namespace ScanSharp.UI.Views
         {
             if (DataContext is DatabaseConnectionViewModel vm)
             {
-                vm.Password = DbPasswordBox.Password;
-                if (vm.ConnectCommand.CanExecute(null))
+                if (vm.ConnectCommand.CanExecute(DbPasswordBox.Password))
                 {
-                    vm.ConnectCommand.Execute(null);
+                    vm.ConnectCommand.Execute(DbPasswordBox.Password);
                 }
             }
         }

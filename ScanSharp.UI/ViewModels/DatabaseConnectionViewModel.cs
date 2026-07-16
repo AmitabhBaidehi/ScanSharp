@@ -24,7 +24,6 @@ namespace ScanSharp.UI.ViewModels
         private string _server = string.Empty;
         private bool _useWindowsAuth = true;
         private string _username = string.Empty;
-        private string _password = string.Empty;
         private bool _saveProfileChecked;
 
         private ObservableCollection<string> _databases;
@@ -36,6 +35,9 @@ namespace ScanSharp.UI.ViewModels
         private string _serverVersion = string.Empty;
         private DatabaseModel _loadedSchema;
         private bool _isLoadingSchema;
+
+        // Session connection string to avoid holding plaintext passwords in properties
+        private string _sessionConnectionString = string.Empty;
 
         /// <summary>
         /// Instantiates a new DatabaseConnectionViewModel and hooks commands.
@@ -127,7 +129,6 @@ namespace ScanSharp.UI.ViewModels
                 if (_useWindowsAuth)
                 {
                     Username = string.Empty;
-                    Password = string.Empty;
                 }
             }
         }
@@ -139,15 +140,6 @@ namespace ScanSharp.UI.ViewModels
         {
             get => _username;
             set { _username = value; OnPropertyChanged(); }
-        }
-
-        /// <summary>
-        /// User SQL Login password.
-        /// </summary>
-        public string Password
-        {
-            get => _password;
-            set { _password = value; OnPropertyChanged(); }
         }
 
         /// <summary>
@@ -243,6 +235,15 @@ namespace ScanSharp.UI.ViewModels
             set { _isLoadingSchema = value; OnPropertyChanged(); }
         }
 
+        /// <summary>
+        /// Decrypts the selected profile password. Done on-demand, not stored in any ViewModel state.
+        /// </summary>
+        public string GetDecryptedPasswordOfSelectedProfile()
+        {
+            if (SelectedProfile == null) return string.Empty;
+            return _profileService.DecryptPassword(SelectedProfile.EncryptedPassword);
+        }
+
         private void LoadProfiles()
         {
             Profiles.Clear();
@@ -259,21 +260,21 @@ namespace ScanSharp.UI.ViewModels
             Server = p.Server;
             UseWindowsAuth = p.UseWindowsAuth;
             Username = p.Username;
-            Password = _profileService.DecryptPassword(p.EncryptedPassword);
             SaveProfileChecked = true;
         }
 
         private void ExecuteConnect(object obj)
         {
+            string password = obj as string ?? string.Empty;
             StatusMessage = "Connecting...";
             IsStatusError = false;
 
             try
             {
-                var connStr = _sqlService.GetConnectionString(Server, UseWindowsAuth, Username, Password);
-                ServerVersion = _sqlService.TestConnectionAndGetVersion(connStr);
+                _sessionConnectionString = _sqlService.GetConnectionString(Server, UseWindowsAuth, Username, password);
+                ServerVersion = _sqlService.TestConnectionAndGetVersion(_sessionConnectionString);
                 
-                var dbs = _sqlService.ListDatabases(connStr);
+                var dbs = _sqlService.ListDatabases(_sessionConnectionString);
                 Databases.Clear();
                 foreach (var db in dbs)
                 {
@@ -285,7 +286,7 @@ namespace ScanSharp.UI.ViewModels
 
                 if (SaveProfileChecked)
                 {
-                    SaveCurrentProfile();
+                    SaveCurrentProfile(password);
                 }
             }
             catch (Exception ex)
@@ -293,23 +294,25 @@ namespace ScanSharp.UI.ViewModels
                 IsConnected = false;
                 IsStatusError = true;
                 StatusMessage = ex.Message;
+                _sessionConnectionString = string.Empty;
             }
         }
 
         private void ExecuteSaveProfile(object obj)
         {
+            string password = obj as string ?? string.Empty;
             if (string.IsNullOrWhiteSpace(ProfileName))
             {
                 IsStatusError = true;
                 StatusMessage = "Profile Name is required to save.";
                 return;
             }
-            SaveCurrentProfile();
+            SaveCurrentProfile(password);
             StatusMessage = $"Profile '{ProfileName}' saved.";
             IsStatusError = false;
         }
 
-        private void SaveCurrentProfile()
+        private void SaveCurrentProfile(string password)
         {
             if (string.IsNullOrWhiteSpace(ProfileName)) return;
 
@@ -319,7 +322,7 @@ namespace ScanSharp.UI.ViewModels
                 Server = Server,
                 UseWindowsAuth = UseWindowsAuth,
                 Username = Username,
-                EncryptedPassword = _profileService.EncryptPassword(Password),
+                EncryptedPassword = _profileService.EncryptPassword(password),
                 CreatedDate = DateTime.Now
             };
 
@@ -346,8 +349,7 @@ namespace ScanSharp.UI.ViewModels
 
             try
             {
-                var connStr = _sqlService.GetConnectionString(Server, UseWindowsAuth, Username, Password);
-                LoadedSchema = _sqlService.LoadSchema(connStr, dbName);
+                LoadedSchema = _sqlService.LoadSchema(_sessionConnectionString, dbName);
                 StatusMessage = $"Successfully loaded metadata for database '{dbName}'.";
             }
             catch (Exception ex)
