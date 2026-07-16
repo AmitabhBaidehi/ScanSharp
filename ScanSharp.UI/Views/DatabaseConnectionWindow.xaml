@@ -156,10 +156,10 @@
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
                                 
-                                <ListBox x:Name="TablesList" ItemsSource="{Binding LoadedSchema.Tables}" DisplayMemberPath="FullName" Margin="0,0,15,0" BorderBrush="#E2E8F0"/>
+                                <ListBox x:Name="TablesList" ItemsSource="{Binding LoadedSchema.Tables}" SelectedItem="{Binding SelectedTable}" DisplayMemberPath="FullName" Margin="0,0,15,0" BorderBrush="#E2E8F0"/>
                                 
                                 <Border Grid.Column="1" Background="#F8FAFC" CornerRadius="6" Padding="15" BorderBrush="#E2E8F0" BorderThickness="1">
-                                    <Grid DataContext="{Binding SelectedItem, ElementName=TablesList}">
+                                    <Grid DataContext="{Binding SelectedTable}">
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto"/>
                                             <RowDefinition Height="*"/>
@@ -167,22 +167,50 @@
                                         
                                         <StackPanel Grid.Row="0" Margin="0,0,0,10" Visibility="{Binding Converter={StaticResource BoolToVis}}">
                                             <TextBlock Text="{Binding FullName}" FontSize="16" FontWeight="Bold" Foreground="#1E293B"/>
-                                            <TextBlock Text="Columns Schema Metadata:" FontSize="12" Foreground="#64748B" Margin="0,3,0,0"/>
                                         </StackPanel>
 
-                                        <ListView Grid.Row="1" ItemsSource="{Binding Columns}" BorderThickness="0" Background="Transparent" Visibility="{Binding Converter={StaticResource BoolToVis}}">
-                                            <ListView.View>
-                                                <GridView>
-                                                    <GridViewColumn Header="Column Name" DisplayMemberBinding="{Binding ColumnName}" Width="150"/>
-                                                    <GridViewColumn Header="Data Type" DisplayMemberBinding="{Binding DataType}" Width="100"/>
-                                                    <GridViewColumn Header="Nullable" DisplayMemberBinding="{Binding IsNullable}" Width="70"/>
-                                                    <GridViewColumn Header="PK" DisplayMemberBinding="{Binding IsPrimaryKey}" Width="50"/>
-                                                    <GridViewColumn Header="FK" DisplayMemberBinding="{Binding IsForeignKey}" Width="50"/>
-                                                </GridView>
-                                            </ListView.View>
-                                        </ListView>
+                                        <TabControl Grid.Row="1" Background="Transparent" BorderThickness="0" Padding="0" Visibility="{Binding Converter={StaticResource BoolToVis}}">
+                                            <TabControl.Resources>
+                                                <!-- Custom Style to shrink tab headers in details view -->
+                                                <Style TargetType="TabItem">
+                                                    <Setter Property="HeaderTemplate">
+                                                        <Setter.Value>
+                                                            <DataTemplate>
+                                                                <TextBlock Text="{Binding}" FontSize="12" FontWeight="SemiBold" Padding="8,4"/>
+                                                            </DataTemplate>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                </Style>
+                                            </TabControl.Resources>
+                                            
+                                            <!-- Columns sub-tab -->
+                                            <TabItem Header="Columns">
+                                                <ListView ItemsSource="{Binding Columns}" BorderThickness="0" Background="Transparent">
+                                                    <ListView.View>
+                                                        <GridView>
+                                                            <GridViewColumn Header="Column Name" DisplayMemberBinding="{Binding ColumnName}" Width="140"/>
+                                                            <GridViewColumn Header="Data Type" DisplayMemberBinding="{Binding DataType}" Width="80"/>
+                                                            <GridViewColumn Header="Nullable" DisplayMemberBinding="{Binding IsNullable}" Width="60"/>
+                                                            <GridViewColumn Header="PK" DisplayMemberBinding="{Binding IsPrimaryKey}" Width="40"/>
+                                                            <GridViewColumn Header="FK" DisplayMemberBinding="{Binding IsForeignKey}" Width="40"/>
+                                                        </GridView>
+                                                    </ListView.View>
+                                                </ListView>
+                                            </TabItem>
+
+                                            <!-- Relationship Tree sub-tab -->
+                                            <TabItem Header="Relationship Tree">
+                                                <TreeView ItemsSource="{Binding DataContext.SelectedTableRelations, RelativeSource={RelativeSource AncestorType=Window}}" BorderThickness="0" Background="Transparent">
+                                                    <TreeView.ItemTemplate>
+                                                        <HierarchicalDataTemplate ItemsSource="{Binding Children}">
+                                                            <TextBlock Text="{Binding Text}" FontSize="12" Foreground="#334155" Margin="2" TextWrapping="Wrap"/>
+                                                        </HierarchicalDataTemplate>
+                                                    </TreeView.ItemTemplate>
+                                                </TreeView>
+                                            </TabItem>
+                                        </TabControl>
                                         
-                                        <TextBlock Text="Select a table from the list to view its columns." HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#94A3B8" Visibility="{Binding Converter={StaticResource BoolToVis}, ConverterParameter=Inverse}"/>
+                                        <TextBlock Text="Select a table from the list to view its schema details." HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#94A3B8" Visibility="{Binding Converter={StaticResource BoolToVis}, ConverterParameter=Inverse}"/>
                                     </Grid>
                                 </Border>
                             </Grid>
@@ -230,8 +258,23 @@
 
                         <!-- TAB 3: RELATIONSHIPS -->
                         <TabItem Header="Relationships (Foreign Keys)">
-                            <Grid>
-                                <ListView ItemsSource="{Binding LoadedSchema.ForeignKeys}" BorderBrush="#E2E8F0">
+                            <Grid Margin="5">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                
+                                <!-- Filter Bar -->
+                                <Grid Grid.Row="0" Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Filter by Table Name:" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#475569" Margin="0,0,10,0"/>
+                                    <TextBox Grid.Column="1" Text="{Binding ForeignKeyFilterText, UpdateSourceTrigger=PropertyChanged}" Height="30" VerticalContentAlignment="Center" Padding="5,0"/>
+                                </Grid>
+                                
+                                <ListView Grid.Row="1" ItemsSource="{Binding FilteredForeignKeys}" BorderBrush="#E2E8F0">
                                     <ListView.View>
                                         <GridView>
                                             <GridViewColumn Header="Constraint Name" DisplayMemberBinding="{Binding ConstraintName}" Width="250"/>

@@ -17,6 +17,7 @@ namespace ScanSharp.UI.ViewModels
     {
         private readonly SqlConnectionService _sqlService;
         private readonly ConnectionProfileService _profileService;
+        private readonly TableRelationshipService _relationService;
 
         private ObservableCollection<DatabaseProfile> _profiles;
         private DatabaseProfile _selectedProfile;
@@ -39,6 +40,13 @@ namespace ScanSharp.UI.ViewModels
         // Session connection string to avoid holding plaintext passwords in properties
         private string _sessionConnectionString = string.Empty;
 
+        // Table centric relationship selection
+        private TableMetadata _selectedTable;
+        private List<RelationshipNode> _selectedTableRelations;
+
+        // Flat relationship list filter
+        private string _foreignKeyFilterText = string.Empty;
+
         /// <summary>
         /// Instantiates a new DatabaseConnectionViewModel and hooks commands.
         /// </summary>
@@ -46,6 +54,7 @@ namespace ScanSharp.UI.ViewModels
         {
             _sqlService = new SqlConnectionService();
             _profileService = new ConnectionProfileService();
+            _relationService = new TableRelationshipService();
 
             _profiles = new ObservableCollection<DatabaseProfile>();
             _databases = new ObservableCollection<string>();
@@ -223,7 +232,13 @@ namespace ScanSharp.UI.ViewModels
         public DatabaseModel LoadedSchema
         {
             get => _loadedSchema;
-            set { _loadedSchema = value; OnPropertyChanged(); }
+            set
+            {
+                _loadedSchema = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(FilteredForeignKeys));
+                SelectedTable = null;
+            }
         }
 
         /// <summary>
@@ -233,6 +248,61 @@ namespace ScanSharp.UI.ViewModels
         {
             get => _isLoadingSchema;
             set { _isLoadingSchema = value; OnPropertyChanged(); }
+        }
+
+        /// <summary>
+        /// Currently selected table metadata.
+        /// </summary>
+        public TableMetadata SelectedTable
+        {
+            get => _selectedTable;
+            set
+            {
+                _selectedTable = value;
+                OnPropertyChanged();
+                UpdateSelectedTableRelations();
+            }
+        }
+
+        /// <summary>
+        /// Recursive relationship tree nodes for the currently selected table.
+        /// </summary>
+        public List<RelationshipNode> SelectedTableRelations
+        {
+            get => _selectedTableRelations;
+            set { _selectedTableRelations = value; OnPropertyChanged(); }
+        }
+
+        /// <summary>
+        /// Search filter text for flat foreign key list.
+        /// </summary>
+        public string ForeignKeyFilterText
+        {
+            get => _foreignKeyFilterText;
+            set
+            {
+                _foreignKeyFilterText = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(FilteredForeignKeys));
+            }
+        }
+
+        /// <summary>
+        /// Flat foreign key relationship list filtered by search query.
+        /// </summary>
+        public List<ForeignKeyMetadata> FilteredForeignKeys
+        {
+            get
+            {
+                if (LoadedSchema == null) return new List<ForeignKeyMetadata>();
+                if (string.IsNullOrWhiteSpace(ForeignKeyFilterText)) return LoadedSchema.ForeignKeys;
+
+                return LoadedSchema.ForeignKeys
+                    .Where(fk => fk.ConstraintName.IndexOf(ForeignKeyFilterText, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                 fk.ParentTable.IndexOf(ForeignKeyFilterText, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                 fk.ReferencedTable.IndexOf(ForeignKeyFilterText, StringComparison.OrdinalIgnoreCase) >= 0)
+                    .ToList();
+            }
         }
 
         /// <summary>
@@ -362,6 +432,17 @@ namespace ScanSharp.UI.ViewModels
             {
                 IsLoadingSchema = false;
             }
+        }
+
+        private void UpdateSelectedTableRelations()
+        {
+            if (SelectedTable == null || LoadedSchema == null)
+            {
+                SelectedTableRelations = new List<RelationshipNode>();
+                return;
+            }
+
+            SelectedTableRelations = _relationService.BuildRelationshipTree(SelectedTable.TableName, LoadedSchema.ForeignKeys);
         }
 
         /// <summary>

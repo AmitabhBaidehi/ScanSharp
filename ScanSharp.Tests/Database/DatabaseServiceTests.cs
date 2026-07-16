@@ -1,6 +1,7 @@
 using ScanSharp.Core.Database;
 using ScanSharp.Core.Models.Database;
 using System;
+using System.Collections.Generic;
 using System.Data.SqlClient;
 using System.IO;
 using System.Linq;
@@ -154,6 +155,107 @@ namespace ScanSharp.Tests.Database
             Assert.Equal("FUNCTION", discountFunc.ObjectType);
             Assert.False(discountFunc.IsEncrypted);
             Assert.Contains("@TotalAmount decimal", discountFunc.Parameters);
+
+            // Assert Self-Referencing Table
+            var employees = schema.Tables.FirstOrDefault(t => t.TableName == "Employees");
+            Assert.NotNull(employees);
+            var empFk = schema.ForeignKeys.FirstOrDefault(f => f.ConstraintName == "FK_Employees_Manager");
+            Assert.NotNull(empFk);
+            Assert.Equal("Employees", empFk.ParentTable);
+            Assert.Equal("Employees", empFk.ReferencedTable);
+
+            // Assert Circular Dependency Tables
+            var tableA = schema.Tables.FirstOrDefault(t => t.TableName == "TableA");
+            var tableB = schema.Tables.FirstOrDefault(t => t.TableName == "TableB");
+            Assert.NotNull(tableA);
+            Assert.NotNull(tableB);
+            Assert.Contains(schema.ForeignKeys, f => f.ConstraintName == "FK_A_B");
+            Assert.Contains(schema.ForeignKeys, f => f.ConstraintName == "FK_B_A");
+        }
+
+        /// <summary>
+        /// Unit test validating self-reference detection and circular relationship handling in TableRelationshipService.
+        /// </summary>
+        [Fact]
+        public void TableRelationshipService_HandlesSelfReferencesAndCyclesCorrectly()
+        {
+            var fks = new List<ForeignKeyMetadata>
+            {
+                // Self-reference
+                new ForeignKeyMetadata { ConstraintName = "FK_Self", ParentTable = "Employees", ParentColumn = "ManagerID", ReferencedTable = "Employees", ReferencedColumn = "EmployeeID" },
+                // Cycle (A -> B -> A)
+                new ForeignKeyMetadata { ConstraintName = "FK_A_B", ParentTable = "TableA", ParentColumn = "B_ID", ReferencedTable = "TableB", ReferencedColumn = "ID" },
+                new ForeignKeyMetadata { ConstraintName = "FK_B_A", ParentTable = "TableB", ParentColumn = "A_ID", ReferencedTable = "TableA", ReferencedColumn = "ID" }
+            };
+
+            var service = new TableRelationshipService();
+
+            // Test Employees (Self-reference)
+            var empTree = service.BuildRelationshipTree("Employees", fks);
+            Assert.NotNull(empTree);
+            Assert.Equal(2, empTree.Count); // Outgoing and Incoming root nodes
+
+            var outgoingEmp = empTree.First(t => t.Text.StartsWith("Outgoing"));
+            Assert.Single(outgoingEmp.Children);
+            Assert.Contains("→ References: Employees", outgoingEmp.Children[0].Text);
+            Assert.Single(outgoingEmp.Children[0].Children);
+            Assert.Equal("[Self-reference detected]", outgoingEmp.Children[0].Children[0].Text);
+
+            // Test TableA (Cycle)
+            var aTree = service.BuildRelationshipTree("TableA", fks);
+            var outgoingA = aTree.First(t => t.Text.StartsWith("Outgoing"));
+            Assert.Single(outgoingA.Children); // TableA -> TableB
+            
+            var tableBNode = outgoingA.Children[0];
+            Assert.Contains("→ References: TableB", tableBNode.Text);
+            
+            // TableB should reference back to TableA, triggering cycle detection
+            Assert.Single(tableBNode.Children);
+            var tableANode = tableBNode.Children[0];
+            Assert.Contains("→ References: TableA", tableANode.Text);
+            Assert.Single(tableANode.Children);
+            Assert.Equal("[Cycle detected: TableA]", tableANode.Children[0].Text);
+        }
+
+        /// <summary>
+        /// Unit test verifying that TableRelationshipService respects the maximum recursion depth limit.
+        /// </summary>
+        [Fact]
+        public void TableRelationshipService_RespectsMaxDepthLimit()
+        {
+            // Linear chain: T1 -> T2 -> T3 -> T4 -> T5 -> T6 -> T7
+            var fks = new List<ForeignKeyMetadata>();
+            for (int i = 1; i <= 6; i++)
+            {
+                fks.Add(new ForeignKeyMetadata
+                {
+                    ConstraintName = $"FK_{i}_{i+1}",
+                    ParentTable = $"T{i}",
+                    ParentColumn = "RefID",
+                    ReferencedTable = $"T{i+1}",
+                    ReferencedColumn = "ID"
+                });
+            }
+
+            var service = new TableRelationshipService();
+            var tree = service.BuildRelationshipTree("T1", fks);
+
+            var outgoing = tree.First(t => t.Text.StartsWith("Outgoing"));
+            
+            // Depth 1: T1 -> T2
+            var node2 = outgoing.Children[0];
+            // Depth 2: T2 -> T3
+            var node3 = node2.Children[0];
+            // Depth 3: T3 -> T4
+            var node4 = node3.Children[0];
+            // Depth 4: T4 -> T5
+            var node5 = node4.Children[0];
+            // Depth 5: T5 -> T6
+            var node6 = node5.Children[0];
+            
+            // At depth 6 (T6 -> T7 should be blocked by depth limit)
+            Assert.Single(node6.Children);
+            Assert.Contains("depth limit reached", node6.Children[0].Text);
         }
 
         private void SetupTestDatabase()
@@ -206,6 +308,61 @@ namespace ScanSharp.Tests.Database
                         );
                     END";
                 using (var cmd = new SqlCommand(table2Sql, dbConn))
+                {
+                    cmd.ExecuteNonQuery();
+                }
+
+                // Create Employees table (self-referencing manager relationship)
+                var employeesSql = @"
+                    IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'Employees')
+                    BEGIN
+                        CREATE TABLE Employees (
+                            EmployeeID INT PRIMARY KEY,
+                            EmployeeName VARCHAR(100) NOT NULL,
+                            ManagerID INT NULL,
+                            CONSTRAINT FK_Employees_Manager FOREIGN KEY (ManagerID) REFERENCES Employees(EmployeeID)
+                        );
+                    END";
+                using (var cmd = new SqlCommand(employeesSql, dbConn))
+                {
+                    cmd.ExecuteNonQuery();
+                }
+
+                // Create TableA and TableB (circular dependency)
+                var tableASql = @"
+                    IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'TableA')
+                    BEGIN
+                        CREATE TABLE TableA (
+                            ID INT PRIMARY KEY,
+                            B_ID INT NULL
+                        );
+                    END";
+                using (var cmd = new SqlCommand(tableASql, dbConn))
+                {
+                    cmd.ExecuteNonQuery();
+                }
+
+                var tableBSql = @"
+                    IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'TableB')
+                    BEGIN
+                        CREATE TABLE TableB (
+                            ID INT PRIMARY KEY,
+                            A_ID INT NULL,
+                            CONSTRAINT FK_B_A FOREIGN KEY (A_ID) REFERENCES TableA(ID)
+                        );
+                    END";
+                using (var cmd = new SqlCommand(tableBSql, dbConn))
+                {
+                    cmd.ExecuteNonQuery();
+                }
+
+                // Add the FK from TableA to TableB
+                var tableAFkSql = @"
+                    IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE name = 'FK_A_B')
+                    BEGIN
+                        ALTER TABLE TableA ADD CONSTRAINT FK_A_B FOREIGN KEY (B_ID) REFERENCES TableB(ID);
+                    END";
+                using (var cmd = new SqlCommand(tableAFkSql, dbConn))
                 {
                     cmd.ExecuteNonQuery();
                 }
