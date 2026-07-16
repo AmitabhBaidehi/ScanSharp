@@ -1,0 +1,378 @@
+using ScanSharp.Core.Database;
+using ScanSharp.Core.Models.Database;
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Windows.Input;
+
+namespace ScanSharp.UI.ViewModels
+{
+    /// <summary>
+    /// ViewModel managing connection inputs, profiles list, and structural db browsing state.
+    /// </summary>
+    public class DatabaseConnectionViewModel : INotifyPropertyChanged
+    {
+        private readonly SqlConnectionService _sqlService;
+        private readonly ConnectionProfileService _profileService;
+
+        private ObservableCollection<DatabaseProfile> _profiles;
+        private DatabaseProfile _selectedProfile;
+        private string _profileName = string.Empty;
+        private string _server = string.Empty;
+        private bool _useWindowsAuth = true;
+        private string _username = string.Empty;
+        private string _password = string.Empty;
+        private bool _saveProfileChecked;
+
+        private ObservableCollection<string> _databases;
+        private string _selectedDatabase;
+        private bool _isConnected;
+        private string _statusMessage = string.Empty;
+        private bool _isStatusError;
+
+        private string _serverVersion = string.Empty;
+        private DatabaseModel _loadedSchema;
+        private bool _isLoadingSchema;
+
+        /// <summary>
+        /// Instantiates a new DatabaseConnectionViewModel and hooks commands.
+        /// </summary>
+        public DatabaseConnectionViewModel()
+        {
+            _sqlService = new SqlConnectionService();
+            _profileService = new ConnectionProfileService();
+
+            _profiles = new ObservableCollection<DatabaseProfile>();
+            _databases = new ObservableCollection<string>();
+
+            ConnectCommand = new RelayCommand(ExecuteConnect);
+            SaveProfileCommand = new RelayCommand(ExecuteSaveProfile);
+            DeleteProfileCommand = new RelayCommand(ExecuteDeleteProfile);
+
+            LoadProfiles();
+        }
+
+        /// <summary>
+        /// Command to initiate server connection and listing of databases.
+        /// </summary>
+        public ICommand ConnectCommand { get; }
+
+        /// <summary>
+        /// Command to save credentials profile.
+        /// </summary>
+        public ICommand SaveProfileCommand { get; }
+
+        /// <summary>
+        /// Command to delete selected credentials profile.
+        /// </summary>
+        public ICommand DeleteProfileCommand { get; }
+
+        /// <summary>
+        /// Collection of saved database connection profiles.
+        /// </summary>
+        public ObservableCollection<DatabaseProfile> Profiles
+        {
+            get => _profiles;
+            set { _profiles = value; OnPropertyChanged(); }
+        }
+
+        /// <summary>
+        /// The currently selected connection profile.
+        /// </summary>
+        public DatabaseProfile SelectedProfile
+        {
+            get => _selectedProfile;
+            set
+            {
+                _selectedProfile = value;
+                OnPropertyChanged();
+                if (_selectedProfile != null)
+                {
+                    LoadProfile(_selectedProfile);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Name of the profile to save/delete.
+        /// </summary>
+        public string ProfileName
+        {
+            get => _profileName;
+            set { _profileName = value; OnPropertyChanged(); }
+        }
+
+        /// <summary>
+        /// SQL Server host instance address.
+        /// </summary>
+        public string Server
+        {
+            get => _server;
+            set { _server = value; OnPropertyChanged(); }
+        }
+
+        /// <summary>
+        /// Whether Windows authentication is chosen.
+        /// </summary>
+        public bool UseWindowsAuth
+        {
+            get => _useWindowsAuth;
+            set
+            {
+                _useWindowsAuth = value;
+                OnPropertyChanged();
+                if (_useWindowsAuth)
+                {
+                    Username = string.Empty;
+                    Password = string.Empty;
+                }
+            }
+        }
+
+        /// <summary>
+        /// User SQL Login username.
+        /// </summary>
+        public string Username
+        {
+            get => _username;
+            set { _username = value; OnPropertyChanged(); }
+        }
+
+        /// <summary>
+        /// User SQL Login password.
+        /// </summary>
+        public string Password
+        {
+            get => _password;
+            set { _password = value; OnPropertyChanged(); }
+        }
+
+        /// <summary>
+        /// Checkbox state to auto-save profile on connection.
+        /// </summary>
+        public bool SaveProfileChecked
+        {
+            get => _saveProfileChecked;
+            set { _saveProfileChecked = value; OnPropertyChanged(); }
+        }
+
+        /// <summary>
+        /// List of accessible databases returned by server.
+        /// </summary>
+        public ObservableCollection<string> Databases
+        {
+            get => _databases;
+            set { _databases = value; OnPropertyChanged(); }
+        }
+
+        /// <summary>
+        /// The selected catalog database to browse.
+        /// </summary>
+        public string SelectedDatabase
+        {
+            get => _selectedDatabase;
+            set
+            {
+                _selectedDatabase = value;
+                OnPropertyChanged();
+                if (!string.IsNullOrEmpty(_selectedDatabase))
+                {
+                    LoadDatabaseSchema(_selectedDatabase);
+                }
+                else
+                {
+                    LoadedSchema = null;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Flag whether connection has been successfully established.
+        /// </summary>
+        public bool IsConnected
+        {
+            get => _isConnected;
+            set { _isConnected = value; OnPropertyChanged(); }
+        }
+
+        /// <summary>
+        /// The dynamic user status or error message.
+        /// </summary>
+        public string StatusMessage
+        {
+            get => _statusMessage;
+            set { _statusMessage = value; OnPropertyChanged(); }
+        }
+
+        /// <summary>
+        /// Flag to indicate if StatusMessage represents an error.
+        /// </summary>
+        public bool IsStatusError
+        {
+            get => _isStatusError;
+            set { _isStatusError = value; OnPropertyChanged(); }
+        }
+
+        /// <summary>
+        /// Connected instance product version.
+        /// </summary>
+        public string ServerVersion
+        {
+            get => _serverVersion;
+            set { _serverVersion = value; OnPropertyChanged(); }
+        }
+
+        /// <summary>
+        /// The loaded database schema metadata models.
+        /// </summary>
+        public DatabaseModel LoadedSchema
+        {
+            get => _loadedSchema;
+            set { _loadedSchema = value; OnPropertyChanged(); }
+        }
+
+        /// <summary>
+        /// Flag indicating busy state of database catalog querying.
+        /// </summary>
+        public bool IsLoadingSchema
+        {
+            get => _isLoadingSchema;
+            set { _isLoadingSchema = value; OnPropertyChanged(); }
+        }
+
+        private void LoadProfiles()
+        {
+            Profiles.Clear();
+            var list = _profileService.LoadAllProfiles();
+            foreach (var p in list)
+            {
+                Profiles.Add(p);
+            }
+        }
+
+        private void LoadProfile(DatabaseProfile p)
+        {
+            ProfileName = p.ProfileName;
+            Server = p.Server;
+            UseWindowsAuth = p.UseWindowsAuth;
+            Username = p.Username;
+            Password = _profileService.DecryptPassword(p.EncryptedPassword);
+            SaveProfileChecked = true;
+        }
+
+        private void ExecuteConnect(object obj)
+        {
+            StatusMessage = "Connecting...";
+            IsStatusError = false;
+
+            try
+            {
+                var connStr = _sqlService.GetConnectionString(Server, UseWindowsAuth, Username, Password);
+                ServerVersion = _sqlService.TestConnectionAndGetVersion(connStr);
+                
+                var dbs = _sqlService.ListDatabases(connStr);
+                Databases.Clear();
+                foreach (var db in dbs)
+                {
+                    Databases.Add(db);
+                }
+
+                IsConnected = true;
+                StatusMessage = "Connected successfully. Select a database to browse.";
+
+                if (SaveProfileChecked)
+                {
+                    SaveCurrentProfile();
+                }
+            }
+            catch (Exception ex)
+            {
+                IsConnected = false;
+                IsStatusError = true;
+                StatusMessage = ex.Message;
+            }
+        }
+
+        private void ExecuteSaveProfile(object obj)
+        {
+            if (string.IsNullOrWhiteSpace(ProfileName))
+            {
+                IsStatusError = true;
+                StatusMessage = "Profile Name is required to save.";
+                return;
+            }
+            SaveCurrentProfile();
+            StatusMessage = $"Profile '{ProfileName}' saved.";
+            IsStatusError = false;
+        }
+
+        private void SaveCurrentProfile()
+        {
+            if (string.IsNullOrWhiteSpace(ProfileName)) return;
+
+            var profile = new DatabaseProfile
+            {
+                ProfileName = ProfileName,
+                Server = Server,
+                UseWindowsAuth = UseWindowsAuth,
+                Username = Username,
+                EncryptedPassword = _profileService.EncryptPassword(Password),
+                CreatedDate = DateTime.Now
+            };
+
+            _profileService.SaveProfile(profile);
+            LoadProfiles();
+        }
+
+        private void ExecuteDeleteProfile(object obj)
+        {
+            if (SelectedProfile == null) return;
+            _profileService.DeleteProfile(SelectedProfile.ProfileName);
+            LoadProfiles();
+            SelectedProfile = null;
+            ProfileName = string.Empty;
+            StatusMessage = "Profile deleted.";
+            IsStatusError = false;
+        }
+
+        private void LoadDatabaseSchema(string dbName)
+        {
+            IsLoadingSchema = true;
+            StatusMessage = $"Loading metadata for '{dbName}'...";
+            IsStatusError = false;
+
+            try
+            {
+                var connStr = _sqlService.GetConnectionString(Server, UseWindowsAuth, Username, Password);
+                LoadedSchema = _sqlService.LoadSchema(connStr, dbName);
+                StatusMessage = $"Successfully loaded metadata for database '{dbName}'.";
+            }
+            catch (Exception ex)
+            {
+                IsStatusError = true;
+                StatusMessage = ex.Message;
+                LoadedSchema = null;
+            }
+            finally
+            {
+                IsLoadingSchema = false;
+            }
+        }
+
+        /// <summary>
+        /// PropertyChanged event for UI bindings.
+        /// </summary>
+        public event PropertyChangedEventHandler PropertyChanged;
+
+        /// <summary>
+        /// Notification raise helper.
+        /// </summary>
+        protected void OnPropertyChanged([CallerMemberName] string propertyName = null)
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        }
+    }
+}

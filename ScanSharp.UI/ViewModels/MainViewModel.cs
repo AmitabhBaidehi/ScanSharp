@@ -163,6 +163,7 @@ namespace ScanSharp.UI.ViewModels
         public ICommand DroppedFolderCommand { get; }
         public ICommand CancelScanCommand { get; }
         public ICommand RuleSettingsCommand { get; }
+        public ICommand DatabaseAnalyzerCommand { get; }
         public ICommand HelpCommand { get; }
         public ICommand ToggleThemeCommand { get; }
 
@@ -173,6 +174,7 @@ namespace ScanSharp.UI.ViewModels
             DroppedFolderCommand = new RelayCommand(folder => HandleFolderSelected(folder as string));
             CancelScanCommand = new RelayCommand(_ => CancelScan(), _ => IsScanning);
             RuleSettingsCommand = new RelayCommand(_ => OpenRuleSettings());
+            DatabaseAnalyzerCommand = new RelayCommand(_ => OpenDatabaseAnalyzer());
             HelpCommand = new RelayCommand(_ => OpenHelp());
             ToggleThemeCommand = new RelayCommand(_ => ScanSharp.UI.Services.ThemeService.Instance.ToggleTheme());
         }
@@ -182,6 +184,13 @@ namespace ScanSharp.UI.ViewModels
         private void OpenRuleSettings()
         {
             new Views.RuleSettingsWindow().ShowDialog();
+        }
+
+        private void OpenDatabaseAnalyzer()
+        {
+            var window = new Views.DatabaseConnectionWindow();
+            window.Owner = System.Windows.Application.Current.MainWindow;
+            window.ShowDialog();
         }
 
         private void OpenHelp()

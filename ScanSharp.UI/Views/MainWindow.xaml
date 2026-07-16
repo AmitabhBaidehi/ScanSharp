@@ -108,6 +108,7 @@
                     <TextBlock Text="ScanSharp" FontSize="20" FontWeight="Bold" Foreground="#F97316" VerticalAlignment="Center"/>
                     <Rectangle Width="1" Fill="{DynamicResource BrushBorder}" Height="30" Margin="20,0" VerticalAlignment="Center"/>
                     <Button Content="Rule Settings" Style="{StaticResource SidebarButton}" Command="{Binding RuleSettingsCommand}"/>
+                    <Button Content="Database Analyzer" Style="{StaticResource SidebarButton}" Command="{Binding DatabaseAnalyzerCommand}" Margin="10,0,0,0"/>
                     <Button Content="Help" Style="{StaticResource SidebarButton}" Command="{Binding HelpCommand}" Margin="10,0,0,0"/>
                     <Button Content="Toggle Theme" Style="{StaticResource SidebarButton}" Command="{Binding ToggleThemeCommand}" Margin="10,0,0,0"/>
                 </StackPanel>
