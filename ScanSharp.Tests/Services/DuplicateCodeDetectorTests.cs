@@ -233,5 +233,104 @@ public class Class3
                 Directory.Delete(tempDir, true);
             }
         }
+
+        [Fact]
+        public async System.Threading.Tasks.Task Detector_ShouldDetectDuplicates_WhenCachedFilesAreUnchanged()
+        {
+            var tempDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+            Directory.CreateDirectory(tempDir);
+
+            var solutionDir = Path.Combine(tempDir, "Solution");
+            Directory.CreateDirectory(solutionDir);
+
+            try
+            {
+
+                // Create two duplicate files
+                string file1 = Path.Combine(solutionDir, "File1.cs");
+                string file1Content = @"
+public class Class1
+{
+    public int CalculateSum(int firstVal, int secondVal)
+    {
+        int resultSum = firstVal + secondVal;
+        resultSum += 10;
+        resultSum *= 2;
+        System.Console.WriteLine(resultSum);
+        resultSum -= 5;
+        resultSum += 1;
+        return resultSum;
+    }
+}";
+                File.WriteAllText(file1, file1Content);
+
+                string file2 = Path.Combine(solutionDir, "File2.cs");
+                string file2Content = @"
+public class Class2
+{
+    public int AddNumbers(int x, int y)
+    {
+        int z = x + y;
+        z += 10;
+        z *= 2;
+        System.Console.WriteLine(z);
+        z -= 5;
+        z += 1;
+        return z;
+    }
+}";
+                File.WriteAllText(file2, file2Content);
+
+                // Create an unrelated file
+                string fileUnrelated = Path.Combine(solutionDir, "Unrelated.cs");
+                string unrelatedContent = @"
+public class UnrelatedClass
+{
+    public void DoSomething()
+    {
+        System.Console.WriteLine(""Initial version"");
+    }
+}";
+                File.WriteAllText(fileUnrelated, unrelatedContent);
+
+                // Run scan #1 (initial scan, populates cache)
+                var rulesPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "resources", "rules.json");
+                var scanner = ScanSharp.Core.Scanner.ScannerFactory.CreateDefault(rulesPath);
+                var solutionModel = await scanner.ScanFolderAsync(solutionDir);
+                
+                var result1 = await scanner.ScanAsync(solutionModel, new Progress<ScanSharp.Core.Scanner.ScanProgressReport>(_ => {}));
+                Assert.Single(result1.DuplicateBlocks);
+
+                // Verify Cache was populated
+                string cacheFilePath = Path.Combine(tempDir, ".scansharp.cache");
+                Assert.True(File.Exists(cacheFilePath));
+
+                // Modify ONLY the unrelated file on disk (changes its hash, invalidates its cache entry)
+                string updatedUnrelatedContent = @"
+public class UnrelatedClass
+{
+    public void DoSomething()
+    {
+        System.Console.WriteLine(""Updated version of unrelated file!"");
+    }
+}";
+                File.WriteAllText(fileUnrelated, updatedUnrelatedContent);
+
+                // Run scan #2 (re-scan)
+                var solutionModel2 = await scanner.ScanFolderAsync(solutionDir);
+                var result2 = await scanner.ScanAsync(solutionModel2, new Progress<ScanSharp.Core.Scanner.ScanProgressReport>(_ => {}));
+
+                // Verify duplicates are STILL detected even though File1 and File2 were cached/unchanged
+                Assert.Single(result2.DuplicateBlocks);
+                var group = result2.DuplicateBlocks[0];
+                Assert.Equal(2, group.Locations.Count);
+                Assert.Contains(group.Locations, l => l.MethodName == "CalculateSum");
+                Assert.Contains(group.Locations, l => l.MethodName == "AddNumbers");
+            }
+            finally
+            {
+                Directory.Delete(tempDir, true);
+            }
+        }
     }
 }
