@@ -291,6 +291,81 @@ namespace ScanSharp.Core.Database
             }
         }
 
+        /// <summary>
+        /// Retrieves the raw T-SQL definition text for a stored procedure or function.
+        /// Handles encryption and permission checks gracefully.
+        /// </summary>
+        public string GetRoutineDefinition(string connectionString, string schemaName, string objectName, out string statusMessage)
+        {
+            statusMessage = string.Empty;
+            try
+            {
+                using (var conn = new SqlConnection(connectionString))
+                {
+                    conn.Open();
+
+                    // Query is_encrypted flag from sys.sql_modules
+                    var checkQuery = @"
+                        SELECT 
+                            o.type,
+                            CAST(CASE WHEN m.definition IS NULL AND m.object_id IS NOT NULL THEN 1 ELSE 0 END AS BIT) AS IsEncrypted
+                        FROM sys.objects o
+                        LEFT JOIN sys.sql_modules m ON o.object_id = m.object_id
+                        WHERE o.name = @ObjectName AND SCHEMA_NAME(o.schema_id) = @SchemaName;";
+
+                    bool isEncrypted = false;
+                    using (var cmd = new SqlCommand(checkQuery, conn))
+                    {
+                        cmd.Parameters.AddWithValue("@ObjectName", objectName);
+                        cmd.Parameters.AddWithValue("@SchemaName", schemaName);
+                        using (var reader = cmd.ExecuteReader())
+                        {
+                            if (reader.Read())
+                            {
+                                isEncrypted = reader.GetBoolean(1);
+                            }
+                            else
+                            {
+                                statusMessage = "Object not found.";
+                                return null;
+                            }
+                        }
+                    }
+
+                    if (isEncrypted)
+                    {
+                        statusMessage = "Cannot analyze: Stored procedure is encrypted";
+                        return null;
+                    }
+
+                    // Query using OBJECT_DEFINITION
+                    var defQuery = "SELECT OBJECT_DEFINITION(OBJECT_ID(@FullName));";
+                    using (var cmd = new SqlCommand(defQuery, conn))
+                    {
+                        cmd.Parameters.AddWithValue("@FullName", $"{schemaName}.{objectName}");
+                        var result = cmd.ExecuteScalar();
+                        if (result == null || result == DBNull.Value)
+                        {
+                            statusMessage = "Source unavailable: insufficient permissions";
+                            return null;
+                        }
+
+                        return result.ToString();
+                    }
+                }
+            }
+            catch (SqlException ex)
+            {
+                statusMessage = $"Database error: {ex.Message}";
+                return null;
+            }
+            catch (Exception ex)
+            {
+                statusMessage = $"Unexpected error: {ex.Message}";
+                return null;
+            }
+        }
+
         private static DatabaseException TranslateSqlException(SqlException ex)
         {
             switch (ex.Number)

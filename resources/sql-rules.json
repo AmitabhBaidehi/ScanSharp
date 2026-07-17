@@ -1,0 +1,38 @@
+[
+  {
+    "RuleId": "SR001",
+    "Name": "SELECT * Usage",
+    "Category": "Performance",
+    "Severity": "Warning",
+    "Description": "Avoid using SELECT * in stored procedures and functions.",
+    "Recommendation": "Explicitly specify the required column names instead of SELECT *.",
+    "FixExample": "-- Instead of:\nSELECT * FROM Customers;\n\n-- Use:\nSELECT CustomerID, CustomerName, Email FROM Customers;"
+  },
+  {
+    "RuleId": "SR002",
+    "Name": "Missing Error Handling",
+    "Category": "Reliability",
+    "Severity": "Warning",
+    "Description": "Data-modifying statement (INSERT/UPDATE/DELETE/MERGE) is missing surrounding TRY/CATCH blocks.",
+    "Recommendation": "Wrap data-modifying statements inside a TRY/CATCH block to handle transaction failures gracefully.",
+    "FixExample": "BEGIN TRY\n    INSERT INTO Customers (CustomerID, CustomerName) VALUES (@Id, @Name);\nEND TRY\nBEGIN CATCH\n    -- Handle error or rollback\n    THROW;\nEND CATCH;"
+  },
+  {
+    "RuleId": "SR003",
+    "Name": "CURSOR Usage",
+    "Category": "Performance",
+    "Severity": "Warning",
+    "Description": "Using CURSOR for row-by-row processing is a performance anti-pattern.",
+    "Recommendation": "Refactor cursors to use set-based queries or temp tables/loops if absolutely necessary.",
+    "FixExample": "-- Instead of looping via CURSOR, perform a set-based UPDATE/INSERT:\nUPDATE Customers SET Email = LOWER(Email) WHERE Email IS NOT NULL;"
+  },
+  {
+    "RuleId": "SR004",
+    "Name": "Unparameterized Dynamic SQL",
+    "Category": "Security",
+    "Severity": "Critical",
+    "Description": "Dynamic SQL built using string concatenation with parameters represents a SQL Injection risk.",
+    "Recommendation": "Use sp_executesql with explicit parameters instead of executing concatenated string variables via EXEC(@sql).",
+    "FixExample": "-- Instead of:\nDECLARE @sql NVARCHAR(MAX) = 'SELECT * FROM Users WHERE Name = ''' + @Name + '''';\nEXEC(@sql);\n\n-- Use:\nDECLARE @sql NVARCHAR(MAX) = 'SELECT * FROM Users WHERE Name = @NameParam';\nEXEC sp_executesql @sql, N'@NameParam NVARCHAR(100)', @NameParam = @Name;"
+  }
+]

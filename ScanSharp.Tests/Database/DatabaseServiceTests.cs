@@ -1,5 +1,6 @@
 using ScanSharp.Core.Database;
 using ScanSharp.Core.Models.Database;
+using ScanSharp.Core.SqlRules;
 using System;
 using System.Collections.Generic;
 using System.Data.SqlClient;
@@ -155,6 +156,33 @@ namespace ScanSharp.Tests.Database
             Assert.Equal("FUNCTION", discountFunc.ObjectType);
             Assert.False(discountFunc.IsEncrypted);
             Assert.Contains("@TotalAmount decimal", discountFunc.Parameters);
+
+            // 4. Assert SQL Rule Engine execution
+            var sqlEngine = new SqlRuleEngine();
+            var parser = TSqlParserFactory.CreateParser(version, out _);
+
+            // Retrieve and scan GetCustomerOrders (SR001)
+            var getOrdersSource = service.GetRoutineDefinition(dbConnStr, "dbo", "GetCustomerOrders", out string statusGetOrders);
+            Assert.NotNull(getOrdersSource);
+            Assert.Empty(statusGetOrders);
+            
+            var issuesGetOrders = sqlEngine.AnalyzeSql(getOrdersSource, "dbo.GetCustomerOrders", parser);
+            Assert.Contains(issuesGetOrders, i => i.RuleId == "SR001");
+
+            // Retrieve and scan AntiPatternProcedure (SR002, SR003, SR004)
+            var antiPatternSource = service.GetRoutineDefinition(dbConnStr, "dbo", "AntiPatternProcedure", out string statusAntiPattern);
+            Assert.NotNull(antiPatternSource);
+            Assert.Empty(statusAntiPattern);
+
+            var issuesAntiPattern = sqlEngine.AnalyzeSql(antiPatternSource, "dbo.AntiPatternProcedure", parser);
+            Assert.Contains(issuesAntiPattern, i => i.RuleId == "SR002");
+            Assert.Contains(issuesAntiPattern, i => i.RuleId == "SR003");
+            Assert.Contains(issuesAntiPattern, i => i.RuleId == "SR004");
+
+            // Retrieve and scan SecureProcedure (Encrypted handling)
+            var secureSource = service.GetRoutineDefinition(dbConnStr, "dbo", "SecureProcedure", out string statusSecure);
+            Assert.Null(secureSource);
+            Assert.Equal("Cannot analyze: Stored procedure is encrypted", statusSecure);
 
             // Assert Self-Referencing Table
             var employees = schema.Tables.FirstOrDefault(t => t.TableName == "Employees");
@@ -432,6 +460,33 @@ namespace ScanSharp.Tests.Database
                         END');
                     END";
                 using (var cmd = new SqlCommand(fnSql, dbConn))
+                {
+                    cmd.ExecuteNonQuery();
+                }
+
+                // Create AntiPatternProcedure (containing CURSOR, missing TRY/CATCH, dynamic SQL concat)
+                var antiPatternProcSql = @"
+                    IF EXISTS (SELECT * FROM sys.objects WHERE type = 'P' AND name = 'AntiPatternProcedure')
+                        DROP PROCEDURE AntiPatternProcedure;
+                    EXEC('
+                    CREATE PROCEDURE AntiPatternProcedure
+                            @CustName VARCHAR(100)
+                        AS
+                        BEGIN
+                            -- 1. Unprotected modification (SR002)
+                            INSERT INTO Customers (CustomerID, CustomerName) VALUES (99, @CustName);
+
+                            -- 2. Cursor usage (SR003)
+                            DECLARE cust_cursor CURSOR FOR SELECT CustomerID FROM Customers;
+                            OPEN cust_cursor;
+                            CLOSE cust_cursor;
+                            DEALLOCATE cust_cursor;
+
+                            -- 3. Dynamic SQL concatenation risk (SR004)
+                            DECLARE @sql NVARCHAR(MAX) = ''SELECT * FROM Customers WHERE CustomerName = '''''' + @CustName + '''''''';
+                            EXEC(@sql);
+                        END');";
+                using (var cmd = new SqlCommand(antiPatternProcSql, dbConn))
                 {
                     cmd.ExecuteNonQuery();
                 }
