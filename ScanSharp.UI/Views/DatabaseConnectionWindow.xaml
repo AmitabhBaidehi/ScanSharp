@@ -8,7 +8,7 @@
         mc:Ignorable="d"
         Title="ScanSharp — Database Metadata Analyzer" 
         Height="650" Width="1000" MinHeight="600" MinWidth="900"
-        Background="#F8F8F8" WindowStartupLocation="CenterOwner" Icon="../ScanSharp.ico">
+        Background="{DynamicResource BrushBg}" WindowStartupLocation="CenterOwner" Icon="pack://application:,,,/ScanSharp.ico">
 
     <Window.Resources>
         <c:ValueToVisibilityConverter x:Key="ValToVis"/>

@@ -42,6 +42,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Resource Include="ScanSharp.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Include="..\resources\rules.json">
       <Link>resources\rules.json</Link>
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>

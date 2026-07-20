@@ -6,7 +6,7 @@
         xmlns:c="clr-namespace:ScanSharp.UI.Converters"
         mc:Ignorable="d"
         Title="Strategic Dashboard - ScanSharp" Height="780" Width="1220"
-        Background="{DynamicResource BrushBg}" WindowStartupLocation="CenterScreen" Icon="../ScanSharp.ico">
+        Background="{DynamicResource BrushBg}" WindowStartupLocation="CenterScreen" Icon="pack://application:,,,/ScanSharp.ico">
 
     <Window.Resources>
         <c:BooleanToVisibilityConverter x:Key="BoolToVis"/>
