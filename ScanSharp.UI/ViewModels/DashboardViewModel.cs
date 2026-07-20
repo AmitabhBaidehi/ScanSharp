@@ -7,6 +7,7 @@ using System.ComponentModel;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
+using System.Windows.Input;
 
 namespace ScanSharp.UI.ViewModels
 {
@@ -20,6 +21,8 @@ namespace ScanSharp.UI.ViewModels
         private SolutionDesignModel _designModel;
         private CodebaseInsightsModel _insightsModel;
         private bool _isInitialized;
+        private bool _isExporting;
+        private double _exportProgress;
 
         public DashboardViewModel(ScanResult result, SolutionDesignModel designModel = null, CodebaseInsightsModel insightsModel = null)
         {
@@ -32,9 +35,27 @@ namespace ScanSharp.UI.ViewModels
             LayerBreakdown = new ObservableCollection<LayerBreakdownModel>();
             ProjectHealth = new List<ProjectHealthModel>();
 
+            ExportPdfCommand = new RelayCommand(_ => ExportPdf());
+            ExportExcelCommand = new RelayCommand(_ => ExportExcel());
+
             InitializeStats();
             InitializeCards();
         }
+
+        public bool IsExporting
+        {
+            get => _isExporting;
+            set { _isExporting = value; OnPropertyChanged(); }
+        }
+
+        public double ExportProgress
+        {
+            get => _exportProgress;
+            set { _exportProgress = value; OnPropertyChanged(); }
+        }
+
+        public ICommand ExportPdfCommand { get; }
+        public ICommand ExportExcelCommand { get; }
 
         public string SolutionName => _result.SolutionName;
         public string OverallGrade => _result.Summary.OverallGrade;
@@ -175,6 +196,75 @@ namespace ScanSharp.UI.ViewModels
                     HealthColor = score > 80 ? "#22c55e" : (score > 50 ? "#f59e0b" : "#ef4444")
                 };
             }).OrderByDescending(p => p.HealthScore).ToList();
+        }
+
+        private void ExportPdf()
+        {
+            var dialog = new Microsoft.Win32.SaveFileDialog
+            {
+                Filter = "PDF Files (*.pdf)|*.pdf",
+                FileName = $"ScanReport_{SolutionName}_{DateTime.Now:yyyyMMdd}.pdf",
+                Title = "Export Scan Report"
+            };
+
+            if (dialog.ShowDialog() == true)
+            {
+                IsExporting = true;
+                ExportProgress = 0;
+                var progressReporter = new Progress<int>(p => ExportProgress = p);
+
+                System.Threading.Tasks.Task.Run(() =>
+                {
+                    try
+                    {
+                        var generator = new ScanSharp.Core.Report.PdfReportGenerator();
+                        generator.Generate(_result, dialog.FileName, progressReporter);
+
+                        System.Windows.Application.Current.Dispatcher.Invoke(() =>
+                        {
+                            IsExporting = false;
+                            var res = System.Windows.MessageBox.Show("Report saved successfully. Open file?", "Export Success", System.Windows.MessageBoxButton.YesNo);
+                            if (res == System.Windows.MessageBoxResult.Yes)
+                            {
+                                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(dialog.FileName) { UseShellExecute = true });
+                            }
+                        });
+                    }
+                    catch (Exception ex)
+                    {
+                        System.Windows.Application.Current.Dispatcher.Invoke(() =>
+                        {
+                            IsExporting = false;
+                            System.Windows.MessageBox.Show("Failed to generate PDF: " + ex.Message, "Error", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                        });
+                    }
+                });
+            }
+        }
+
+        private void ExportExcel()
+        {
+            var dialog = new Microsoft.Win32.SaveFileDialog
+            {
+                Filter = "Excel Files (*.xlsx)|*.xlsx",
+                FileName = $"ScanReport_{SolutionName}_{DateTime.Now:yyyyMMdd}.xlsx"
+            };
+
+            if (dialog.ShowDialog() == true)
+            {
+                try
+                {
+                    new ScanSharp.Core.Report.ExcelReportGenerator().ExportToExcel(_result, dialog.FileName);
+                    if (System.Windows.MessageBox.Show("Report exported successfully. Open file?", "Export Success", System.Windows.MessageBoxButton.YesNo) == System.Windows.MessageBoxResult.Yes)
+                    {
+                        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(dialog.FileName) { UseShellExecute = true });
+                    }
+                }
+                catch (Exception ex)
+                {
+                    System.Windows.MessageBox.Show("Failed to export Excel: " + ex.Message, "Error", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                }
+            }
         }
 
         public event PropertyChangedEventHandler PropertyChanged;

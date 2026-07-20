@@ -32,27 +32,56 @@
     </Window.Resources>
 
     <Grid Margin="26">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-        </Grid.RowDefinitions>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
 
-        <Border Grid.Row="0" Style="{StaticResource AnimatedPanel}" Background="{DynamicResource BrushSurface}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1" CornerRadius="18" Padding="22" Margin="0,0,0,18">
-            <DockPanel>
-                <StackPanel>
-                    <TextBlock Text="{Binding SolutionName, StringFormat='Strategic Overview - {0}'}" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource BrushTextPrimary}"/>
-                    <TextBlock Text="Operational scorecards, architecture layers, and codebase insights for the scanned solution." Foreground="{DynamicResource BrushTextSecondary}" FontSize="13" Margin="0,4,0,0"/>
-                </StackPanel>
-                <Border DockPanel.Dock="Right" Background="{DynamicResource BrushPrimary}" Padding="20,10" CornerRadius="12">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="HEALTH" Foreground="#FCE7F3" VerticalAlignment="Center" Margin="0,0,10,0" FontSize="11" FontWeight="Bold"/>
-                        <TextBlock Text="{Binding OverallGrade}" Foreground="White" FontSize="24" FontWeight="Black" VerticalAlignment="Center"/>
-                        <TextBlock Text="{Binding OverallScore, StringFormat=' ({0:F1}%)'}" Foreground="#FCE7F3" VerticalAlignment="Bottom" Margin="5,0,0,3"/>
-                    </StackPanel>
+                <Border Grid.Row="0" Style="{StaticResource AnimatedPanel}" Background="{DynamicResource BrushSurface}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1" CornerRadius="18" Padding="22" Margin="0,0,0,18">
+                    <DockPanel>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{Binding SolutionName, StringFormat='Strategic Overview - {0}'}" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource BrushTextPrimary}"/>
+                            <TextBlock Text="Operational scorecards, architecture layers, and codebase insights for the scanned solution." Foreground="{DynamicResource BrushTextSecondary}" FontSize="13" Margin="0,4,0,0"/>
+                        </StackPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <!-- Export Action Buttons -->
+                            <Button Content="Export PDF" Command="{Binding ExportPdfCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,10,0" Padding="14,8"/>
+                            <Button Content="Export Excel" Command="{Binding ExportExcelCommand}" Style="{StaticResource SidebarButton}" Margin="0,0,15,0" Padding="14,8"/>
+                            
+                            <!-- Health Rating Card with Criteria ToolTip -->
+                            <Border Background="{DynamicResource BrushPrimary}" Padding="20,10" CornerRadius="12">
+                                <Border.ToolTip>
+                                    <ToolTip Background="{DynamicResource BrushBg}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1" Padding="14">
+                                        <StackPanel>
+                                            <TextBlock Text="Health Grading Criteria" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource BrushTextPrimary}" Margin="0,0,0,8"/>
+                                            <TextBlock Text="• A (90%+) : Excellent Quality" Foreground="{DynamicResource BrushTextPrimary}" FontSize="11" Margin="0,0,0,2"/>
+                                            <TextBlock Text="• B (80%+) : Good Quality" Foreground="{DynamicResource BrushTextPrimary}" FontSize="11" Margin="0,0,0,2"/>
+                                            <TextBlock Text="• C (70%+) : Acceptable Code" Foreground="{DynamicResource BrushTextPrimary}" FontSize="11" Margin="0,0,0,2"/>
+                                            <TextBlock Text="• D (60%+) : Needs Refactoring" Foreground="{DynamicResource BrushTextPrimary}" FontSize="11" Margin="0,0,0,2"/>
+                                            <TextBlock Text="• F (Below 60%) : Critical Issues" Foreground="{DynamicResource BrushTextPrimary}" FontSize="11" Margin="0,0,0,10"/>
+                                            <Separator Background="{DynamicResource BrushBorder}" Margin="0,5"/>
+                                            <TextBlock Text="Calculation Formula:" FontWeight="Bold" FontSize="11" Foreground="{DynamicResource BrushTextPrimary}" Margin="0,5,0,4"/>
+                                            <TextBlock Text="Score = 100 - (Weighted Penalty / Total Files * 10)" Foreground="{DynamicResource BrushTextSecondary}" FontSize="10" Margin="0,0,0,6"/>
+                                            <TextBlock Text="Severity Weights:" FontWeight="Bold" FontSize="11" Foreground="{DynamicResource BrushTextPrimary}" Margin="0,0,0,4"/>
+                                            <TextBlock Text="• Critical = 10 pts (e.g. SQL Injection)" Foreground="{DynamicResource BrushTextSecondary}" FontSize="10" Margin="0,0,0,2"/>
+                                            <TextBlock Text="• High = 6 pts (e.g. Memory Leak)" Foreground="{DynamicResource BrushTextSecondary}" FontSize="10" Margin="0,0,0,2"/>
+                                            <TextBlock Text="• Medium = 3 pts (e.g. SOLID Violations)" Foreground="{DynamicResource BrushTextSecondary}" FontSize="10" Margin="0,0,0,2"/>
+                                            <TextBlock Text="• Low = 1 pt (e.g. Naming conventions)" Foreground="{DynamicResource BrushTextSecondary}" FontSize="10"/>
+                                        </StackPanel>
+                                    </ToolTip>
+                                </Border.ToolTip>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="HEALTH" Foreground="#FCE7F3" VerticalAlignment="Center" Margin="0,0,10,0" FontSize="11" FontWeight="Bold"/>
+                                    <TextBlock Text="{Binding OverallGrade}" Foreground="White" FontSize="24" FontWeight="Black" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding OverallScore, StringFormat=' ({0:F1}%)'}" Foreground="#FCE7F3" VerticalAlignment="Bottom" Margin="5,0,0,3"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </DockPanel>
                 </Border>
-            </DockPanel>
-        </Border>
 
         <ItemsControl Grid.Row="1" ItemsSource="{Binding SummaryCards}" Margin="0,0,0,18">
             <ItemsControl.ItemsPanel>
@@ -184,15 +213,19 @@
                 </Border>
             </StackPanel>
         </Grid>
+            </Grid>
+        </ScrollViewer>
 
-        <Border Grid.RowSpan="3" Background="#990F172A" CornerRadius="18" Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}">
+        <!-- Loading overlay -->
+        <Border Background="#990F172A" CornerRadius="18" Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}">
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                 <TextBlock Text="Loading dashboard insights..." Foreground="White" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center"/>
                 <ProgressBar Width="220" Height="8" IsIndeterminate="True" Margin="0,14,0,0"/>
             </StackPanel>
         </Border>
 
-        <Border Grid.RowSpan="3" Background="#B30F172A" CornerRadius="18" Visibility="{Binding HasLoadError, Converter={StaticResource BoolToVis}}">
+        <!-- Error overlay -->
+        <Border Background="#B30F172A" CornerRadius="18" Visibility="{Binding HasLoadError, Converter={StaticResource BoolToVis}}">
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="520">
                 <TextBlock Text="Dashboard unavailable" Foreground="#FECACA" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center"/>
                 <TextBlock Text="{Binding LoadError}" TextWrapping="Wrap" TextAlignment="Center" Foreground="#F8FAFC" Margin="0,10,0,0"/>
