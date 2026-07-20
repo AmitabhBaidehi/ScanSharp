@@ -49,7 +49,7 @@
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                             <!-- Export Action Buttons -->
                             <Button Content="Export PDF" Command="{Binding ExportPdfCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,10,0" Padding="14,8"/>
-                            <Button Content="Export Excel" Command="{Binding ExportExcelCommand}" Style="{StaticResource SidebarButton}" Margin="0,0,15,0" Padding="14,8"/>
+                            <Button Content="Export Excel" Command="{Binding ExportExcelCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,15,0" Padding="14,8"/>
                             
                             <!-- Health Rating Card with Criteria ToolTip -->
                             <Border Background="{DynamicResource BrushPrimary}" Padding="20,10" CornerRadius="12">
@@ -91,7 +91,7 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                    <Border Style="{StaticResource AnimatedPanel}" Background="{DynamicResource BrushSurface}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1" CornerRadius="16" Padding="18" Margin="0,0,14,14">
+                    <Border Style="{StaticResource AnimatedPanel}" Background="{DynamicResource BrushSurface}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1" CornerRadius="16" Padding="18" Margin="0,0,14,14" Cursor="Hand" ToolTip="Click to view details and resolution instructions" PreviewMouseDown="Card_MouseDown">
                         <StackPanel>
                             <Rectangle Height="4" Fill="{Binding Accent}" RadiusX="2" RadiusY="2"/>
                             <TextBlock Text="{Binding Title}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,14,0,8"/>

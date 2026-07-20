@@ -236,8 +236,22 @@ namespace ScanSharp.Core.Report
         {
             AddSectionHeader(doc, "ISSUE SUMMARY");
 
-            // ← Key fix: SplitLate = false lets iTextSharp split the table across
-            //   pages row-by-row instead of buffering everything before rendering.
+            var allIssues = result.Issues.OrderByDescending(i => i.Severity).ToList();
+            int total = allIssues.Count;
+            int renderLimit = 500;
+            int countToRender = Math.Min(total, renderLimit);
+
+            if (total > renderLimit)
+            {
+                var warningPara = new Paragraph(
+                    $"NOTICE: The scan found {total} issues. The summary table is capped at the first {renderLimit} most severe issues to preserve document readability. The full list is available inside the ScanSharp user interface.",
+                    new Font(Font.FontFamily.HELVETICA, 10f, Font.ITALIC, ColorOrange))
+                {
+                    SpacingAfter = 10f
+                };
+                doc.Add(warningPara);
+            }
+
             var table = new PdfPTable(5);
             table.WidthPercentage = 100f;
             table.SetWidths(new float[] { 1.2f, 3f, 2f, 3f, 0.8f });
@@ -253,8 +267,9 @@ namespace ScanSharp.Core.Report
             }
 
             bool alt = false;
-            foreach (var issue in result.Issues.OrderByDescending(i => i.Severity))
+            for (int idx = 0; idx < countToRender; idx++)
             {
+                var issue = allIssues[idx];
                 try
                 {
                     var bg = alt ? ColorLightGrey : ColorWhite;
@@ -286,12 +301,25 @@ namespace ScanSharp.Core.Report
         {
             AddSectionHeader(doc, "DETAILED ISSUE REPORT");
 
-            // All issues ordered by severity — SplitLate=false keeps iTextSharp fast
             var allIssues   = result.Issues.OrderByDescending(i => i.Severity).ToList();
             int total       = allIssues.Count;
+            int renderLimit = 500;
+            int countToRender = Math.Min(total, renderLimit);
+
+            if (total > renderLimit)
+            {
+                var warningPara = new Paragraph(
+                    $"NOTICE: The scan found {total} issues. The detailed issue section is capped at the first {renderLimit} most severe issues to preserve document readability and stability. All {total} issues are accessible in the ScanSharp interactive user interface.",
+                    new Font(Font.FontFamily.HELVETICA, 10f, Font.ITALIC, ColorOrange))
+                {
+                    SpacingAfter = 15f
+                };
+                doc.Add(warningPara);
+            }
+
             int baseProgress = 60;
 
-            for (int idx = 0; idx < total; idx++)
+            for (int idx = 0; idx < countToRender; idx++)
             {
                 try
                 {
@@ -303,9 +331,9 @@ namespace ScanSharp.Core.Report
                 }
 
                 // Report incremental progress from 60% → 90% as issues render
-                if (progress != null && total > 0)
+                if (progress != null && countToRender > 0)
                 {
-                    int pct = baseProgress + (int)((idx + 1.0) / total * 30);
+                    int pct = baseProgress + (int)((idx + 1.0) / countToRender * 30);
                     progress.Report(pct);
                 }
             }
@@ -893,7 +921,22 @@ namespace ScanSharp.Core.Report
                 return;
             }
 
-            for (int index = 0; index < dbIssues.Count; index++)
+            int total = dbIssues.Count;
+            int renderLimit = 500;
+            int countToRender = Math.Min(total, renderLimit);
+
+            if (total > renderLimit)
+            {
+                var warningPara = new Paragraph(
+                    $"NOTICE: The scan found {total} database issues. The detailed database violations section is capped at the first {renderLimit} most severe issues to preserve document readability and stability. All {total} issues are accessible in the ScanSharp interactive user interface.",
+                    new Font(Font.FontFamily.HELVETICA, 10f, Font.ITALIC, ColorOrange))
+                {
+                    SpacingAfter = 15f
+                };
+                doc.Add(warningPara);
+            }
+
+            for (int index = 0; index < countToRender; index++)
             {
                 var issue = dbIssues[index];
 
