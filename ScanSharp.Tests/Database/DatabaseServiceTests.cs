@@ -180,7 +180,18 @@ namespace ScanSharp.Tests.Database
             Assert.Contains(issuesAntiPattern, i => i.RuleId == "SR002");
             Assert.Contains(issuesAntiPattern, i => i.RuleId == "SR003");
             Assert.Contains(issuesAntiPattern, i => i.RuleId == "SR004");
+            // Retrieve and scan NewAntiPatternsProcedure (SR005, SR006, SR007, SR008, SR009)
+            var newAntiPatternSource = service.GetRoutineDefinition(dbConnStr, "dbo", "NewAntiPatternsProcedure", out string statusNewAntiPattern);
+            Assert.NotNull(newAntiPatternSource);
+            Assert.Empty(statusNewAntiPattern);
 
+            var issuesNewAntiPattern = sqlEngine.AnalyzeSql(newAntiPatternSource, "dbo.NewAntiPatternsProcedure", parser, schema);
+
+            Assert.Contains(issuesNewAntiPattern, i => i.RuleId == "SR005");
+            Assert.Contains(issuesNewAntiPattern, i => i.RuleId == "SR006");
+            Assert.Contains(issuesNewAntiPattern, i => i.RuleId == "SR007");
+            Assert.Contains(issuesNewAntiPattern, i => i.RuleId == "SR008");
+            Assert.Contains(issuesNewAntiPattern, i => i.RuleId == "SR009");
             // Retrieve and scan SecureProcedure (Encrypted handling)
             var secureSource = service.GetRoutineDefinition(dbConnStr, "dbo", "SecureProcedure", out string statusSecure);
             Assert.Null(secureSource);
@@ -543,6 +554,28 @@ namespace ScanSharp.Tests.Database
                             EXEC(@sql);
                         END');";
                 using (var cmd = new SqlCommand(antiPatternProcSql, dbConn))
+                {
+                    cmd.ExecuteNonQuery();
+                }
+
+                // Create NewAntiPatternsProcedure (containing EXECUTE AS OWNER, missing NOCOUNT, UDF in WHERE, missing validation, unindexed filter)
+                var newAntiPatternProcSql = @"
+                    IF EXISTS (SELECT * FROM sys.objects WHERE type = 'P' AND name = 'NewAntiPatternsProcedure')
+                        DROP PROCEDURE NewAntiPatternsProcedure;
+                    EXEC('
+                    CREATE PROCEDURE NewAntiPatternsProcedure
+                            @CustName VARCHAR(100)
+                        WITH EXECUTE AS OWNER
+                        AS
+                        BEGIN
+                            UPDATE Customers SET Email = ''test@test.com'' WHERE CustomerID = 1;
+                            UPDATE Customers SET CustomerName = ''Updated'' WHERE CustomerID = 2;
+
+                            SELECT * FROM Customers 
+                            WHERE CustomerName LIKE ''%'' + @CustName + ''%''
+                              AND dbo.CalculateDiscount(CustomerID) > 10;
+                        END');";
+                using (var cmd = new SqlCommand(newAntiPatternProcSql, dbConn))
                 {
                     cmd.ExecuteNonQuery();
                 }
