@@ -107,9 +107,10 @@
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="ScanSharp" FontSize="20" FontWeight="Bold" Foreground="#F97316" VerticalAlignment="Center"/>
                     <Rectangle Width="1" Fill="{DynamicResource BrushBorder}" Height="30" Margin="20,0" VerticalAlignment="Center"/>
-                    <Button Content="Rule Settings" Style="{StaticResource SidebarButton}" Command="{Binding RuleSettingsCommand}"/>
-                    <Button Content="Database Analyzer" Style="{StaticResource SidebarButton}" Command="{Binding DatabaseAnalyzerCommand}" Margin="10,0,0,0"/>
-                    <Button Content="Help" Style="{StaticResource SidebarButton}" Command="{Binding HelpCommand}" Margin="10,0,0,0"/>
+                    <Button x:Name="RuleSettingsBtn" Content="Rule Settings" Style="{StaticResource SidebarButton}" Command="{Binding RuleSettingsCommand}"/>
+                    <Button x:Name="DbAnalyzerBtn" Content="Database Analyzer" Style="{StaticResource SidebarButton}" Command="{Binding DatabaseAnalyzerCommand}" Margin="10,0,0,0"/>
+                    <Button x:Name="HelpBtn" Content="Help" Style="{StaticResource SidebarButton}" Command="{Binding HelpCommand}" Margin="10,0,0,0"/>
+                    <Button x:Name="TakeTourBtn" Content="Take a Tour" Style="{StaticResource SidebarButton}" Click="TakeTourButton_Click" Margin="10,0,0,0" Foreground="#6366F1"/>
                     <Button Content="Toggle Theme" Style="{StaticResource SidebarButton}" Command="{Binding ToggleThemeCommand}" Margin="10,0,0,0"/>
                 </StackPanel>
                 
@@ -132,7 +133,7 @@
                         <RowDefinition Height="*"/>    <!-- Project Tree -->
                     </Grid.RowDefinitions>
 
-                    <StackPanel Grid.Row="0">
+                    <StackPanel x:Name="BrowseFolderPanel" Grid.Row="0">
                         <TextBlock Text="SELECT SOLUTION" FontSize="12" FontWeight="Bold" Foreground="#9CA3AF" Margin="0,0,0,10"/>
                         <TextBox Text="{Binding TargetPath, Mode=OneWay}" IsReadOnly="True" 
                                  Background="#F3F4F6" Foreground="#374151" Padding="10" BorderThickness="0"/>
@@ -236,7 +237,7 @@
                     </Border>
 
                     <!-- START SCAN BUTTON -->
-                    <Button Grid.Row="1" Style="{StaticResource PrimaryButton}" 
+                    <Button x:Name="StartScanBtn" Grid.Row="1" Style="{StaticResource PrimaryButton}" 
                             Command="{Binding StartScanCommand}" 
                             Height="60" FontSize="20" FontWeight="Bold"
                             Content="START SCAN" Margin="0,0,0,0"
@@ -256,6 +257,47 @@
                     </StackPanel>
                 </Grid>
             </Grid>
+        </Grid>
+
+        <!-- TUTORIAL OVERLAY -->
+        <Grid x:Name="TutorialOverlayGrid" Grid.Row="0" Grid.RowSpan="2" Panel.ZIndex="1000" Visibility="Collapsed" Background="Transparent" SizeChanged="TutorialOverlayGrid_SizeChanged">
+            <!-- Semi-transparent mask with cutout spotlight -->
+            <Path x:Name="MaskPath" Fill="#A00F172A">
+                <Path.Data>
+                    <CombinedGeometry GeometryCombineMode="Exclude">
+                        <CombinedGeometry.Geometry1>
+                            <RectangleGeometry x:Name="OverlayFullRect" Rect="0,0,1200,720"/>
+                        </CombinedGeometry.Geometry1>
+                        <CombinedGeometry.Geometry2>
+                            <RectangleGeometry x:Name="SpotlightRect" Rect="0,0,0,0"/>
+                        </CombinedGeometry.Geometry2>
+                    </CombinedGeometry>
+                </Path.Data>
+            </Path>
+
+            <!-- Canvas to place the tooltip callout box -->
+            <Canvas x:Name="TutorialCanvas" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                <Border x:Name="CalloutBorder" Background="White" CornerRadius="8" Padding="15" Width="300" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1">
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="15" Color="Black" Opacity="0.2" ShadowDepth="4"/>
+                    </Border.Effect>
+                    <StackPanel>
+                        <!-- Title / Step Indicator -->
+                        <TextBlock x:Name="TourStepTitle" Text="Step 1 of 5" FontSize="11" FontWeight="Bold" Foreground="#F97316" Margin="0,0,0,5"/>
+                        <!-- Description -->
+                        <TextBlock x:Name="TourStepText" Text="Explanation goes here" FontSize="13" Foreground="#374151" TextWrapping="Wrap" Margin="0,0,0,15"/>
+                        
+                        <!-- Navigation Buttons -->
+                        <DockPanel LastChildFill="False">
+                            <Button x:Name="TourSkipBtn" Content="Skip Tour" Click="TourSkip_Click" Style="{StaticResource SidebarButton}" Padding="4,2"/>
+                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                                <Button x:Name="TourBackBtn" Content="Back" Click="TourBack_Click" Style="{StaticResource SidebarButton}" Padding="8,2" Margin="0,0,5,0"/>
+                                <Button x:Name="TourNextBtn" Content="Next" Click="TourNext_Click" Style="{StaticResource PrimaryButton}" Padding="12,4" FontSize="12"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+            </Canvas>
         </Grid>
     </Grid>
 </Window>

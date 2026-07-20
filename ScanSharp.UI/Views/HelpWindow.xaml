@@ -14,7 +14,7 @@
         <Border Grid.Row="0" Background="#F97316" Padding="30,20">
             <StackPanel>
                 <TextBlock Text="HELP &amp; DOCUMENTATION" FontSize="20" FontWeight="Bold" Foreground="White"/>
-                <TextBlock Text="Learn how to use ScanSharp and explore rule references" Foreground="#FFEDD5" Margin="0,5,0,0"/>
+                <TextBlock Text="Learn how to use ScanSharp, explore rule references, and view diagnostics guides" Foreground="#FFEDD5" Margin="0,5,0,0"/>
             </StackPanel>
         </Border>
 
@@ -23,30 +23,154 @@
             <TabControl.Resources>
                 <Style TargetType="TabItem">
                     <Setter Property="FontSize" Value="14"/>
-                    <Setter Property="Padding" Value="20,10"/>
+                    <Setter Property="Padding" Value="15,8"/>
                 </Style>
             </TabControl.Resources>
 
+            <!-- TAB 1: GETTING STARTED -->
             <TabItem Header="Getting Started">
-                <ScrollViewer>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="0,10">
-                        <TextBlock Text="Quick Start Guide" FontSize="18" FontWeight="Bold" Foreground="#1F2937" Margin="0,0,0,15"/>
-                        <TextBlock Text="1. Select your project folder using the 'Browse' button or drag and drop it." TextWrapping="Wrap" Margin="0,0,0,8"/>
-                        <TextBlock Text="2. Review the pre-scan summary to see how many files will be analyzed." TextWrapping="Wrap" Margin="0,0,0,8"/>
-                        <TextBlock Text="3. (Optional) Configure rules in 'Rule Settings' menu." TextWrapping="Wrap" Margin="0,0,0,8"/>
-                        <TextBlock Text="4. Click 'START SCAN' to begin the analysis." TextWrapping="Wrap" Margin="0,0,0,8"/>
-                        <TextBlock Text="5. View issues in the results dashboard and export a PDF report." TextWrapping="Wrap" Margin="0,0,0,8"/>
+                        <TextBlock Text="Welcome to ScanSharp" FontSize="18" FontWeight="Bold" Foreground="#1F2937" Margin="0,0,0,10"/>
+                        <TextBlock Text="ScanSharp is a secure, offline-only static code quality and database metadata analysis tool. It is designed to inspect your codebases and database routines for architectural defects, security issues, and performance bottlenecks. All processing occurs 100% locally on your computer to guarantee code privacy." TextWrapping="Wrap" Margin="0,0,0,15" LineHeight="18"/>
+                        
+                        <TextBlock Text="Two Main Analysis Modes:" FontSize="14" FontWeight="Bold" Foreground="#1F2937" Margin="0,0,0,8"/>
+                        
+                        <Border BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="6" Padding="15" Margin="0,0,0,10" Background="#F9FAFC">
+                            <StackPanel>
+                                <TextBlock Text="📁 Code Scanning Mode" FontSize="13" FontWeight="Bold" Foreground="#1E3A8A" Margin="0,0,0,5"/>
+                                <TextBlock Text="Select a local project folder to parse C#, JavaScript, HTML, and CSS files. Useful for scanning applications, catching duplicate blocks of code, and enforcing corporate coding standards." TextWrapping="Wrap" FontSize="12" Foreground="#4B5563"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="6" Padding="15" Background="#F9FAFC">
+                            <StackPanel>
+                                <TextBlock Text="🛢️ Database Analyzer Mode" FontSize="13" FontWeight="Bold" Foreground="#1E3A8A" Margin="0,0,0,5"/>
+                                <TextBlock Text="Connect directly to a SQL Server instance to browse database catalogs, columns, constraint trees, and inspect routine definition scripts (stored procedures &amp; functions) for SQL anti-patterns." TextWrapping="Wrap" FontSize="12" Foreground="#4B5563"/>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
 
+            <!-- TAB 2: CODE SCANNING -->
+            <TabItem Header="Code Scanning">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="0,10">
+                        <TextBlock Text="Folder Scanning Walkthrough" FontSize="18" FontWeight="Bold" Foreground="#1F2937" Margin="0,0,0,10"/>
+                        
+                        <TextBlock Text="1. Select a Folder: Click 'Browse...' or drag and drop a folder into the project workspace pane." TextWrapping="Wrap" Margin="0,0,0,6"/>
+                        <TextBlock Text="2. File Tree Review: ScanSharp lists detected files. Check or uncheck nodes to refine what is included in the scan." TextWrapping="Wrap" Margin="0,0,0,6"/>
+                        <TextBlock Text="3. Run Analysis: Click 'START SCAN'. The progress bar tracks parsing steps in real-time." TextWrapping="Wrap" Margin="0,0,0,6"/>
+                        <TextBlock Text="4. View Dashboard &amp; Issues: Once done, the results display categorized lists of violations, severities, and files." TextWrapping="Wrap" Margin="0,0,0,15"/>
+
+                        <TextBlock Text="Baseline &amp; Suppressions:" FontSize="14" FontWeight="Bold" Foreground="#1F2937" Margin="0,0,0,8"/>
+                        <TextBlock Text="• Compare to Baseline: Compares current results with a previously saved JSON scan report to show only newly introduced issues." TextWrapping="Wrap" Margin="10,0,0,5"/>
+                        <TextBlock Text="• Show Suppressed Issues: Toggles display of issues marked as ignored via configurations or inline code comments." TextWrapping="Wrap" Margin="10,0,0,15"/>
+
+                        <TextBlock Text="Exporting Reports:" FontSize="14" FontWeight="Bold" Foreground="#1F2937" Margin="0,0,0,5"/>
+                        <TextBlock Text="Click 'Excel Report' or 'Export PDF' on the results dashboard to write comprehensive code reviews for distribution." TextWrapping="Wrap"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- TAB 3: RULE CONFIGURATION -->
+            <TabItem Header="Rule Settings">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="0,10">
+                        <TextBlock Text="Customizing Scan Rules" FontSize="18" FontWeight="Bold" Foreground="#1F2937" Margin="0,0,0,10"/>
+                        <TextBlock Text="Rules govern what patterns the scan engine flags. Open 'Rule Settings' from the main window toolbar to edit active profiles, customize severities, or add custom checks." TextWrapping="Wrap" Margin="0,0,0,15"/>
+
+                        <TextBlock Text="Ignored Items (Suppressions):" FontSize="14" FontWeight="Bold" Foreground="#1F2937" Margin="0,0,0,8"/>
+                        <TextBlock Text="1. Local Configuration (.scansharprc): Create a JSON file in the project folder to exclude rules globally or per path." TextWrapping="Wrap" Margin="10,0,0,5"/>
+                        <TextBlock Text="2. Inline Comments: Ignore a specific line by adding a comment directly before it: // scansharp:disable RULE_ID" TextWrapping="Wrap" Margin="10,0,0,15"/>
+
+                        <TextBlock Text="Example .scansharprc syntax:" FontSize="13" FontWeight="Bold" Foreground="#374151" Margin="0,0,0,5"/>
+                        <Border Background="#F3F4F6" Padding="10" CornerRadius="4">
+                            <TextBlock FontFamily="Consolas" FontSize="11" Text="&#x9;{&#x0a;&#x9;  &quot;suppressions&quot;: [&#x0a;&#x9;    { &quot;pathPattern&quot;: &quot;**/obj/**&quot;, &quot;rules&quot;: [&quot;*&quot;] },&#x0a;&#x9;    { &quot;pathPattern&quot;: &quot;**/LegacyCode.cs&quot;, &quot;rules&quot;: [&quot;DISP002&quot;] }&#x0a;&#x9;  ]&#x0a;&#x9;}" TextWrapping="Wrap"/>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- TAB 4: DATABASE ANALYZER -->
+            <TabItem Header="Database Analyzer">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="0,10">
+                        <TextBlock Text="Database Analyzer Walkthrough" FontSize="18" FontWeight="Bold" Foreground="#1F2937" Margin="0,0,0,10"/>
+                        
+                        <TextBlock Text="1. Establish Connection: Click 'Database Analyzer' on MainWindow. Enter your SQL Server Instance address. Choose Windows Authentication or SQL Server Authentication (providing username &amp; password). Check 'Save connection profile' to save configuration settings locally." TextWrapping="Wrap" Margin="0,0,0,6"/>
+                        <TextBlock Text="2. Select Catalog: Choose a database from the dropdown to load and index metadata schema objects." TextWrapping="Wrap" Margin="0,0,0,6"/>
+                        <TextBlock Text="3. Browse Schema Details:" TextWrapping="Wrap" Margin="0,0,0,4"/>
+                        <TextBlock Text="   • Tables Tab: Browse column datatypes, primary keys, and nested relationship graphs (resolving cycles and self-references)." TextWrapping="Wrap" Margin="15,0,0,4"/>
+                        <TextBlock Text="   • Routines Tab: View stored procedure parameters, source code definitions, and encryption indicators." TextWrapping="Wrap" Margin="15,0,0,4"/>
+                        <TextBlock Text="   • Relationships Tab: Filter and inspect foreign key constraint mappings." TextWrapping="Wrap" Margin="15,0,0,10"/>
+                        <TextBlock Text="4. Generate Database Report: Click 'Export Report' to run rules against stored procedures/functions. Save to PDF/Excel." TextWrapping="Wrap" Margin="0,0,0,15"/>
+
+                        <TextBlock Text="Production Safety Guarantee:" FontSize="14" FontWeight="Bold" Foreground="#1F2937" Margin="0,0,0,5"/>
+                        <TextBlock Text="The Database Analyzer queries metadata catalog views strictly offline. It never queries or reads actual table row data, ensuring there is zero lock impact on production systems. Encrypted procedures (WITH ENCRYPTION) are cataloged under the 'SR_ENC' status marker to skip parsing safely." TextWrapping="Wrap" Foreground="#4B5563" LineHeight="16"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- TAB 5: UNDERSTANDING RESULTS -->
+            <TabItem Header="Understanding Results">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="0,10">
+                        <TextBlock Text="Interpreting Results" FontSize="18" FontWeight="Bold" Foreground="#1F2937" Margin="0,0,0,10"/>
+                        
+                        <TextBlock Text="Severity Levels:" FontSize="14" FontWeight="Bold" Foreground="#1F2937" Margin="0,0,0,8"/>
+                        <BulletDecorator Margin="10,0,0,4">
+                            <TextBlock Text="🚨 Critical: Security issues (like SQL Injection or raw input concats) requiring immediate patching." TextWrapping="Wrap"/>
+                        </BulletDecorator>
+                        <BulletDecorator Margin="10,0,0,4">
+                            <TextBlock Text="⚠️ High: Significant performance bottlenecks or memory leaks (like un-disposed DB connections or heavy loops)." TextWrapping="Wrap"/>
+                        </BulletDecorator>
+                        <BulletDecorator Margin="10,0,0,4">
+                            <TextBlock Text="🔍 Medium: Architectural code quality defects or violations of SOLID principles." TextWrapping="Wrap"/>
+                        </BulletDecorator>
+                        <BulletDecorator Margin="10,0,0,15">
+                            <TextBlock Text="📝 Low: Style discrepancies, naming violations, or xml documentation omissions." TextWrapping="Wrap"/>
+                        </BulletDecorator>
+
+                        <TextBlock Text="Suggested Fixes:" FontSize="14" FontWeight="Bold" Foreground="#1F2937" Margin="0,0,0,5"/>
+                        <TextBlock Text="Each violation includes a detailed 'Suggested Fix' describing the exact reason the code flagged and instructions on how to refactor it." TextWrapping="Wrap" Margin="0,0,0,15"/>
+
+                        <TextBlock Text="Duplicate Code Detection:" FontSize="14" FontWeight="Bold" Foreground="#1F2937" Margin="0,0,0,5"/>
+                        <TextBlock Text="ScanSharp flags blocks of redundant code across files. Consolidate these blocks into shared helper methods to improve maintainability." TextWrapping="Wrap"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- TAB 6: FAQ & DIAGNOSTICS -->
+            <TabItem Header="FAQ / Troubleshooting">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="0,10">
+                        <TextBlock Text="Frequently Asked Questions" FontSize="18" FontWeight="Bold" Foreground="#1F2937" Margin="0,0,0,10"/>
+                        
+                        <TextBlock Text="Q: Why is ScanSharp strictly local/offline?" FontSize="13" FontWeight="Bold" Foreground="#1F2937" Margin="0,5,0,2"/>
+                        <TextBlock Text="A: ScanSharp protects intellectual property. Code parses and connections resolve locally without sending files or credentials to external cloud APIs." TextWrapping="Wrap" Margin="10,0,0,10"/>
+
+                        <TextBlock Text="Q: My routine scan returned 0 violations. Is this correct?" FontSize="13" FontWeight="Bold" Foreground="#1F2937" Margin="0,5,0,2"/>
+                        <TextBlock Text="A: Yes. If your routines do not utilize cursors, unparameterized execute strings, or SELECT * statements, the engine flags no issues." TextWrapping="Wrap" Margin="10,0,0,10"/>
+
+                        <TextBlock Text="Q: Can I run this safely on a live enterprise database?" FontSize="13" FontWeight="Bold" Foreground="#1F2937" Margin="0,5,0,2"/>
+                        <TextBlock Text="A: Yes. ScanSharp extracts definition code via system views. It does not touch your application's data records or invoke table locks, making it safe for production." TextWrapping="Wrap" Margin="10,0,0,10"/>
+
+                        <TextBlock Text="Q: How do I filter third-party libraries out of my folder scan?" FontSize="13" FontWeight="Bold" Foreground="#1F2937" Margin="0,5,0,2"/>
+                        <TextBlock Text="A: Uncheck target directories in the solution tree viewer before starting the scan, or declare exclusions in your local '.scansharprc' file." TextWrapping="Wrap" Margin="10,0,0,10"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- TAB 7: RULE REFERENCE -->
             <TabItem Header="Rule Reference">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
-                    <TextBlock Text="ScanSharp includes 60 automated code review rules spanning Security, Performance, and SharePoint best practices." TextWrapping="Wrap" Margin="0,0,0,20" Foreground="#6B7280"/>
+                    <TextBlock Text="ScanSharp includes automated code review rules spanning Security, Performance, SOLID architecture, C# guidelines, and T-SQL patterns." TextWrapping="Wrap" Margin="0,0,0,10" Foreground="#6B7280"/>
                     
                     <DataGrid Grid.Row="1" ItemsSource="{Binding AllRules}" AutoGenerateColumns="False" IsReadOnly="True" GridLinesVisibility="None" Padding="10">
                         <DataGrid.Columns>
@@ -58,71 +182,7 @@
                 </Grid>
             </TabItem>
 
-            <TabItem Header="Understanding the Report">
-                <ScrollViewer>
-                    <StackPanel Margin="0,10">
-                        <TextBlock Text="Interpreting Severity" FontSize="18" FontWeight="Bold" Foreground="#1F2937" Margin="0,0,0,15"/>
-                        <BulletDecorator Margin="0,0,0,10">
-                            <TextBlock Text="Critical: Security vulnerabilities that must be addressed immediately." TextWrapping="Wrap"/>
-                        </BulletDecorator>
-                        <BulletDecorator Margin="0,0,0,10">
-                            <TextBlock Text="High: Major performance or stability impacts." TextWrapping="Wrap"/>
-                        </BulletDecorator>
-                        <BulletDecorator Margin="0,0,0,10">
-                            <TextBlock Text="Medium: Standard code quality and documentation issues." TextWrapping="Wrap"/>
-                        </BulletDecorator>
-                        <BulletDecorator Margin="0,0,0,10">
-                            <TextBlock Text="Low: Minor style and convention infractions." TextWrapping="Wrap"/>
-                        </BulletDecorator>
-                    </StackPanel>
-                </ScrollViewer>
-            </TabItem>
-
-            <TabItem Header="Custom Rules">
-                <ScrollViewer>
-                    <StackPanel Margin="0,10">
-                        <TextBlock Text="How to Add or Remove Rules" FontSize="18" FontWeight="Bold" Foreground="#1F2937" Margin="0,0,0,15"/>
-                        <TextBlock Text="Managing rules is easy in ScanSharp. You can add or remove rules to customize your analysis results." TextWrapping="Wrap" Margin="0,0,0,15"/>
-                        
-                        <TextBlock Text="Adding a Rule" FontSize="14" FontWeight="Bold" Margin="0,0,0,5"/>
-                        <TextBlock Text="1. Go to 'Rule Settings' from the main dashboard." TextWrapping="Wrap" Margin="10,0,0,5"/>
-                        <TextBlock Text="2. Click the '+ Add Rule' button in the toolbar." TextWrapping="Wrap" Margin="10,0,0,5"/>
-                        <TextBlock Text="3. Enter a unique Rule ID, a Category, and the Description." TextWrapping="Wrap" Margin="10,0,0,5"/>
-                        <TextBlock Text="4. Specify the Severity level and Recommendation for resolving issues." TextWrapping="Wrap" Margin="10,0,0,15"/>
-                        
-                        <TextBlock Text="Removing a Rule" FontSize="14" FontWeight="Bold" Margin="0,0,0,5"/>
-                        <TextBlock Text="1. Select the rule you want to delete from the list." TextWrapping="Wrap" Margin="10,0,0,5"/>
-                        <TextBlock Text="2. Click the '- Remove' button." TextWrapping="Wrap" Margin="10,0,0,15"/>
-                        
-                        <TextBlock Text="💡 Tip: Remember to 'Save' after making changes. The engine will use the new rules on the next scan." 
-                                   Background="#EFF6FF" Padding="15" Margin="0,10,0,0" Foreground="#1E40AF" FontWeight="SemiBold"/>
-                    </StackPanel>
-                </ScrollViewer>
-            </TabItem>
-            <TabItem Header="Database Analyzer">
-                <ScrollViewer>
-                    <StackPanel Margin="0,10">
-                        <TextBlock Text="Database Analyzer Guide" FontSize="18" FontWeight="Bold" Foreground="#1F2937" Margin="0,0,0,15"/>
-                        <TextBlock Text="The Database Analyzer allows you to perform offline static analysis of your SQL Server database schemas, tables, and routine definitions without retrieving live row data." TextWrapping="Wrap" Margin="0,0,0,15"/>
-                        
-                        <TextBlock Text="How to Connect &amp; Analyze" FontSize="14" FontWeight="Bold" Margin="0,0,0,5"/>
-                        <TextBlock Text="1. Click 'Database Analyzer' in the main menu." TextWrapping="Wrap" Margin="10,0,0,5"/>
-                        <TextBlock Text="2. Enter your SQL Server Instance name (e.g., local server or instance IP)." TextWrapping="Wrap" Margin="10,0,0,5"/>
-                        <TextBlock Text="3. Choose Windows Authentication or SQL Server Authentication (providing credentials)." TextWrapping="Wrap" Margin="10,0,0,5"/>
-                        <TextBlock Text="4. Click 'Connect Server' to list databases, and select one from the dropdown." TextWrapping="Wrap" Margin="10,0,0,5"/>
-                        <TextBlock Text="5. Check 'Save connection profile' to store connection configurations securely." TextWrapping="Wrap" Margin="10,0,0,15"/>
-
-                        <TextBlock Text="Browsing Schema &amp; Exporting" FontSize="14" FontWeight="Bold" Margin="0,0,0,5"/>
-                        <TextBlock Text="- Tables Tab: Inspect table columns, primary keys, foreign keys, and indexes. Browse a visual, in-memory table relationship graph (handling cycles and self-references cleanly)." TextWrapping="Wrap" Margin="10,0,0,5"/>
-                        <TextBlock Text="- Routines Tab: View stored procedure parameters, definition code, and server encryption status." TextWrapping="Wrap" Margin="10,0,0,5"/>
-                        <TextBlock Text="- Relationships Tab: Filter and explore foreign key constraints across the schema." TextWrapping="Wrap" Margin="10,0,0,5"/>
-                        <TextBlock Text="- Exporting Reports: Click 'Export Report' to run static analysis on all routines. Select PDF or Excel formats to write comprehensive analysis summaries, catalogs, and T-SQL rule violations." TextWrapping="Wrap" Margin="10,0,0,15"/>
-
-                        <TextBlock Text="💡 Tip: Encrypted stored procedures (WITH ENCRYPTION) will be skipped automatically during analysis and documented under the SR_ENC status marker." 
-                                   Background="#FEF3C7" Padding="15" Margin="0,10,0,0" Foreground="#B45309" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                    </StackPanel>
-                </ScrollViewer>
-            </TabItem>
+            <!-- TAB 8: ABOUT -->
             <TabItem Header="About">
                 <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                     <TextBlock Text="ScanSharp" FontSize="24" FontWeight="Bold" Foreground="#F97316" HorizontalAlignment="Center"/>
