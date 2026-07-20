@@ -4,13 +4,15 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:v="clr-namespace:ScanSharp.UI.ViewModels"
+        xmlns:c="clr-namespace:ScanSharp.UI.Converters"
         mc:Ignorable="d"
         Title="ScanSharp — Database Metadata Analyzer" 
         Height="650" Width="1000" MinHeight="600" MinWidth="900"
         Background="#F8F8F8" WindowStartupLocation="CenterOwner">
 
     <Window.Resources>
-        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        <c:ValueToVisibilityConverter x:Key="ValToVis"/>
+        <c:ValueToVisibilityConverter x:Key="InverseValToVis" Inverse="True"/>
         
         <!-- Tab Header Style -->
         <Style TargetType="TabItem">
@@ -73,7 +75,7 @@
                         </StackPanel>
 
                         <!-- SQL Credentials (Conditional) -->
-                        <StackPanel Visibility="{Binding UseWindowsAuth, Converter={StaticResource BoolToVis}, ConverterParameter=Inverse}">
+                        <StackPanel Visibility="{Binding UseWindowsAuth, Converter={StaticResource InverseValToVis}}">
                             <TextBlock Text="Username" FontSize="12" FontWeight="SemiBold" Foreground="#64748B"/>
                             <TextBox Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}" Height="30" VerticalContentAlignment="Center" Padding="5,0" Margin="0,2,0,10"/>
 
@@ -95,7 +97,7 @@
                         </StackPanel>
 
                         <!-- Server Info -->
-                        <StackPanel Margin="0,10,0,0" Visibility="{Binding IsConnected, Converter={StaticResource BoolToVis}}">
+                        <StackPanel Margin="0,10,0,0" Visibility="{Binding IsConnected, Converter={StaticResource ValToVis}}">
                             <TextBlock Text="Detected SQL Server Version:" FontSize="11" Foreground="#64748B"/>
                             <TextBlock Text="{Binding ServerVersion}" FontSize="12" FontWeight="Bold" Foreground="#1E293B" TextWrapping="Wrap"/>
                         </StackPanel>
@@ -126,7 +128,7 @@
         <Border Grid.Column="1" Background="White" CornerRadius="8" BorderBrush="#E2E8F0" BorderThickness="1" Padding="15">
             <Grid>
                 <!-- Placeholder when no database is selected -->
-                <Grid Visibility="{Binding LoadedSchema, Converter={StaticResource BoolToVis}, ConverterParameter=Inverse}">
+                <Grid Visibility="{Binding LoadedSchema, Converter={StaticResource InverseValToVis}}">
                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                         <Path Width="48" Height="48" Stretch="Uniform" Fill="#94A3B8" Data="M12,3C7.58,3 4,4.79 4,7C4,9.21 7.58,11 12,11C16.42,11 20,9.21 20,7C20,4.79 16.42,3 12,3M4,9V12C4,14.21 7.58,16 12,16C16.42,16 20,14.21 20,12V9C20,11.21 16.42,13 12,13C7.58,13 4,11.21 4,9M4,14V17C4,19.21 7.58,21 12,21C16.42,21 20,19.21 20,17V14C20,16.21 16.42,18 12,18C7.58,18 4,16.21 4,14Z"/>
                         <TextBlock Text="Connect and select a database to browse schema metadata." FontSize="16" Foreground="#64748B" HorizontalAlignment="Center"/>
@@ -135,7 +137,7 @@
                 </Grid>
 
                 <!-- Loaded Schema Layout -->
-                <Grid Visibility="{Binding LoadedSchema, Converter={StaticResource BoolToVis}}">
+                <Grid Visibility="{Binding LoadedSchema, Converter={StaticResource ValToVis}}">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/> <!-- Database Info header -->
                         <RowDefinition Height="*"/>    <!-- Data tabs -->
@@ -172,11 +174,11 @@
                                             <RowDefinition Height="*"/>
                                         </Grid.RowDefinitions>
                                         
-                                        <StackPanel Grid.Row="0" Margin="0,0,0,10" Visibility="{Binding Converter={StaticResource BoolToVis}}">
+                                        <StackPanel Grid.Row="0" Margin="0,0,0,10" Visibility="{Binding Converter={StaticResource ValToVis}}">
                                             <TextBlock Text="{Binding FullName}" FontSize="16" FontWeight="Bold" Foreground="#1E293B"/>
                                         </StackPanel>
 
-                                        <TabControl Grid.Row="1" Background="Transparent" BorderThickness="0" Padding="0" Visibility="{Binding Converter={StaticResource BoolToVis}}">
+                                        <TabControl Grid.Row="1" Background="Transparent" BorderThickness="0" Padding="0" Visibility="{Binding Converter={StaticResource ValToVis}}">
                                             <TabControl.Resources>
                                                 <!-- Custom Style to shrink tab headers in details view -->
                                                 <Style TargetType="TabItem">
@@ -217,7 +219,7 @@
                                             </TabItem>
                                         </TabControl>
                                         
-                                        <TextBlock Text="Select a table from the list to view its schema details." HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#94A3B8" Visibility="{Binding Converter={StaticResource BoolToVis}, ConverterParameter=Inverse}"/>
+                                        <TextBlock Text="Select a table from the list to view its schema details." HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#94A3B8" Visibility="{Binding Converter={StaticResource InverseValToVis}}"/>
                                     </Grid>
                                 </Border>
                             </Grid>
@@ -241,23 +243,23 @@
                                             <RowDefinition Height="*"/>
                                         </Grid.RowDefinitions>
 
-                                        <StackPanel Grid.Row="0" Margin="0,0,0,5" Visibility="{Binding Converter={StaticResource BoolToVis}}">
+                                        <StackPanel Grid.Row="0" Margin="0,0,0,5" Visibility="{Binding Converter={StaticResource ValToVis}}">
                                             <TextBlock Text="{Binding FullName}" FontSize="16" FontWeight="Bold" Foreground="#1E293B"/>
                                             <TextBlock Text="{Binding ObjectType, StringFormat='Type: {0}'}" FontSize="12" Foreground="#64748B"/>
                                         </StackPanel>
 
                                         <!-- Encryption Warning -->
                                         <Border Grid.Row="1" CornerRadius="4" Background="#FEF3C7" BorderBrush="#F59E0B" BorderThickness="1" Padding="10" Margin="0,5,0,10"
-                                                Visibility="{Binding IsEncrypted, Converter={StaticResource BoolToVis}}">
+                                                Visibility="{Binding IsEncrypted, Converter={StaticResource ValToVis}}">
                                             <TextBlock Text="This object is encrypted WITH ENCRYPTION on the server. Source code analysis will be skipped." Foreground="#B45309" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"/>
                                         </Border>
 
-                                        <StackPanel Grid.Row="2" Visibility="{Binding Converter={StaticResource BoolToVis}}">
+                                        <StackPanel Grid.Row="2" Visibility="{Binding Converter={StaticResource ValToVis}}">
                                             <TextBlock Text="Parameters:" FontSize="13" FontWeight="Bold" Foreground="#475569" Margin="0,0,0,5"/>
                                             <ListBox ItemsSource="{Binding Parameters}" BorderThickness="0" Background="Transparent" Foreground="#1E293B"/>
                                         </StackPanel>
 
-                                        <TextBlock Grid.RowSpan="3" Text="Select a routine from the list to view its parameters and encryption status." HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#94A3B8" Visibility="{Binding Converter={StaticResource BoolToVis}, ConverterParameter=Inverse}"/>
+                                        <TextBlock Grid.RowSpan="3" Text="Select a routine from the list to view its parameters and encryption status." HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#94A3B8" Visibility="{Binding Converter={StaticResource InverseValToVis}}"/>
                                     </Grid>
                                 </Border>
                             </Grid>

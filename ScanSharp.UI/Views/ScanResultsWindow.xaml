@@ -159,7 +159,7 @@
 
                                 <!-- Empty state message -->
                                 <TextBlock Text="No issues found for this category." HorizontalAlignment="Center" VerticalAlignment="Center" 
-                                           Foreground="#94A3B8" Visibility="{Binding FilteredIssues.Count, Converter={StaticResource InverseValToVis}, ConverterParameter=NotEmpty}"/>
+                                           Foreground="#94A3B8" Visibility="{Binding FilteredIssues.Count, Converter={StaticResource InverseValToVis}}"/>
                             </Grid>
                         </Border>
 
