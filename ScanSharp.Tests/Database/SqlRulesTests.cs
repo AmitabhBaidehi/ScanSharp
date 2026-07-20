@@ -139,5 +139,114 @@ namespace ScanSharp.Tests.Database
 
             Assert.Empty(goodIssues);
         }
+
+        [Fact]
+        public void ExcessivePermissionsRule_FlagsExecuteAs()
+        {
+            var rule = new ExcessivePermissionsRule();
+            var badSql = "CREATE PROCEDURE TestProc WITH EXECUTE AS OWNER AS BEGIN SELECT 1; END";
+            var goodSql = "CREATE PROCEDURE TestProc AS BEGIN SELECT 1; END";
+
+            var badIssues = rule.Analyze(ParseSql(badSql), badSql, "dbo.TestProc");
+            var goodIssues = rule.Analyze(ParseSql(goodSql), goodSql, "dbo.TestProc");
+
+            Assert.Single(badIssues);
+            Assert.Equal("SR005", badIssues[0].RuleId);
+            Assert.Empty(goodIssues);
+        }
+
+        [Fact]
+        public void MissingInputValidationRule_FlagsUnvalidatedParameters()
+        {
+            var rule = new MissingInputValidationRule();
+            var badSql = @"
+                CREATE PROCEDURE TestProc @Param VARCHAR(100) AS 
+                BEGIN 
+                    SELECT * FROM Users WHERE Name LIKE '%' + @Param + '%';
+                END";
+
+            var goodSql = @"
+                CREATE PROCEDURE TestProc @Param VARCHAR(100) AS 
+                BEGIN 
+                    IF @Param IS NULL OR LEN(@Param) > 50
+                        THROW 50000, 'Invalid parameter', 1;
+                    SELECT * FROM Users WHERE Name LIKE '%' + @Param + '%';
+                END";
+
+            var badIssues = rule.Analyze(ParseSql(badSql), badSql, "dbo.TestProc");
+            var goodIssues = rule.Analyze(ParseSql(goodSql), goodSql, "dbo.TestProc");
+
+            Assert.Single(badIssues);
+            Assert.Equal("SR006", badIssues[0].RuleId);
+            Assert.Empty(goodIssues);
+        }
+
+        [Fact]
+        public void ScalarUdfInJoinOrWhereRule_FlagsUdfCalls()
+        {
+            var rule = new ScalarUdfInJoinOrWhereRule();
+            var badSql = "CREATE PROCEDURE TestProc AS BEGIN SELECT * FROM Users WHERE dbo.CalculateAge(BirthDate) > 18; END";
+            var goodSql = "CREATE PROCEDURE TestProc AS BEGIN SELECT * FROM Users WHERE BirthDate < '2008-01-01'; END";
+
+            var badIssues = rule.Analyze(ParseSql(badSql), badSql, "dbo.TestProc");
+            var goodIssues = rule.Analyze(ParseSql(goodSql), goodSql, "dbo.TestProc");
+
+            Assert.Single(badIssues);
+            Assert.Equal("SR007", badIssues[0].RuleId);
+            Assert.Empty(goodIssues);
+        }
+
+        [Fact]
+        public void MissingSetNoCountOnRule_FlagsMultipleModificationsWithoutSetNoCount()
+        {
+            var rule = new MissingSetNoCountOnRule();
+            var badSql = @"
+                CREATE PROCEDURE TestProc AS 
+                BEGIN 
+                    INSERT INTO Users (ID, Name) VALUES (1, 'A'); 
+                    UPDATE Users SET Name = 'B' WHERE ID = 1;
+                END";
+
+            var goodSql = @"
+                CREATE PROCEDURE TestProc AS 
+                BEGIN 
+                    SET NOCOUNT ON;
+                    INSERT INTO Users (ID, Name) VALUES (1, 'A'); 
+                    UPDATE Users SET Name = 'B' WHERE ID = 1;
+                END";
+
+            var badIssues = rule.Analyze(ParseSql(badSql), badSql, "dbo.TestProc");
+            var goodIssues = rule.Analyze(ParseSql(goodSql), goodSql, "dbo.TestProc");
+
+            Assert.Single(badIssues);
+            Assert.Equal("SR008", badIssues[0].RuleId);
+            Assert.Empty(goodIssues);
+        }
+
+        [Fact]
+        public void MissingIndexOnFilterColumnRule_HeuristicAndPreciseCheck()
+        {
+            var rule = new MissingIndexOnFilterColumnRule();
+            var sql = "CREATE PROCEDURE TestProc AS BEGIN SELECT * FROM Users WHERE Status = 'Active'; END";
+
+            // Heuristic (dbModel = null) should flag 'Status'
+            var heuristicIssues = rule.Analyze(ParseSql(sql), sql, "dbo.TestProc", null);
+            Assert.Single(heuristicIssues);
+            Assert.Equal("SR009", heuristicIssues[0].RuleId);
+
+            // Precise Check: table exists, column not indexed -> flags it
+            var dbModel = new ScanSharp.Core.Models.Database.DatabaseModel();
+            var table = new ScanSharp.Core.Models.Database.TableMetadata { SchemaName = "dbo", TableName = "Users" };
+            table.Columns.Add(new ScanSharp.Core.Models.Database.ColumnMetadata { ColumnName = "Status", DataType = "varchar", IsPrimaryKey = false, IsForeignKey = false });
+            dbModel.Tables.Add(table);
+
+            var preciseBadIssues = rule.Analyze(ParseSql(sql), sql, "dbo.TestProc", dbModel);
+            Assert.Single(preciseBadIssues);
+
+            // Precise Check: column indexed -> no violation
+            table.IndexedColumns.Add("Status");
+            var preciseGoodIssues = rule.Analyze(ParseSql(sql), sql, "dbo.TestProc", dbModel);
+            Assert.Empty(preciseGoodIssues);
+        }
     }
 }

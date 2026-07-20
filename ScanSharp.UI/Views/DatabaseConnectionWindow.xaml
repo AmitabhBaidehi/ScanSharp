@@ -141,10 +141,17 @@
                         <RowDefinition Height="*"/>    <!-- Data tabs -->
                     </Grid.RowDefinitions>
 
-                    <StackPanel Grid.Row="0" Margin="0,0,0,15">
-                        <TextBlock Text="{Binding LoadedSchema.DatabaseName, StringFormat='Database: {0}'}" FontSize="20" FontWeight="Bold" Foreground="#1E293B"/>
-                        <TextBlock Text="{Binding ServerVersion, StringFormat='SQL Server v{0}'}" FontSize="12" Foreground="#64748B"/>
-                    </StackPanel>
+                    <Grid Grid.Row="0" Margin="0,0,0,15">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="{Binding LoadedSchema.DatabaseName, StringFormat='Database: {0}'}" FontSize="20" FontWeight="Bold" Foreground="#1E293B"/>
+                            <TextBlock Text="{Binding ServerVersion, StringFormat='SQL Server v{0}'}" FontSize="12" Foreground="#64748B"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" Content="Export Report" Command="{Binding ExportReportCommand}" Padding="12,6" Background="#F97316" Foreground="White" FontWeight="Bold" VerticalAlignment="Center" BorderThickness="0"/>
+                    </Grid>
 
                     <TabControl Grid.Row="1" Background="Transparent" BorderThickness="0,1,0,0" BorderBrush="#E2E8F0" Padding="0,10,0,0">
                         

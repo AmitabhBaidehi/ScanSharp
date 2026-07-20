@@ -694,5 +694,262 @@ namespace ScanSharp.Core.Report
                 doc.Add(snippetTable);
             }
         }
+
+        /// <summary>
+        /// Generates a PDF report summarizing database schema analysis and static review violations.
+        /// </summary>
+        public void GenerateDatabaseReport(ScanSharp.Core.Models.Database.DatabaseModel dbModel, System.Collections.Generic.List<CodeIssue> dbIssues, string outputPath, IProgress<int> progress = null)
+        {
+            if (dbModel == null) throw new ArgumentNullException(nameof(dbModel));
+            if (string.IsNullOrWhiteSpace(outputPath))
+                throw new ArgumentException("Output path must not be empty.", nameof(outputPath));
+
+            progress?.Report(0);
+            InitFonts();
+
+            var document = new Document(PageSize.A4, 30f, 30f, 30f, 30f);
+
+            using (var fs = new FileStream(outputPath, FileMode.Create, FileAccess.Write))
+            {
+                PdfWriter.GetInstance(document, fs);
+                document.Open();
+
+                try
+                {
+                    // 1. Cover Page
+                    AddDatabaseCoverPage(document, dbModel, dbIssues);
+                    progress?.Report(20);
+
+                    // 2. Summary
+                    document.NewPage();
+                    AddDatabaseSummary(document, dbModel, dbIssues);
+                    progress?.Report(50);
+
+                    // 3. Schema details
+                    document.NewPage();
+                    AddDatabaseSchemaDetails(document, dbModel);
+                    progress?.Report(70);
+
+                    // 4. Detailed Issues
+                    document.NewPage();
+                    AddDatabaseDetailedIssues(document, dbIssues, progress);
+                    progress?.Report(100);
+                }
+                finally
+                {
+                    if (document.IsOpen())
+                        document.Close();
+                }
+            }
+        }
+
+        private void AddDatabaseCoverPage(Document doc, ScanSharp.Core.Models.Database.DatabaseModel dbModel, System.Collections.Generic.List<CodeIssue> dbIssues)
+        {
+            var spacer = new Paragraph(" ") { SpacingBefore = 60f };
+            doc.Add(spacer);
+
+            AddOrangeLine(doc);
+
+            var title = new Paragraph("DATABASE ANALYSIS REPORT\n", _titleFont)
+            {
+                Alignment = Element.ALIGN_LEFT,
+                SpacingBefore = 30f,
+                SpacingAfter = 20f
+            };
+            doc.Add(title);
+
+            var infoTable = new PdfPTable(2)
+            {
+                WidthPercentage = 70f,
+                HorizontalAlignment = Element.ALIGN_LEFT,
+                SpacingAfter = 30f
+            };
+            infoTable.SetWidths(new float[] { 1.5f, 2f });
+
+            AddInfoRow(infoTable, "Server Version", dbModel.ServerVersion ?? "N/A");
+            AddInfoRow(infoTable, "Target Database", dbModel.DatabaseName ?? "N/A");
+            AddInfoRow(infoTable, "Analysis Date", DateTime.Now.ToString("dd MMMM yyyy"));
+            AddInfoRow(infoTable, "Total Violations", dbIssues.Count.ToString());
+            doc.Add(infoTable);
+
+            AddOrangeLine(doc);
+
+            var footer = new Paragraph("\nCONFIDENTIAL — DATABASE SCHEMA ANALYSIS\n", _smallFont)
+            {
+                Alignment = Element.ALIGN_CENTER,
+                SpacingBefore = 15f
+            };
+            doc.Add(footer);
+        }
+
+        private void AddDatabaseSummary(Document doc, ScanSharp.Core.Models.Database.DatabaseModel dbModel, System.Collections.Generic.List<CodeIssue> dbIssues)
+        {
+            AddSectionHeader(doc, "DATABASE ANALYSIS SUMMARY");
+
+            // Stats Cards
+            var statsTable = new PdfPTable(4)
+            {
+                WidthPercentage = 100f,
+                SpacingAfter = 20f
+            };
+            AddStatCard(statsTable, "Total Tables", dbModel.Tables.Count.ToString());
+            AddStatCard(statsTable, "Total FKs", dbModel.ForeignKeys.Count.ToString());
+            AddStatCard(statsTable, "Total Routines", dbModel.Objects.Count.ToString());
+            AddStatCard(statsTable, "Violations Found", dbIssues.Count.ToString());
+            doc.Add(statsTable);
+
+            // Category breakdown
+            AddSectionSubHeader(doc, "Violations Breakdown by Severity");
+
+            var table = new PdfPTable(2)
+            {
+                WidthPercentage = 50f,
+                HorizontalAlignment = Element.ALIGN_LEFT,
+                SpacingAfter = 15f
+            };
+            table.SetWidths(new float[] { 2f, 1f });
+
+            foreach (var h in new[] { "Severity", "Count" })
+            {
+                var cell = new PdfPCell(new Phrase(h, _whiteHeadingFont)) { BackgroundColor = ColorDarkGrey, Padding = 6f };
+                table.AddCell(cell);
+            }
+
+            var severities = new[] { Severity.Critical, Severity.High, Severity.Medium, Severity.Low, Severity.Info };
+            foreach (var sev in severities)
+            {
+                int count = dbIssues.Count(i => i.Severity == sev);
+                table.AddCell(new PdfPCell(new Phrase(sev.ToString(), _bodyFont)) { Padding = 5f });
+                table.AddCell(new PdfPCell(new Phrase(count.ToString(), _bodyFont)) { Padding = 5f, HorizontalAlignment = Element.ALIGN_CENTER });
+            }
+            doc.Add(table);
+        }
+
+        private void AddDatabaseSchemaDetails(Document doc, ScanSharp.Core.Models.Database.DatabaseModel dbModel)
+        {
+            AddSectionHeader(doc, "DATABASE SCHEMA DETAILS");
+
+            // Tables summary
+            AddSectionSubHeader(doc, "Schema Tables");
+            var tableGrid = new PdfPTable(4)
+            {
+                WidthPercentage = 100f,
+                SpacingAfter = 20f,
+                SplitLate = false
+            };
+            tableGrid.SetWidths(new float[] { 3f, 1f, 1f, 1f });
+
+            foreach (var h in new[] { "Table Name", "Columns Count", "PK Columns", "Indexed Columns" })
+            {
+                var cell = new PdfPCell(new Phrase(h, _whiteHeadingFont)) { BackgroundColor = ColorDarkGrey, Padding = 6f };
+                tableGrid.AddCell(cell);
+            }
+
+            foreach (var t in dbModel.Tables)
+            {
+                tableGrid.AddCell(new PdfPCell(new Phrase(t.FullName, _bodyFont)) { Padding = 5f });
+                tableGrid.AddCell(new PdfPCell(new Phrase(t.Columns.Count.ToString(), _bodyFont)) { Padding = 5f, HorizontalAlignment = Element.ALIGN_CENTER });
+                tableGrid.AddCell(new PdfPCell(new Phrase(t.Columns.Count(c => c.IsPrimaryKey).ToString(), _bodyFont)) { Padding = 5f, HorizontalAlignment = Element.ALIGN_CENTER });
+                tableGrid.AddCell(new PdfPCell(new Phrase(t.IndexedColumns.Count.ToString(), _bodyFont)) { Padding = 5f, HorizontalAlignment = Element.ALIGN_CENTER });
+            }
+            doc.Add(tableGrid);
+
+            // Routines summary
+            AddSectionSubHeader(doc, "Stored Procedures & Functions");
+            var routineGrid = new PdfPTable(4)
+            {
+                WidthPercentage = 100f,
+                SpacingAfter = 15f,
+                SplitLate = false
+            };
+            routineGrid.SetWidths(new float[] { 3f, 1.2f, 1.2f, 2f });
+
+            foreach (var h in new[] { "Routine Name", "Type", "Encryption", "Status" })
+            {
+                var cell = new PdfPCell(new Phrase(h, _whiteHeadingFont)) { BackgroundColor = ColorDarkGrey, Padding = 6f };
+                routineGrid.AddCell(cell);
+            }
+
+            foreach (var r in dbModel.Objects)
+            {
+                routineGrid.AddCell(new PdfPCell(new Phrase(r.FullName, _bodyFont)) { Padding = 5f });
+                routineGrid.AddCell(new PdfPCell(new Phrase(r.ObjectType, _bodyFont)) { Padding = 5f, HorizontalAlignment = Element.ALIGN_CENTER });
+                routineGrid.AddCell(new PdfPCell(new Phrase(r.IsEncrypted ? "Yes" : "No", _bodyFont)) { Padding = 5f, HorizontalAlignment = Element.ALIGN_CENTER });
+
+                string status = "Analyzed";
+                if (r.IsEncrypted) status = "Source unavailable: object is encrypted";
+                routineGrid.AddCell(new PdfPCell(new Phrase(status, _bodyFont)) { Padding = 5f });
+            }
+            doc.Add(routineGrid);
+        }
+
+        private void AddDatabaseDetailedIssues(Document doc, System.Collections.Generic.List<CodeIssue> dbIssues, IProgress<int> progress)
+        {
+            AddSectionHeader(doc, "DETAILED DATABASE VIOLATIONS");
+
+            if (dbIssues.Count == 0)
+            {
+                doc.Add(new Paragraph("No static analysis violations found in the database routines.", _bodyFont));
+                return;
+            }
+
+            for (int index = 0; index < dbIssues.Count; index++)
+            {
+                var issue = dbIssues[index];
+
+                var headerTable = new PdfPTable(2)
+                {
+                    WidthPercentage = 100f,
+                    SpacingBefore = 10f,
+                    SpacingAfter = 4f,
+                    SplitLate = false
+                };
+                headerTable.SetWidths(new float[] { 4f, 1f });
+
+                var leftCell = new PdfPCell(new Phrase($"{issue.RuleId}: {issue.FileName}", _headingFont))
+                {
+                    Border = Rectangle.NO_BORDER,
+                    VerticalAlignment = Element.ALIGN_MIDDLE
+                };
+                headerTable.AddCell(leftCell);
+
+                var sevColor = ColorLow;
+                if (issue.Severity == Severity.Critical) sevColor = ColorCritical;
+                else if (issue.Severity == Severity.High) sevColor = ColorHigh;
+                else if (issue.Severity == Severity.Medium) sevColor = ColorMedium;
+
+                var rightCell = new PdfPCell(new Phrase(issue.Severity.ToString().ToUpper(), _whiteHeadingFont))
+                {
+                    BackgroundColor = sevColor,
+                    HorizontalAlignment = Element.ALIGN_CENTER,
+                    VerticalAlignment = Element.ALIGN_MIDDLE,
+                    Padding = 4f
+                };
+                headerTable.AddCell(rightCell);
+                doc.Add(headerTable);
+
+                var detailsTable = new PdfPTable(2)
+                {
+                    WidthPercentage = 100f,
+                    SpacingAfter = 10f,
+                    SplitLate = false
+                };
+                detailsTable.SetWidths(new float[] { 1.5f, 4f });
+
+                AddInfoRow(detailsTable, "Category", issue.IssueType);
+                AddInfoRow(detailsTable, "Description", issue.Description);
+                AddInfoRow(detailsTable, "Line Number", issue.LineNumber.ToString());
+                AddInfoRow(detailsTable, "Recommendation", issue.Recommendation);
+                AddInfoRow(detailsTable, "Suggested Fix", issue.SuggestedFix);
+                doc.Add(detailsTable);
+
+                if (issue.CodeSnippet != null && issue.CodeSnippet.Length > 0)
+                {
+                    AddCodeSnippet(doc, issue);
+                }
+
+                doc.Add(new Paragraph(" "));
+            }
+        }
     }
 }

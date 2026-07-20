@@ -1,6 +1,8 @@
 using ScanSharp.Core.Database;
 using ScanSharp.Core.Models.Database;
 using ScanSharp.Core.SqlRules;
+using ScanSharp.Core.Report;
+using ScanSharp.Core.Models;
 using System;
 using System.Collections.Generic;
 using System.Data.SqlClient;
@@ -199,6 +201,49 @@ namespace ScanSharp.Tests.Database
             Assert.NotNull(tableB);
             Assert.Contains(schema.ForeignKeys, f => f.ConstraintName == "FK_A_B");
             Assert.Contains(schema.ForeignKeys, f => f.ConstraintName == "FK_B_A");
+
+            // Assert Indexed Columns loading
+            var customersTable = schema.Tables.FirstOrDefault(t => t.TableName == "Customers");
+            Assert.NotNull(customersTable);
+            Assert.Contains("Email", customersTable.IndexedColumns);
+
+            // Generate temporary files for PDF and Excel reports
+            var tempPdf = Path.Combine(Path.GetTempPath(), $"DbReport_{Guid.NewGuid()}.pdf");
+            var tempExcel = Path.Combine(Path.GetTempPath(), $"DbReport_{Guid.NewGuid()}.xlsx");
+
+            try
+            {
+                var pdfGen = new PdfReportGenerator();
+                var xlsGen = new ExcelReportGenerator();
+
+                // Run analysis issues
+                var scanIssues = new List<CodeIssue>();
+                foreach (var obj in schema.Objects)
+                {
+                    if (obj.IsEncrypted) continue;
+                    var def = service.GetRoutineDefinition(dbConnStr, obj.SchemaName, obj.ObjectName, out _);
+                    if (def != null)
+                    {
+                        var issues = sqlEngine.AnalyzeSql(def, obj.FullName, parser, schema);
+                        if (issues != null) scanIssues.AddRange(issues);
+                    }
+                }
+
+                // Export PDF
+                pdfGen.GenerateDatabaseReport(schema, scanIssues, tempPdf);
+                Assert.True(File.Exists(tempPdf));
+                Assert.True(new FileInfo(tempPdf).Length > 0);
+
+                // Export Excel
+                xlsGen.ExportDatabaseToExcel(schema, scanIssues, tempExcel);
+                Assert.True(File.Exists(tempExcel));
+                Assert.True(new FileInfo(tempExcel).Length > 0);
+            }
+            finally
+            {
+                if (File.Exists(tempPdf)) File.Delete(tempPdf);
+                if (File.Exists(tempExcel)) File.Delete(tempExcel);
+            }
         }
 
         /// <summary>
@@ -320,6 +365,17 @@ namespace ScanSharp.Tests.Database
                         );
                     END";
                 using (var cmd = new SqlCommand(table1Sql, dbConn))
+                {
+                    cmd.ExecuteNonQuery();
+                }
+
+                // Create index on Customers(Email)
+                var indexSql = @"
+                    IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_Customers_Email')
+                    BEGIN
+                        CREATE INDEX IX_Customers_Email ON Customers(Email);
+                    END";
+                using (var cmd = new SqlCommand(indexSql, dbConn))
                 {
                     cmd.ExecuteNonQuery();
                 }

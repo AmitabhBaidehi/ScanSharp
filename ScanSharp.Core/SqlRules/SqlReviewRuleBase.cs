@@ -32,7 +32,7 @@ namespace ScanSharp.Core.SqlRules
         public string SuggestedFix { get; set; } = string.Empty;
 
         /// <inheritdoc/>
-        public abstract List<CodeIssue> Analyze(TSqlFragment fragment, string sourceText, string objectName);
+        public abstract List<CodeIssue> Analyze(TSqlFragment fragment, string sourceText, string objectName, ScanSharp.Core.Models.Database.DatabaseModel dbModel = null);
 
         /// <summary>
         /// Default recommendation text for this rule.

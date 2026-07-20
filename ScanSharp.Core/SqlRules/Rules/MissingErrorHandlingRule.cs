@@ -22,7 +22,7 @@ namespace ScanSharp.Core.SqlRules.Rules
         public override Severity Severity => Severity.Medium;
 
         /// <inheritdoc/>
-        public override List<CodeIssue> Analyze(TSqlFragment fragment, string sourceText, string objectName)
+        public override List<CodeIssue> Analyze(TSqlFragment fragment, string sourceText, string objectName, ScanSharp.Core.Models.Database.DatabaseModel dbModel = null)
         {
             var issues = new List<CodeIssue>();
             var visitor = new DataModificationVisitor();

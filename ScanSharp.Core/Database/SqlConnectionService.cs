@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Data.SqlClient;
+using System.Linq;
 using ScanSharp.Core.Models.Database;
 
 namespace ScanSharp.Core.Database
@@ -275,6 +276,36 @@ namespace ScanSharp.Core.Database
                                 ReferencedTable = reader.GetString(3),
                                 ReferencedColumn = reader.GetString(4)
                             });
+                        }
+                    }
+
+                    // 4. Load Indexed Columns
+                    var indexQuery = @"
+                        SELECT 
+                            SCHEMA_NAME(o.schema_id) AS SchemaName,
+                            o.name AS TableName,
+                            c.name AS ColumnName
+                        FROM sys.indexes i
+                        JOIN sys.objects o ON i.object_id = o.object_id
+                        JOIN sys.index_columns ic ON i.object_id = ic.object_id AND i.index_id = ic.index_id
+                        JOIN sys.columns c ON ic.object_id = c.object_id AND ic.column_id = c.column_id
+                        WHERE o.type = 'U' AND i.is_disabled = 0;";
+
+                    using (var cmd = new SqlCommand(indexQuery, conn))
+                    using (var reader = cmd.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            var schemaName = reader.GetString(0);
+                            var tableName = reader.GetString(1);
+                            var columnName = reader.GetString(2);
+
+                            var fullKey = $"{schemaName}.{tableName}";
+                            var tableMeta = model.Tables.FirstOrDefault(t => string.Equals(t.FullName, fullKey, StringComparison.OrdinalIgnoreCase));
+                            if (tableMeta != null)
+                            {
+                                tableMeta.IndexedColumns.Add(columnName);
+                            }
                         }
                     }
                 }

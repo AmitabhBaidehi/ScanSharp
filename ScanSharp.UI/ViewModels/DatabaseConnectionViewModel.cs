@@ -1,5 +1,9 @@
 using ScanSharp.Core.Database;
 using ScanSharp.Core.Models.Database;
+using ScanSharp.Core.Report;
+using ScanSharp.Core.SqlRules;
+using ScanSharp.Core.Models;
+using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -62,6 +66,7 @@ namespace ScanSharp.UI.ViewModels
             ConnectCommand = new RelayCommand(ExecuteConnect);
             SaveProfileCommand = new RelayCommand(ExecuteSaveProfile);
             DeleteProfileCommand = new RelayCommand(ExecuteDeleteProfile);
+            ExportReportCommand = new RelayCommand(ExecuteExportReport, CanExportReport);
 
             LoadProfiles();
         }
@@ -80,6 +85,11 @@ namespace ScanSharp.UI.ViewModels
         /// Command to delete selected credentials profile.
         /// </summary>
         public ICommand DeleteProfileCommand { get; }
+
+        /// <summary>
+        /// Command to export database analysis report.
+        /// </summary>
+        public ICommand ExportReportCommand { get; }
 
         /// <summary>
         /// Collection of saved database connection profiles.
@@ -443,6 +453,105 @@ namespace ScanSharp.UI.ViewModels
             }
 
             SelectedTableRelations = _relationService.BuildRelationshipTree(SelectedTable.TableName, LoadedSchema.ForeignKeys);
+        }
+
+        private bool CanExportReport(object obj)
+        {
+            return LoadedSchema != null && !IsLoadingSchema;
+        }
+
+        private void ExecuteExportReport(object obj)
+        {
+            if (LoadedSchema == null) return;
+
+            var sfd = new SaveFileDialog
+            {
+                Filter = "PDF Report (*.pdf)|*.pdf|Excel Spreadsheet (*.xlsx)|*.xlsx",
+                FileName = $"{LoadedSchema.DatabaseName}_Analysis_Report"
+            };
+
+            if (sfd.ShowDialog() == true)
+            {
+                StatusMessage = "Analyzing routines and generating report...";
+                IsStatusError = false;
+
+                var sqlEngine = new SqlRuleEngine();
+                var parser = TSqlParserFactory.CreateParser(LoadedSchema.ServerVersion, out _);
+                var allIssues = new List<CodeIssue>();
+
+                foreach (var routine in LoadedSchema.Objects)
+                {
+                    if (routine.IsEncrypted)
+                    {
+                        allIssues.Add(new CodeIssue
+                        {
+                            RuleId = "SR_ENC",
+                            FileName = routine.FullName,
+                            FilePath = routine.FullName,
+                            ProjectName = "Database",
+                            LineNumber = 1,
+                            IssueType = "Security",
+                            Severity = Severity.Info,
+                            Description = "Cannot analyze: Stored procedure is encrypted",
+                            Recommendation = "Ensure the procedure code is source-controlled and reviewed offline.",
+                            SuggestedFix = "N/A",
+                            CodeSnippet = new[] { "WITH ENCRYPTION" },
+                            SnippetHighlightLine = 0
+                        });
+                        continue;
+                    }
+
+                    string statusMsg;
+                    var definition = _sqlService.GetRoutineDefinition(_sessionConnectionString, routine.SchemaName, routine.ObjectName, out statusMsg);
+                    if (definition == null)
+                    {
+                        allIssues.Add(new CodeIssue
+                        {
+                            RuleId = "SR_ERR",
+                            FileName = routine.FullName,
+                            FilePath = routine.FullName,
+                            ProjectName = "Database",
+                            LineNumber = 1,
+                            IssueType = "Configuration",
+                            Severity = Severity.Medium,
+                            Description = string.IsNullOrEmpty(statusMsg) ? "Source unavailable: insufficient permissions" : statusMsg,
+                            Recommendation = "Ensure the connecting user has VIEW DEFINITION permissions.",
+                            SuggestedFix = "N/A",
+                            CodeSnippet = new[] { "ACCESS DENIED" },
+                            SnippetHighlightLine = 0
+                        });
+                        continue;
+                    }
+
+                    var routineIssues = sqlEngine.AnalyzeSql(definition, routine.FullName, parser, LoadedSchema);
+                    if (routineIssues != null)
+                    {
+                        allIssues.AddRange(routineIssues);
+                    }
+                }
+
+                try
+                {
+                    string ext = System.IO.Path.GetExtension(sfd.FileName).ToLower();
+                    if (ext == ".pdf")
+                    {
+                        var pdfGen = new PdfReportGenerator();
+                        pdfGen.GenerateDatabaseReport(LoadedSchema, allIssues, sfd.FileName);
+                    }
+                    else
+                    {
+                        var xlsGen = new ExcelReportGenerator();
+                        xlsGen.ExportDatabaseToExcel(LoadedSchema, allIssues, sfd.FileName);
+                    }
+
+                    StatusMessage = $"Report exported successfully to: {sfd.FileName}";
+                }
+                catch (Exception ex)
+                {
+                    IsStatusError = true;
+                    StatusMessage = $"Failed to export report: {ex.Message}";
+                }
+            }
         }
 
         /// <summary>

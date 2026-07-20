@@ -34,5 +34,50 @@
     "Description": "Dynamic SQL built using string concatenation with parameters represents a SQL Injection risk.",
     "Recommendation": "Use sp_executesql with explicit parameters instead of executing concatenated string variables via EXEC(@sql).",
     "FixExample": "-- Instead of:\nDECLARE @sql NVARCHAR(MAX) = 'SELECT * FROM Users WHERE Name = ''' + @Name + '''';\nEXEC(@sql);\n\n-- Use:\nDECLARE @sql NVARCHAR(MAX) = 'SELECT * FROM Users WHERE Name = @NameParam';\nEXEC sp_executesql @sql, N'@NameParam NVARCHAR(100)', @NameParam = @Name;"
+  },
+  {
+    "RuleId": "SR005",
+    "Name": "Excessive Permissions Heuristic",
+    "Category": "Security",
+    "Severity": "High",
+    "Description": "Stored procedure uses EXECUTE AS OWNER or WITH EXECUTE AS clause which flags high execution privileges.",
+    "Recommendation": "Ensure the procedure runs with default execution privileges unless OWNER context is explicitly justified and audited.",
+    "FixExample": "-- Instead of:\nCREATE PROCEDURE dbo.GetSensitiveData WITH EXECUTE AS OWNER AS ...\n\n-- Use default context and manage permissions via GRANT EXECUTE:\nCREATE PROCEDURE dbo.GetSensitiveData AS ...\nGRANT EXECUTE ON dbo.GetSensitiveData TO [RoleName];"
+  },
+  {
+    "RuleId": "SR006",
+    "Name": "Missing Input Validation",
+    "Category": "Security",
+    "Severity": "High",
+    "Description": "Parameter used in dynamic SQL or LIKE clause lacks input validation checks (length, type, NULL, or sanitization).",
+    "Recommendation": "Validate parameters at the start of the routine before executing dynamic expressions or executing search operations.",
+    "FixExample": "-- Validate parameter length and structure:\nIF @SearchVal IS NULL OR LEN(@SearchVal) > 50\n    THROW 50000, 'Invalid search input', 1;"
+  },
+  {
+    "RuleId": "SR007",
+    "Name": "Scalar UDF in Filter or JOIN",
+    "Category": "Performance",
+    "Severity": "High",
+    "Description": "Scalar user-defined function (UDF) is called inside a WHERE clause or JOIN condition, causing row-by-row execution.",
+    "Recommendation": "Refactor the UDF to an inline table-valued function (TVF) or use a direct expression to allow parallel set processing.",
+    "FixExample": "-- Instead of:\nSELECT * FROM Orders WHERE dbo.CalculateDiscount(TotalAmount) > 10;\n\n-- Use inline expression or TVF:\nSELECT * FROM Orders WHERE (TotalAmount * 0.10) > 10;"
+  },
+  {
+    "RuleId": "SR008",
+    "Name": "Missing SET NOCOUNT ON",
+    "Category": "Performance",
+    "Severity": "Low",
+    "Description": "Stored procedure with multiple data-modifying statements is missing SET NOCOUNT ON, incurring network round-trip overhead.",
+    "Recommendation": "Add SET NOCOUNT ON at the start of the stored procedure to suppress done-in-proc messages.",
+    "FixExample": "CREATE PROCEDURE UpdateStatus AS\nBEGIN\n    SET NOCOUNT ON;\n    UPDATE Table1 SET Status = 1;\n    UPDATE Table2 SET Status = 1;\nEND;"
+  },
+  {
+    "RuleId": "SR009",
+    "Name": "Missing Index on Filter Column",
+    "Category": "Performance",
+    "Severity": "Medium",
+    "Description": "WHERE clause filters on a column that is not part of any primary key, foreign key, or table index.",
+    "Recommendation": "Verify if a database index is needed on this column to improve query execution speed and scan efficiency.",
+    "FixExample": "-- Create an index on the targeted filter column:\nCREATE INDEX IX_Customers_Status ON Customers(Status);"
   }
 ]

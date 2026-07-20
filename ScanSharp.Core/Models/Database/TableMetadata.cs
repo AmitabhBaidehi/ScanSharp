@@ -26,5 +26,10 @@ namespace ScanSharp.Core.Models.Database
         /// List of column schemas under this table.
         /// </summary>
         public List<ColumnMetadata> Columns { get; set; } = new List<ColumnMetadata>();
+
+        /// <summary>
+        /// Set of column names that are indexed on this table.
+        /// </summary>
+        public HashSet<string> IndexedColumns { get; set; } = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
     }
 }

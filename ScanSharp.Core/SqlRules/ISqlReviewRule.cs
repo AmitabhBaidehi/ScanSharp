@@ -1,5 +1,6 @@
 using Microsoft.SqlServer.TransactSql.ScriptDom;
 using ScanSharp.Core.Models;
+using ScanSharp.Core.Models.Database;
 using System.Collections.Generic;
 
 namespace ScanSharp.Core.SqlRules
@@ -45,7 +46,8 @@ namespace ScanSharp.Core.SqlRules
         /// <param name="fragment">The parsed T-SQL AST fragment.</param>
         /// <param name="sourceText">The full raw T-SQL source text.</param>
         /// <param name="objectName">Fully qualified name of the database object (e.g. dbo.GetOrders).</param>
+        /// <param name="dbModel">The optional database schema metadata model.</param>
         /// <returns>A list of detected issues.</returns>
-        List<CodeIssue> Analyze(TSqlFragment fragment, string sourceText, string objectName);
+        List<CodeIssue> Analyze(TSqlFragment fragment, string sourceText, string objectName, DatabaseModel dbModel = null);
     }
 }

@@ -332,5 +332,123 @@ namespace ScanSharp.Core.Report
                 }
             }
         }
+
+        /// <summary>
+        /// Exports database schema summary and static review violations to Excel worksheets.
+        /// </summary>
+        public void ExportDatabaseToExcel(ScanSharp.Core.Models.Database.DatabaseModel dbModel, System.Collections.Generic.List<CodeIssue> dbIssues, string outputPath)
+        {
+            if (dbModel == null) throw new ArgumentNullException(nameof(dbModel));
+
+            using (var package = new ExcelPackage())
+            {
+                // 1. Database Summary Sheet
+                var summarySheet = package.Workbook.Worksheets.Add("Database Summary");
+                CreateDatabaseSummarySheet(summarySheet, dbModel, dbIssues);
+
+                // 2. Database Schema Sheet
+                var schemaSheet = package.Workbook.Worksheets.Add("Database Schema");
+                CreateDatabaseSchemaSheet(schemaSheet, dbModel);
+
+                // 3. Database Violations Sheet
+                var violationsSheet = package.Workbook.Worksheets.Add("Database Violations");
+                CreateDatabaseViolationsSheet(violationsSheet, dbIssues);
+
+                FileInfo fi = new FileInfo(outputPath);
+                if (fi.Exists) fi.Delete();
+                package.SaveAs(fi);
+            }
+        }
+
+        private void CreateDatabaseSummarySheet(ExcelWorksheet sheet, ScanSharp.Core.Models.Database.DatabaseModel dbModel, System.Collections.Generic.List<CodeIssue> dbIssues)
+        {
+            sheet.Cells[1, 1].Value = "Database Analysis Summary Report";
+            sheet.Cells[1, 1].Style.Font.Size = 16;
+            sheet.Cells[1, 1].Style.Font.Bold = true;
+
+            sheet.Cells[3, 1].Value = "Server Version";
+            sheet.Cells[3, 2].Value = dbModel.ServerVersion ?? "N/A";
+            sheet.Cells[4, 1].Value = "Database Name";
+            sheet.Cells[4, 2].Value = dbModel.DatabaseName ?? "N/A";
+            sheet.Cells[5, 1].Value = "Total Tables";
+            sheet.Cells[5, 2].Value = dbModel.Tables.Count;
+            sheet.Cells[6, 1].Value = "Total FK Relationships";
+            sheet.Cells[6, 2].Value = dbModel.ForeignKeys.Count;
+            sheet.Cells[7, 1].Value = "Total Routines Scanned";
+            sheet.Cells[7, 2].Value = dbModel.Objects.Count;
+            sheet.Cells[8, 1].Value = "Total SQL Violations";
+            sheet.Cells[8, 2].Value = dbIssues.Count;
+
+            for (int r = 3; r <= 8; r++)
+            {
+                sheet.Cells[r, 1].Style.Font.Bold = true;
+            }
+
+            sheet.Column(1).Width = 25;
+            sheet.Column(2).Width = 35;
+        }
+
+        private void CreateDatabaseSchemaSheet(ExcelWorksheet sheet, ScanSharp.Core.Models.Database.DatabaseModel dbModel)
+        {
+            string[] headers = { "Table Name", "Columns Count", "PK Columns Count", "Indexed Columns Count" };
+            for (int i = 0; i < headers.Length; i++)
+            {
+                sheet.Cells[1, i + 1].Value = headers[i];
+                sheet.Cells[1, i + 1].Style.Fill.PatternType = ExcelFillStyle.Solid;
+                sheet.Cells[1, i + 1].Style.Fill.BackgroundColor.SetColor(ColorTranslator.FromHtml("#1A1A2E"));
+                sheet.Cells[1, i + 1].Style.Font.Color.SetColor(Color.White);
+                sheet.Cells[1, i + 1].Style.Font.Bold = true;
+            }
+
+            int row = 2;
+            foreach (var t in dbModel.Tables)
+            {
+                sheet.Cells[row, 1].Value = t.FullName;
+                sheet.Cells[row, 2].Value = t.Columns.Count;
+                sheet.Cells[row, 3].Value = t.Columns.Count(c => c.IsPrimaryKey);
+                sheet.Cells[row, 4].Value = t.IndexedColumns.Count;
+                row++;
+            }
+
+            sheet.Column(1).Width = 40;
+            sheet.Cells.AutoFitColumns(0);
+        }
+
+        private void CreateDatabaseViolationsSheet(ExcelWorksheet sheet, System.Collections.Generic.List<CodeIssue> dbIssues)
+        {
+            string[] headers = { "Routine Name", "Rule ID", "Severity", "Category", "Line Number", "Description", "Recommendation", "Suggested Fix" };
+            for (int i = 0; i < headers.Length; i++)
+            {
+                sheet.Cells[1, i + 1].Value = headers[i];
+                sheet.Cells[1, i + 1].Style.Fill.PatternType = ExcelFillStyle.Solid;
+                sheet.Cells[1, i + 1].Style.Fill.BackgroundColor.SetColor(ColorTranslator.FromHtml("#1A1A2E"));
+                sheet.Cells[1, i + 1].Style.Font.Color.SetColor(Color.White);
+                sheet.Cells[1, i + 1].Style.Font.Bold = true;
+            }
+
+            int row = 2;
+            foreach (var issue in dbIssues)
+            {
+                sheet.Cells[row, 1].Value = issue.FileName;
+                sheet.Cells[row, 2].Value = issue.RuleId;
+                sheet.Cells[row, 3].Value = issue.Severity.ToString();
+                sheet.Cells[row, 4].Value = issue.IssueType;
+                sheet.Cells[row, 5].Value = issue.LineNumber;
+                sheet.Cells[row, 6].Value = issue.Description;
+                sheet.Cells[row, 7].Value = issue.Recommendation;
+                sheet.Cells[row, 8].Value = issue.SuggestedFix;
+                row++;
+            }
+
+            sheet.Column(1).Width = 40;
+            sheet.Column(6).Width = 50;
+            sheet.Column(7).Width = 50;
+            sheet.Column(8).Width = 50;
+
+            // Apply Severity Highlights
+            AddSeverityFormatting(sheet, 2, "Critical", Color.Red);
+            AddSeverityFormatting(sheet, 2, "High", Color.Orange);
+            AddSeverityFormatting(sheet, 2, "Medium", Color.Yellow);
+        }
     }
 }
