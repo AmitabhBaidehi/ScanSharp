@@ -108,7 +108,7 @@
                         <TextBlock Text="4. Generate Database Report: Click 'Export Report' to run rules against stored procedures/functions. Save to PDF/Excel." TextWrapping="Wrap" Margin="0,0,0,15"/>
 
                         <TextBlock Text="Production Safety Guarantee:" FontSize="14" FontWeight="Bold" Foreground="#1F2937" Margin="0,0,0,5"/>
-                        <TextBlock Text="The Database Analyzer queries metadata catalog views strictly offline. It never queries or reads actual table row data, ensuring there is zero lock impact on production systems. Encrypted procedures (WITH ENCRYPTION) are cataloged under the 'SR_ENC' status marker to skip parsing safely." TextWrapping="Wrap" Foreground="#4B5563" LineHeight="16"/>
+                        <TextBlock Text="The Database Analyzer queries metadata catalog views strictly offline. It never queries or reads actual table row data, ensuring there is zero lock impact on production systems. Encrypted procedures are clearly marked as 'Cannot analyze - encrypted' in the results, since SQL Server does not allow reading their source code." TextWrapping="Wrap" Foreground="#4B5563" LineHeight="16"/>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
