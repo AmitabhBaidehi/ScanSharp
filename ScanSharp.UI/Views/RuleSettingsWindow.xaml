@@ -4,7 +4,7 @@
         xmlns:v="clr-namespace:ScanSharp.UI.ViewModels"
         xmlns:c="clr-namespace:ScanSharp.UI.Converters"
         Title="Rule Settings — ScanSharp" Height="650" Width="950"
-        WindowStartupLocation="CenterScreen" Background="#F8F8F8">
+        WindowStartupLocation="CenterScreen" Background="#F8F8F8" Icon="../ScanSharp.ico">
 
     <Window.Resources>
         <c:ValueToVisibilityConverter x:Key="ValToVis"/>

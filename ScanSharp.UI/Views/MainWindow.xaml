@@ -11,7 +11,7 @@
         Height="720" Width="1200" MinHeight="700" MinWidth="1100"
         Background="#F8F8F8" WindowStartupLocation="CenterScreen"
         AllowDrop="True" DragEnter="Window_DragEnter" Drop="Window_Drop"
-        MouseDown="Window_MouseDown">
+        MouseDown="Window_MouseDown" Icon="../ScanSharp.ico">
 
     <Window.DataContext>
         <v:MainViewModel/>

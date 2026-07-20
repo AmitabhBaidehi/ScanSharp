@@ -8,7 +8,7 @@
         mc:Ignorable="d"
         Title="ScanSharp — Database Metadata Analyzer" 
         Height="650" Width="1000" MinHeight="600" MinWidth="900"
-        Background="#F8F8F8" WindowStartupLocation="CenterOwner">
+        Background="#F8F8F8" WindowStartupLocation="CenterOwner" Icon="../ScanSharp.ico">
 
     <Window.Resources>
         <c:ValueToVisibilityConverter x:Key="ValToVis"/>
@@ -33,7 +33,7 @@
         </Grid.ColumnDefinitions>
 
         <!-- LEFT PANEL: CONNECTION & PROFILES -->
-        <Border Grid.Column="0" Background="White" CornerRadius="8" BorderBrush="#E2E8F0" BorderThickness="1" Padding="15" Margin="0,0,15,0">
+        <Border Grid.Column="0" Background="{DynamicResource BrushSurface}" CornerRadius="8" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1" Padding="15" Margin="0,0,15,0">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/> <!-- Title -->
@@ -41,34 +41,34 @@
                     <RowDefinition Height="Auto"/> <!-- Status Block -->
                 </Grid.RowDefinitions>
 
-                <TextBlock Grid.Row="0" Text="SQL Server Connection" FontSize="18" FontWeight="Bold" Foreground="#1E293B" Margin="0,0,0,15"/>
+                <TextBlock Grid.Row="0" Text="SQL Server Connection" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource BrushTextPrimary}" Margin="0,0,0,15"/>
 
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel>
                         
                         <!-- Profile Selector -->
-                        <TextBlock Text="Saved Connection Profile" FontSize="12" FontWeight="SemiBold" Foreground="#64748B"/>
+                        <TextBlock Text="Saved Connection Profile" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushTextSecondary}"/>
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <ComboBox ItemsSource="{Binding Profiles}" DisplayMemberPath="ProfileName" SelectedItem="{Binding SelectedProfile}" Height="30" VerticalContentAlignment="Center"/>
-                            <Button Grid.Column="1" Content="Delete" Command="{Binding DeleteProfileCommand}" Margin="5,0,0,0" Padding="8,2" Background="#EF4444" Foreground="White" FontWeight="SemiBold" BorderThickness="0"/>
+                            <Button Grid.Column="1" Content="Delete" Command="{Binding DeleteProfileCommand}" Margin="5,0,0,0" Style="{StaticResource SidebarButton}" Foreground="{DynamicResource BrushDanger}"/>
                         </Grid>
 
                         <Separator Margin="0,10"/>
 
                         <!-- New/Save Profile Name -->
-                        <TextBlock Text="Profile Name (to save)" FontSize="12" FontWeight="SemiBold" Foreground="#64748B"/>
+                        <TextBlock Text="Profile Name (to save)" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushTextSecondary}"/>
                         <TextBox Text="{Binding ProfileName, UpdateSourceTrigger=PropertyChanged}" Height="30" VerticalContentAlignment="Center" Padding="5,0"/>
 
                         <!-- SQL Server Address -->
-                        <TextBlock Text="SQL Server Instance" FontSize="12" FontWeight="SemiBold" Foreground="#64748B" Margin="0,5,0,0"/>
+                        <TextBlock Text="SQL Server Instance" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,5,0,0"/>
                         <TextBox Text="{Binding Server, UpdateSourceTrigger=PropertyChanged}" Height="30" VerticalContentAlignment="Center" Padding="5,0"/>
 
                         <!-- Auth Mode -->
-                        <TextBlock Text="Authentication Mode" FontSize="12" FontWeight="SemiBold" Foreground="#64748B" Margin="0,5,0,0"/>
+                        <TextBlock Text="Authentication Mode" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,5,0,0"/>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
                             <RadioButton Content="Windows Auth" IsChecked="{Binding UseWindowsAuth}" GroupName="AuthGroup" Margin="0,0,15,0" VerticalAlignment="Center"/>
                             <RadioButton Content="SQL Server Auth" IsChecked="{Binding UseWindowsAuth, Converter={StaticResource BoolToVis}, ConverterParameter=Inverse}" GroupName="AuthGroup" VerticalAlignment="Center"/>
@@ -76,44 +76,44 @@
 
                         <!-- SQL Credentials (Conditional) -->
                         <StackPanel Visibility="{Binding UseWindowsAuth, Converter={StaticResource InverseValToVis}}">
-                            <TextBlock Text="Username" FontSize="12" FontWeight="SemiBold" Foreground="#64748B"/>
+                            <TextBlock Text="Username" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushTextSecondary}"/>
                             <TextBox Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}" Height="30" VerticalContentAlignment="Center" Padding="5,0" Margin="0,2,0,10"/>
 
-                            <TextBlock Text="Password" FontSize="12" FontWeight="SemiBold" Foreground="#64748B"/>
+                            <TextBlock Text="Password" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushTextSecondary}"/>
                             <PasswordBox x:Name="DbPasswordBox" Height="30" VerticalContentAlignment="Center" Padding="5,0"/>
                         </StackPanel>
 
                         <CheckBox Content="Save connection profile" IsChecked="{Binding SaveProfileChecked}" Margin="0,5,0,0"/>
 
                         <!-- Connect Action -->
-                        <Button Content="Connect Server" Click="ConnectButton_Click" Height="35" Margin="0,10,0,0" Background="#F97316" Foreground="White" FontWeight="Bold" FontSize="14" BorderThickness="0"/>
+                        <Button Content="Connect Server" Click="ConnectButton_Click" Height="35" Margin="0,10,0,0" Style="{StaticResource PrimaryButton}"/>
 
                         <Separator Margin="0,15"/>
 
                         <!-- Database Selector (Enabled when connected) -->
                         <StackPanel IsEnabled="{Binding IsConnected}">
-                            <TextBlock Text="Select Database" FontSize="12" FontWeight="SemiBold" Foreground="#64748B"/>
+                            <TextBlock Text="Select Database" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushTextSecondary}"/>
                             <ComboBox ItemsSource="{Binding Databases}" SelectedItem="{Binding SelectedDatabase}" Height="30" VerticalContentAlignment="Center" Margin="0,2,0,0"/>
                         </StackPanel>
 
                         <!-- Server Info -->
                         <StackPanel Margin="0,10,0,0" Visibility="{Binding IsConnected, Converter={StaticResource ValToVis}}">
-                            <TextBlock Text="Detected SQL Server Version:" FontSize="11" Foreground="#64748B"/>
-                            <TextBlock Text="{Binding ServerVersion}" FontSize="12" FontWeight="Bold" Foreground="#1E293B" TextWrapping="Wrap"/>
+                            <TextBlock Text="Detected SQL Server Version:" FontSize="11" Foreground="{DynamicResource BrushTextSecondary}"/>
+                            <TextBlock Text="{Binding ServerVersion}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource BrushTextPrimary}" TextWrapping="Wrap"/>
                         </StackPanel>
 
                     </StackPanel>
                 </ScrollViewer>
 
                 <!-- Status Block -->
-                <Border Grid.Row="2" CornerRadius="4" Padding="10" Margin="0,15,0,0" Background="#F1F5F9">
+                <Border Grid.Row="2" CornerRadius="4" Padding="10" Margin="0,15,0,0" Background="{DynamicResource BrushBg}">
                     <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" FontSize="12" FontWeight="SemiBold">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
-                                <Setter Property="Foreground" Value="#475569"/>
+                                <Setter Property="Foreground" Value="{DynamicResource BrushTextSecondary}"/>
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsStatusError}" Value="True">
-                                        <Setter Property="Foreground" Value="#EF4444"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource BrushDanger}"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
@@ -125,14 +125,14 @@
         </Border>
 
         <!-- RIGHT PANEL: METADATA SCHEMA BROWSER -->
-        <Border Grid.Column="1" Background="White" CornerRadius="8" BorderBrush="#E2E8F0" BorderThickness="1" Padding="15">
+        <Border Grid.Column="1" Background="{DynamicResource BrushSurface}" CornerRadius="8" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1" Padding="15">
             <Grid>
                 <!-- Placeholder when no database is selected -->
                 <Grid Visibility="{Binding LoadedSchema, Converter={StaticResource InverseValToVis}}">
                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <Path Width="48" Height="48" Stretch="Uniform" Fill="#94A3B8" Data="M12,3C7.58,3 4,4.79 4,7C4,9.21 7.58,11 12,11C16.42,11 20,9.21 20,7C20,4.79 16.42,3 12,3M4,9V12C4,14.21 7.58,16 12,16C16.42,16 20,14.21 20,12V9C20,11.21 16.42,13 12,13C7.58,13 4,11.21 4,9M4,14V17C4,19.21 7.58,21 12,21C16.42,21 20,19.21 20,17V14C20,16.21 16.42,18 12,18C7.58,18 4,16.21 4,14Z"/>
-                        <TextBlock Text="Connect and select a database to browse schema metadata." FontSize="16" Foreground="#64748B" HorizontalAlignment="Center"/>
-                        <TextBlock Text="This capability queries SQL catalog views strictly offline without retrieving live row data." FontSize="12" Foreground="#94A3B8" HorizontalAlignment="Center"/>
+                        <Path Width="48" Height="48" Stretch="Uniform" Fill="{DynamicResource BrushTextSecondary}" Data="M12,3C7.58,3 4,4.79 4,7C4,9.21 7.58,11 12,11C16.42,11 20,9.21 20,7C20,4.79 16.42,3 12,3M4,9V12C4,14.21 7.58,16 12,16C16.42,16 20,14.21 20,12V9C20,11.21 16.42,13 12,13C7.58,13 4,11.21 4,9M4,14V17C4,19.21 7.58,21 12,21C16.42,21 20,19.21 20,17V14C20,16.21 16.42,18 12,18C7.58,18 4,16.21 4,14Z"/>
+                        <TextBlock Text="Connect and select a database to browse schema metadata." FontSize="16" Foreground="{DynamicResource BrushTextSecondary}" HorizontalAlignment="Center"/>
+                        <TextBlock Text="This capability queries SQL catalog views strictly offline without retrieving live row data." FontSize="12" Foreground="{DynamicResource BrushTextSecondary}" HorizontalAlignment="Center"/>
                     </StackPanel>
                 </Grid>
 
@@ -149,13 +149,13 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="{Binding LoadedSchema.DatabaseName, StringFormat='Database: {0}'}" FontSize="20" FontWeight="Bold" Foreground="#1E293B"/>
-                            <TextBlock Text="{Binding ServerVersion, StringFormat='SQL Server v{0}'}" FontSize="12" Foreground="#64748B"/>
+                            <TextBlock Text="{Binding LoadedSchema.DatabaseName, StringFormat='Database: {0}'}" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource BrushTextPrimary}"/>
+                            <TextBlock Text="{Binding ServerVersion, StringFormat='SQL Server v{0}'}" FontSize="12" Foreground="{DynamicResource BrushTextSecondary}"/>
                         </StackPanel>
-                        <Button Grid.Column="1" Content="Export Report" Command="{Binding ExportReportCommand}" Padding="12,6" Background="#F97316" Foreground="White" FontWeight="Bold" VerticalAlignment="Center" BorderThickness="0"/>
+                        <Button Grid.Column="1" Content="Export Report" Command="{Binding ExportReportCommand}" Style="{StaticResource PrimaryButton}" VerticalAlignment="Center"/>
                     </Grid>
 
-                    <TabControl Grid.Row="1" Background="Transparent" BorderThickness="0,1,0,0" BorderBrush="#E2E8F0" Padding="0,10,0,0">
+                    <TabControl Grid.Row="1" Background="Transparent" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource BrushBorder}" Padding="0,10,0,0">
                         
                         <!-- TAB 1: TABLES -->
                         <TabItem Header="Tables">
@@ -165,9 +165,9 @@
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
                                 
-                                <ListBox x:Name="TablesList" ItemsSource="{Binding LoadedSchema.Tables}" SelectedItem="{Binding SelectedTable}" DisplayMemberPath="FullName" Margin="0,0,15,0" BorderBrush="#E2E8F0"/>
+                                <ListBox x:Name="TablesList" ItemsSource="{Binding LoadedSchema.Tables}" SelectedItem="{Binding SelectedTable}" DisplayMemberPath="FullName" Margin="0,0,15,0" BorderBrush="{DynamicResource BrushBorder}"/>
                                 
-                                <Border Grid.Column="1" Background="#F8FAFC" CornerRadius="6" Padding="15" BorderBrush="#E2E8F0" BorderThickness="1">
+                                <Border Grid.Column="1" Background="{DynamicResource BrushBg}" CornerRadius="6" Padding="15" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1">
                                     <Grid DataContext="{Binding SelectedTable}">
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto"/>
@@ -175,7 +175,7 @@
                                         </Grid.RowDefinitions>
                                         
                                         <StackPanel Grid.Row="0" Margin="0,0,0,10" Visibility="{Binding Converter={StaticResource ValToVis}}">
-                                            <TextBlock Text="{Binding FullName}" FontSize="16" FontWeight="Bold" Foreground="#1E293B"/>
+                                            <TextBlock Text="{Binding FullName}" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource BrushTextPrimary}"/>
                                         </StackPanel>
 
                                         <TabControl Grid.Row="1" Background="Transparent" BorderThickness="0" Padding="0" Visibility="{Binding Converter={StaticResource ValToVis}}">
@@ -212,14 +212,13 @@
                                                 <TreeView ItemsSource="{Binding DataContext.SelectedTableRelations, RelativeSource={RelativeSource AncestorType=Window}}" BorderThickness="0" Background="Transparent">
                                                     <TreeView.ItemTemplate>
                                                         <HierarchicalDataTemplate ItemsSource="{Binding Children}">
-                                                            <TextBlock Text="{Binding Text}" FontSize="12" Foreground="#334155" Margin="2" TextWrapping="Wrap"/>
+                                                            <TextBlock Text="{Binding Text}" FontSize="12" Foreground="{DynamicResource BrushTextPrimary}" Margin="2" TextWrapping="Wrap"/>
                                                         </HierarchicalDataTemplate>
                                                     </TreeView.ItemTemplate>
                                                 </TreeView>
                                             </TabItem>
                                         </TabControl>
-                                        
-                                        <TextBlock Text="Select a table from the list to view its schema details." HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#94A3B8" Visibility="{Binding Converter={StaticResource InverseValToVis}}"/>
+                                                                                <TextBlock Text="Select a table from the list to view its schema details." HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource BrushTextSecondary}" Visibility="{Binding Converter={StaticResource InverseValToVis}}"/>
                                     </Grid>
                                 </Border>
                             </Grid>
@@ -233,9 +232,9 @@
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
 
-                                <ListBox x:Name="ObjectsList" ItemsSource="{Binding LoadedSchema.Objects}" DisplayMemberPath="FullName" Margin="0,0,15,0" BorderBrush="#E2E8F0"/>
+                                <ListBox x:Name="ObjectsList" ItemsSource="{Binding LoadedSchema.Objects}" DisplayMemberPath="FullName" Margin="0,0,15,0" BorderBrush="{DynamicResource BrushBorder}"/>
 
-                                <Border Grid.Column="1" Background="#F8FAFC" CornerRadius="6" Padding="15" BorderBrush="#E2E8F0" BorderThickness="1">
+                                <Border Grid.Column="1" Background="{DynamicResource BrushBg}" CornerRadius="6" Padding="15" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1">
                                     <Grid DataContext="{Binding SelectedItem, ElementName=ObjectsList}">
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto"/>
@@ -244,22 +243,22 @@
                                         </Grid.RowDefinitions>
 
                                         <StackPanel Grid.Row="0" Margin="0,0,0,5" Visibility="{Binding Converter={StaticResource ValToVis}}">
-                                            <TextBlock Text="{Binding FullName}" FontSize="16" FontWeight="Bold" Foreground="#1E293B"/>
-                                            <TextBlock Text="{Binding ObjectType, StringFormat='Type: {0}'}" FontSize="12" Foreground="#64748B"/>
+                                            <TextBlock Text="{Binding FullName}" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource BrushTextPrimary}"/>
+                                            <TextBlock Text="{Binding ObjectType, StringFormat='Type: {0}'}" FontSize="12" Foreground="{DynamicResource BrushTextSecondary}"/>
                                         </StackPanel>
 
                                         <!-- Encryption Warning -->
-                                        <Border Grid.Row="1" CornerRadius="4" Background="#FEF3C7" BorderBrush="#F59E0B" BorderThickness="1" Padding="10" Margin="0,5,0,10"
+                                        <Border Grid.Row="1" CornerRadius="4" Background="#25F59E0B" BorderBrush="{DynamicResource BrushWarning}" BorderThickness="1" Padding="10" Margin="0,5,0,10"
                                                 Visibility="{Binding IsEncrypted, Converter={StaticResource ValToVis}}">
-                                            <TextBlock Text="This object is encrypted WITH ENCRYPTION on the server. Source code analysis will be skipped." Foreground="#B45309" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                            <TextBlock Text="This object is encrypted WITH ENCRYPTION on the server. Source code analysis will be skipped." Foreground="{DynamicResource BrushWarning}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"/>
                                         </Border>
 
                                         <StackPanel Grid.Row="2" Visibility="{Binding Converter={StaticResource ValToVis}}">
-                                            <TextBlock Text="Parameters:" FontSize="13" FontWeight="Bold" Foreground="#475569" Margin="0,0,0,5"/>
-                                            <ListBox ItemsSource="{Binding Parameters}" BorderThickness="0" Background="Transparent" Foreground="#1E293B"/>
+                                            <TextBlock Text="Parameters:" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,0,0,5"/>
+                                            <ListBox ItemsSource="{Binding Parameters}" BorderThickness="0" Background="Transparent" Foreground="{DynamicResource BrushTextPrimary}"/>
                                         </StackPanel>
 
-                                        <TextBlock Grid.RowSpan="3" Text="Select a routine from the list to view its parameters and encryption status." HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#94A3B8" Visibility="{Binding Converter={StaticResource InverseValToVis}}"/>
+                                        <TextBlock Grid.RowSpan="3" Text="Select a routine from the list to view its parameters and encryption status." HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource BrushTextSecondary}" Visibility="{Binding Converter={StaticResource InverseValToVis}}"/>
                                     </Grid>
                                 </Border>
                             </Grid>
@@ -279,11 +278,11 @@
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="Filter by Table Name:" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#475569" Margin="0,0,10,0"/>
+                                    <TextBlock Text="Filter by Table Name:" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,0,10,0"/>
                                     <TextBox Grid.Column="1" Text="{Binding ForeignKeyFilterText, UpdateSourceTrigger=PropertyChanged}" Height="30" VerticalContentAlignment="Center" Padding="5,0"/>
                                 </Grid>
                                 
-                                <ListView Grid.Row="1" ItemsSource="{Binding FilteredForeignKeys}" BorderBrush="#E2E8F0">
+                                <ListView Grid.Row="1" ItemsSource="{Binding FilteredForeignKeys}" BorderBrush="{DynamicResource BrushBorder}">
                                     <ListView.View>
                                         <GridView>
                                             <GridViewColumn Header="Constraint Name" DisplayMemberBinding="{Binding ConstraintName}" Width="250"/>

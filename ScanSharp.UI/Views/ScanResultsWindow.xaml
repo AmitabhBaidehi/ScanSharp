@@ -7,7 +7,7 @@
         xmlns:c="clr-namespace:ScanSharp.UI.Converters"
         mc:Ignorable="d"
         Title="Analysis Results — ScanSharp" Height="800" Width="1300"
-        WindowStartupLocation="CenterScreen" Background="#F3F4F6">
+        WindowStartupLocation="CenterScreen" Background="#F3F4F6" Icon="../ScanSharp.ico">
 
     <Window.Resources>
         <c:SeverityToColorConverter x:Key="SevToColor"/>
