@@ -353,6 +353,10 @@ namespace ScanSharp.Core.Report
                 var schemaSheet = package.Workbook.Worksheets.Add("Database Schema");
                 CreateDatabaseSchemaSheet(schemaSheet, dbModel);
 
+                // 2.1. Table Relationships Sheet
+                var relationshipsSheet = package.Workbook.Worksheets.Add("Table Relationships");
+                CreateDatabaseRelationshipsSheet(relationshipsSheet, dbModel);
+
                 // 3. Database Violations Sheet
                 var violationsSheet = package.Workbook.Worksheets.Add("Database Violations");
                 CreateDatabaseViolationsSheet(violationsSheet, realViolations);
@@ -507,6 +511,107 @@ namespace ScanSharp.Core.Report
             AddSeverityFormatting(sheet, 2, "Critical", Color.Red);
             AddSeverityFormatting(sheet, 2, "High", Color.Orange);
             AddSeverityFormatting(sheet, 2, "Medium", Color.Yellow);
+        }
+
+        private void CreateDatabaseRelationshipsSheet(ExcelWorksheet sheet, ScanSharp.Core.Models.Database.DatabaseModel dbModel)
+        {
+            sheet.Cells[1, 1].Value = "Table Relationships Report";
+            sheet.Cells[1, 1].Style.Font.Size = 14;
+            sheet.Cells[1, 1].Style.Font.Bold = true;
+
+            string[] headers = { "Table Name", "Relationship Type", "Connected Table", "Description", "Constraint Name" };
+            for (int i = 0; i < headers.Length; i++)
+            {
+                sheet.Cells[3, i + 1].Value = headers[i];
+                sheet.Cells[3, i + 1].Style.Fill.PatternType = ExcelFillStyle.Solid;
+                sheet.Cells[3, i + 1].Style.Fill.BackgroundColor.SetColor(ColorTranslator.FromHtml("#1A1A2E"));
+                sheet.Cells[3, i + 1].Style.Font.Color.SetColor(Color.White);
+                sheet.Cells[3, i + 1].Style.Font.Bold = true;
+            }
+
+            var allTableNames = dbModel.Tables.Select(t => t.TableName).ToList();
+            var relatedTables = dbModel.ForeignKeys
+                .Select(fk => fk.ParentTable)
+                .Concat(dbModel.ForeignKeys.Select(fk => fk.ReferencedTable))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            var standaloneTables = allTableNames
+                .Where(t => !relatedTables.Contains(t))
+                .OrderBy(t => t)
+                .ToList();
+
+            int row = 4;
+            foreach (var table in dbModel.Tables.OrderBy(t => t.TableName))
+            {
+                var outgoing = dbModel.ForeignKeys
+                    .Where(fk => string.Equals(fk.ParentTable, table.TableName, StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+
+                var incoming = dbModel.ForeignKeys
+                    .Where(fk => string.Equals(fk.ReferencedTable, table.TableName, StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+
+                if (outgoing.Count == 0 && incoming.Count == 0) continue;
+
+                foreach (var fk in outgoing)
+                {
+                    sheet.Cells[row, 1].Value = table.TableName;
+                    sheet.Cells[row, 2].Value = "connects to";
+                    sheet.Cells[row, 3].Value = fk.ReferencedTable;
+                    sheet.Cells[row, 4].Value = $"each {Singularize(fk.ParentTable)} belongs to one {Singularize(fk.ReferencedTable)} via {fk.ParentColumn}";
+                    sheet.Cells[row, 5].Value = fk.ConstraintName;
+                    row++;
+                }
+
+                foreach (var fk in incoming)
+                {
+                    sheet.Cells[row, 1].Value = table.TableName;
+                    sheet.Cells[row, 2].Value = "referenced by";
+                    sheet.Cells[row, 3].Value = fk.ParentTable;
+                    sheet.Cells[row, 4].Value = $"each {Singularize(fk.ReferencedTable)} can have many {fk.ParentTable} via {fk.ParentColumn}";
+                    sheet.Cells[row, 5].Value = fk.ConstraintName;
+                    row++;
+                }
+            }
+
+            if (standaloneTables.Count > 0)
+            {
+                row += 2;
+                sheet.Cells[row, 1].Value = "Standalone Tables (No Relationships)";
+                sheet.Cells[row, 1].Style.Font.Bold = true;
+                sheet.Cells[row, 1].Style.Font.Size = 11;
+                row++;
+
+                foreach (var tbl in standaloneTables)
+                {
+                    sheet.Cells[row, 1].Value = tbl;
+                    sheet.Cells[row, 2].Value = "Standalone";
+                    sheet.Cells[row, 4].Value = "This table has no active foreign key relationships in the schema.";
+                    row++;
+                }
+            }
+
+            sheet.Column(1).Width = 30;
+            sheet.Column(2).Width = 20;
+            sheet.Column(3).Width = 30;
+            sheet.Column(4).Width = 60;
+            sheet.Column(5).Width = 35;
+        }
+
+        private string Singularize(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return "";
+            name = name.Trim();
+            if (name.EndsWith("Details", StringComparison.OrdinalIgnoreCase))
+            {
+                return name.Substring(0, name.Length - 1).ToLower();
+            }
+            if (name.EndsWith("s", StringComparison.OrdinalIgnoreCase))
+            {
+                return name.Substring(0, name.Length - 1).ToLower();
+            }
+            return name.ToLower();
         }
     }
 }

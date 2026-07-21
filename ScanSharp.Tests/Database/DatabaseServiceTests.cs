@@ -655,5 +655,111 @@ namespace ScanSharp.Tests.Database
                 }
             }
         }
+
+        [Fact]
+        public void TableRelationships_Singularization_CorrectlySingularizes()
+        {
+            var pdfGen = new PdfReportGenerator();
+            var method = typeof(PdfReportGenerator).GetMethod("Singularize", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            Assert.NotNull(method);
+
+            Assert.Equal("order", method.Invoke(pdfGen, new object[] { "Orders" }));
+            Assert.Equal("customer", method.Invoke(pdfGen, new object[] { "Customers" }));
+            Assert.Equal("orderdetail", method.Invoke(pdfGen, new object[] { "OrderDetails" }));
+            Assert.Equal("employee", method.Invoke(pdfGen, new object[] { "Employees" }));
+        }
+
+        [Fact]
+        public void DatabaseReport_GeneratesTableRelationshipsAndVisualMapCorrectly()
+        {
+            var dbModel = new DatabaseModel { DatabaseName = "ScanSharpTestDb" };
+            dbModel.Tables.Add(new TableMetadata { TableName = "Customers", SchemaName = "dbo" });
+            dbModel.Tables.Add(new TableMetadata { TableName = "Orders", SchemaName = "dbo" });
+            dbModel.Tables.Add(new TableMetadata { TableName = "OrderDetails", SchemaName = "dbo" });
+            dbModel.Tables.Add(new TableMetadata { TableName = "StandaloneTable", SchemaName = "dbo" });
+
+            dbModel.ForeignKeys.Add(new ForeignKeyMetadata
+            {
+                ConstraintName = "FK_Orders_Customers",
+                ParentTable = "Orders",
+                ParentColumn = "CustomerID",
+                ReferencedTable = "Customers",
+                ReferencedColumn = "CustomerID"
+            });
+            dbModel.ForeignKeys.Add(new ForeignKeyMetadata
+            {
+                ConstraintName = "FK_OrderDetails_Orders",
+                ParentTable = "OrderDetails",
+                ParentColumn = "OrderID",
+                ReferencedTable = "Orders",
+                ReferencedColumn = "OrderID"
+            });
+
+            var tempPdf = Path.Combine(Path.GetTempPath(), $"DbRelReport_{Guid.NewGuid()}.pdf");
+            var tempExcel = Path.Combine(Path.GetTempPath(), $"DbRelReport_{Guid.NewGuid()}.xlsx");
+
+            try
+            {
+                var pdfGen = new PdfReportGenerator();
+                var excelGen = new ExcelReportGenerator();
+
+                // Test PDF Generation
+                pdfGen.GenerateDatabaseReport(dbModel, new List<CodeIssue>(), tempPdf);
+                Assert.True(File.Exists(tempPdf));
+                var pdfSize = new FileInfo(tempPdf).Length;
+                Assert.True(pdfSize > 0);
+
+                // Test Excel Generation
+                excelGen.ExportDatabaseToExcel(dbModel, new List<CodeIssue>(), tempExcel);
+                Assert.True(File.Exists(tempExcel));
+                var xlsxSize = new FileInfo(tempExcel).Length;
+                Assert.True(xlsxSize > 0);
+            }
+            finally
+            {
+                if (File.Exists(tempPdf)) File.Delete(tempPdf);
+                if (File.Exists(tempExcel)) File.Delete(tempExcel);
+            }
+        }
+
+        [Fact]
+        public void Manual_GenerateRealReports_For_Verification()
+        {
+            SetupTestDatabase();
+
+            var artifactsDir = @"C:\Users\abaid\.gemini\antigravity\brain\274bae10-918e-4b95-bda8-c18afed8153a";
+            var sqlService = new SqlConnectionService();
+
+            // 1. Generate for ScanSharpTestDb
+            var testModel = sqlService.LoadSchema(LocalConnectionString, "ScanSharpTestDb");
+            Assert.NotNull(testModel);
+
+            var pdfPath1 = Path.Combine(artifactsDir, "ScanSharpTestDb_Report.pdf");
+            var xlsxPath1 = Path.Combine(artifactsDir, "ScanSharpTestDb_Report.xlsx");
+
+            var pdfGen = new PdfReportGenerator();
+            var excelGen = new ExcelReportGenerator();
+
+            pdfGen.GenerateDatabaseReport(testModel, new List<CodeIssue>(), pdfPath1);
+            excelGen.ExportDatabaseToExcel(testModel, new List<CodeIssue>(), xlsxPath1);
+
+            // 2. Generate for ITM_DB
+            try
+            {
+                var itmModel = sqlService.LoadSchema("Server=(localdb)\\MSSQLLocalDB;Integrated Security=True;Connect Timeout=5;", "ITM_DB");
+                if (itmModel != null)
+                {
+                    var pdfPath2 = Path.Combine(artifactsDir, "ITM_DB_Report.pdf");
+                    var xlsxPath2 = Path.Combine(artifactsDir, "ITM_DB_Report.xlsx");
+
+                    pdfGen.GenerateDatabaseReport(itmModel, new List<CodeIssue>(), pdfPath2);
+                    excelGen.ExportDatabaseToExcel(itmModel, new List<CodeIssue>(), xlsxPath2);
+                }
+            }
+            catch
+            {
+                // Ignore if ITM_DB not connectable/loaded in current session
+            }
+        }
     }
 }

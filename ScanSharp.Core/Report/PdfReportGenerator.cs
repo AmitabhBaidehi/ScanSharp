@@ -745,7 +745,7 @@ namespace ScanSharp.Core.Report
 
             using (var fs = new FileStream(outputPath, FileMode.Create, FileAccess.Write))
             {
-                PdfWriter.GetInstance(document, fs);
+                var writer = PdfWriter.GetInstance(document, fs);
                 document.Open();
 
                 try
@@ -762,12 +762,27 @@ namespace ScanSharp.Core.Report
                     // 3. Schema details
                     document.NewPage();
                     AddDatabaseSchemaDetails(document, dbModel);
+                    progress?.Report(50);
+
+                    // 3.1. Table Relationships
+                    document.NewPage();
+                    AddDatabaseTableRelationships(document, dbModel);
                     progress?.Report(60);
+
+                    // 3.2. Visual Relationship Map
+                    document.NewPage();
+                    AddDatabaseVisualRelationshipMap(document, dbModel, writer);
+                    progress?.Report(70);
+
+                    // 3.3. Routines details
+                    document.NewPage();
+                    AddDatabaseRoutinesDetails(document, dbModel);
+                    progress?.Report(80);
 
                     // 4. Detailed Issues
                     document.NewPage();
                     AddDatabaseDetailedIssues(document, realViolations, progress);
-                    progress?.Report(80);
+                    progress?.Report(90);
 
                     // 5. Objects Not Analyzed
                     if (notAnalyzed.Count > 0)
@@ -964,7 +979,10 @@ namespace ScanSharp.Core.Report
                 tableGrid.AddCell(new PdfPCell(new Phrase(t.IndexedColumns.Count.ToString(), _bodyFont)) { Padding = 5f, HorizontalAlignment = Element.ALIGN_CENTER });
             }
             doc.Add(tableGrid);
+        }
 
+        private void AddDatabaseRoutinesDetails(Document doc, ScanSharp.Core.Models.Database.DatabaseModel dbModel)
+        {
             // Routines summary
             AddSectionSubHeader(doc, "Stored Procedures & Functions");
             var routineGrid = new PdfPTable(4)
@@ -992,6 +1010,329 @@ namespace ScanSharp.Core.Report
                 routineGrid.AddCell(new PdfPCell(new Phrase(status, _bodyFont)) { Padding = 5f });
             }
             doc.Add(routineGrid);
+        }
+
+        private void AddDatabaseTableRelationships(Document doc, ScanSharp.Core.Models.Database.DatabaseModel dbModel)
+        {
+            AddSectionHeader(doc, "TABLE RELATIONSHIPS");
+
+            var allTableNames = dbModel.Tables.Select(t => t.TableName).ToList();
+            var relatedTables = dbModel.ForeignKeys
+                .Select(fk => fk.ParentTable)
+                .Concat(dbModel.ForeignKeys.Select(fk => fk.ReferencedTable))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            var standaloneTables = allTableNames
+                .Where(t => !relatedTables.Contains(t))
+                .OrderBy(t => t)
+                .ToList();
+
+            bool hasRelationships = false;
+
+            foreach (var table in dbModel.Tables.OrderBy(t => t.TableName))
+            {
+                var outgoing = dbModel.ForeignKeys
+                    .Where(fk => string.Equals(fk.ParentTable, table.TableName, StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+
+                var incoming = dbModel.ForeignKeys
+                    .Where(fk => string.Equals(fk.ReferencedTable, table.TableName, StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+
+                if (outgoing.Count == 0 && incoming.Count == 0) continue;
+
+                hasRelationships = true;
+
+                var tableHeader = new Paragraph(table.TableName, new Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD, ColorDarkGrey))
+                {
+                    SpacingBefore = 10f,
+                    SpacingAfter = 5f
+                };
+                doc.Add(tableHeader);
+
+                foreach (var fk in outgoing)
+                {
+                    string text = $"  → connects to {fk.ReferencedTable} (each {Singularize(fk.ParentTable)} belongs to one {Singularize(fk.ReferencedTable)}, via {fk.ParentColumn}) (Constraint: {fk.ConstraintName})";
+                    var p = new Paragraph(text, _bodyFont) { SpacingAfter = 3f };
+                    doc.Add(p);
+                }
+
+                foreach (var fk in incoming)
+                {
+                    string text = $"  ← referenced by {fk.ParentTable} (each {Singularize(fk.ReferencedTable)} can have many {fk.ParentTable} via {fk.ParentColumn}) (Constraint: {fk.ConstraintName})";
+                    var p = new Paragraph(text, _bodyFont) { SpacingAfter = 3f };
+                    doc.Add(p);
+                }
+            }
+
+            if (!hasRelationships)
+            {
+                doc.Add(new Paragraph("No table relationships found in the database schema.", _bodyFont));
+            }
+
+            if (standaloneTables.Count > 0)
+            {
+                var standaloneHeader = new Paragraph("\nStandalone Tables", new Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD, ColorDarkGrey))
+                {
+                    SpacingBefore = 15f,
+                    SpacingAfter = 5f
+                };
+                doc.Add(standaloneHeader);
+
+                string listText = string.Join(", ", standaloneTables);
+                var p = new Paragraph(listText, _bodyFont) { SpacingAfter = 10f };
+                doc.Add(p);
+            }
+        }
+
+        private void AddDatabaseVisualRelationshipMap(Document doc, ScanSharp.Core.Models.Database.DatabaseModel dbModel, PdfWriter writer)
+        {
+            AddSectionHeader(doc, "VISUAL RELATIONSHIP MAP");
+
+            var allTableNames = dbModel.Tables.Select(t => t.TableName).ToList();
+            var relatedTables = dbModel.ForeignKeys
+                .Select(fk => fk.ParentTable)
+                .Concat(dbModel.ForeignKeys.Select(fk => fk.ReferencedTable))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            if (relatedTables.Count == 0)
+            {
+                doc.Add(new Paragraph("No table relationships to display in a map.", _bodyFont));
+                return;
+            }
+
+            // Group tables into connected components (clusters)
+            var adjList = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+            foreach (var t in relatedTables)
+            {
+                adjList[t] = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            }
+
+            foreach (var fk in dbModel.ForeignKeys)
+            {
+                if (adjList.ContainsKey(fk.ParentTable) && adjList.ContainsKey(fk.ReferencedTable))
+                {
+                    adjList[fk.ParentTable].Add(fk.ReferencedTable);
+                    adjList[fk.ReferencedTable].Add(fk.ParentTable);
+                }
+            }
+
+            var visited = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var clusters = new System.Collections.Generic.List<System.Collections.Generic.List<string>>();
+
+            foreach (var t in relatedTables)
+            {
+                if (!visited.Contains(t))
+                {
+                    var component = new System.Collections.Generic.List<string>();
+                    var queue = new System.Collections.Generic.Queue<string>();
+                    queue.Enqueue(t);
+                    visited.Add(t);
+
+                    while (queue.Count > 0)
+                    {
+                        var curr = queue.Dequeue();
+                        component.Add(curr);
+
+                        foreach (var neighbor in adjList[curr])
+                        {
+                            if (!visited.Contains(neighbor))
+                            {
+                                visited.Add(neighbor);
+                                queue.Enqueue(neighbor);
+                            }
+                        }
+                    }
+                    clusters.Add(component);
+                }
+            }
+
+            int clusterIndex = 1;
+            foreach (var cluster in clusters.OrderByDescending(c => c.Count))
+            {
+                doc.NewPage();
+
+                var clusterHeader = new Paragraph($"Relationship Cluster {clusterIndex} ({cluster.Count} connected tables)", new Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD, ColorDarkGrey))
+                {
+                    SpacingBefore = 10f,
+                    SpacingAfter = 15f
+                };
+                doc.Add(clusterHeader);
+
+                if (cluster.Count >= 15)
+                {
+                    // Fall back to text listing
+                    var warning = new Paragraph("Diagram simplified to list view due to complexity — see Table Relationships section above for full detail.", new Font(Font.FontFamily.HELVETICA, 10f, Font.ITALIC, ColorOrange))
+                    {
+                        SpacingAfter = 10f
+                    };
+                    doc.Add(warning);
+
+                    // Group by tables with the most connections (hubs) first
+                    var tablesWithCounts = cluster.Select(tbl =>
+                    {
+                        var outgoing = dbModel.ForeignKeys.Where(fk => string.Equals(fk.ParentTable, tbl, StringComparison.OrdinalIgnoreCase)).ToList();
+                        var incoming = dbModel.ForeignKeys.Where(fk => string.Equals(fk.ReferencedTable, tbl, StringComparison.OrdinalIgnoreCase)).ToList();
+                        return new
+                        {
+                            TableName = tbl,
+                            Outgoing = outgoing,
+                            Incoming = incoming,
+                            TotalConnections = outgoing.Count + incoming.Count
+                        };
+                    })
+                    .OrderByDescending(x => x.TotalConnections)
+                    .ThenBy(x => x.TableName)
+                    .ToList();
+
+                    foreach (var x in tablesWithCounts)
+                    {
+                        if (x.TotalConnections == 0) continue;
+
+                        var tableHeader = new Paragraph($"{x.TableName} ({x.TotalConnections} connections)", new Font(Font.FontFamily.HELVETICA, 10f, Font.BOLD, ColorDarkGrey))
+                        {
+                            SpacingBefore = 6f,
+                            SpacingAfter = 2f
+                        };
+                        doc.Add(tableHeader);
+
+                        foreach (var fk in x.Outgoing)
+                        {
+                            var p = new Paragraph($"  → connects to {fk.ReferencedTable} (via {fk.ParentColumn})", _bodyFont) { SpacingAfter = 1f };
+                            doc.Add(p);
+                        }
+
+                        foreach (var fk in x.Incoming)
+                        {
+                            var p = new Paragraph($"  ← referenced by {fk.ParentTable} (via {fk.ParentColumn})", _bodyFont) { SpacingAfter = 1f };
+                            doc.Add(p);
+                        }
+                    }
+                }
+                else
+                {
+                    // Visual drawing using a circular layout
+                    // Margins are 30f, page width = 595f, height = 842f
+                    // Center of layout: X = 297f, Y = 400f
+                    float centerX = 297f;
+                    float centerY = 400f;
+                    float radius = 140f;
+
+                    int n = cluster.Count;
+                    var positions = new System.Collections.Generic.Dictionary<string, (float X, float Y)>(StringComparer.OrdinalIgnoreCase);
+
+                    for (int i = 0; i < n; i++)
+                    {
+                        double angle = 2 * Math.PI * i / n;
+                        float x = centerX + radius * (float)Math.Cos(angle);
+                        float y = centerY + radius * (float)Math.Sin(angle);
+                        positions[cluster[i]] = (x, y);
+                    }
+
+                    // Spacer to ensure page layout doesn't overlap iText's cursor
+                    doc.Add(new Paragraph(" ") { SpacingBefore = 350f }); // pushes cursor down so visual space is reserved
+
+                    PdfContentByte cb = writer.DirectContent;
+
+                    // Draw boxes
+                    float w = 90f;
+                    float h = 26f;
+
+                    BaseFont bf = BaseFont.CreateFont(BaseFont.HELVETICA, BaseFont.WINANSI, BaseFont.NOT_EMBEDDED);
+
+                    foreach (var tbl in cluster)
+                    {
+                        var pos = positions[tbl];
+                        
+                        // Rounded rectangle for table box
+                        cb.SetColorStroke(ColorDarkGrey);
+                        cb.SetColorFill(ColorLightGrey);
+                        cb.SetLineWidth(1f);
+                        cb.RoundRectangle(pos.X - w / 2, pos.Y - h / 2, w, h, 5f);
+                        cb.FillStroke();
+
+                        // Centered text
+                        cb.SetFontAndSize(bf, 8f);
+                        cb.SetColorFill(ColorDarkGrey);
+                        cb.ShowTextAligned(Element.ALIGN_CENTER, Truncate(tbl, 18), pos.X, pos.Y - 3f, 0);
+                    }
+
+                    // Draw arrows
+                    foreach (var fk in dbModel.ForeignKeys)
+                    {
+                        if (positions.TryGetValue(fk.ParentTable, out var pos1) && positions.TryGetValue(fk.ReferencedTable, out var pos2))
+                        {
+                            double dx = pos2.X - pos1.X;
+                            double dy = pos2.Y - pos1.Y;
+                            double length = Math.Sqrt(dx * dx + dy * dy);
+                            if (length > 0)
+                            {
+                                double ux = dx / length;
+                                double uy = dy / length;
+
+                                // Perpendicular vector for bidirectional offset
+                                double px = -uy;
+                                double py = ux;
+
+                                float offset = 0f;
+                                bool isBidirectional = dbModel.ForeignKeys.Any(fk2 =>
+                                    string.Equals(fk2.ParentTable, fk.ReferencedTable, StringComparison.OrdinalIgnoreCase) &&
+                                    string.Equals(fk2.ReferencedTable, fk.ParentTable, StringComparison.OrdinalIgnoreCase));
+
+                                if (isBidirectional)
+                                {
+                                    offset = 4f;
+                                }
+
+                                // Stop at the boundary of target and source boxes
+                                float sourceX = pos1.X + (float)(px * offset + ux * 46);
+                                float sourceY = pos1.Y + (float)(py * offset + uy * 14);
+                                float targetX = pos2.X + (float)(px * offset - ux * 46);
+                                float targetY = pos2.Y + (float)(py * offset - uy * 14);
+
+                                cb.MoveTo(sourceX, sourceY);
+                                cb.LineTo(targetX, targetY);
+                                cb.SetLineWidth(1f);
+                                cb.SetColorStroke(ColorOrange);
+                                cb.Stroke();
+
+                                // Draw arrowhead at targetX, targetY pointing towards target
+                                double angle = Math.Atan2(targetY - sourceY, targetX - sourceX);
+                                float arrowSize = 6f;
+                                float ax1 = targetX - arrowSize * (float)Math.Cos(angle - Math.PI / 6);
+                                float ay1 = targetY - arrowSize * (float)Math.Sin(angle - Math.PI / 6);
+                                float ax2 = targetX - arrowSize * (float)Math.Cos(angle + Math.PI / 6);
+                                float ay2 = targetY - arrowSize * (float)Math.Sin(angle + Math.PI / 6);
+
+                                cb.MoveTo(targetX, targetY);
+                                cb.LineTo(ax1, ay1);
+                                cb.LineTo(ax2, ay2);
+                                cb.ClosePath();
+                                cb.SetColorFill(ColorOrange);
+                                cb.Fill();
+                            }
+                        }
+                    }
+                }
+                clusterIndex++;
+            }
+        }
+
+        private string Singularize(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return "";
+            name = name.Trim();
+            if (name.EndsWith("Details", StringComparison.OrdinalIgnoreCase))
+            {
+                return name.Substring(0, name.Length - 1).ToLower();
+            }
+            if (name.EndsWith("s", StringComparison.OrdinalIgnoreCase))
+            {
+                return name.Substring(0, name.Length - 1).ToLower();
+            }
+            return name.ToLower();
         }
 
         private void AddDatabaseDetailedIssues(Document doc, System.Collections.Generic.List<CodeIssue> dbIssues, IProgress<int> progress)
