@@ -11,6 +11,7 @@ using System.ComponentModel;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
+using System.Data.SqlClient;
 
 namespace ScanSharp.UI.ViewModels
 {
@@ -479,6 +480,12 @@ namespace ScanSharp.UI.ViewModels
                 var parser = TSqlParserFactory.CreateParser(LoadedSchema.ServerVersion, out _);
                 var allIssues = new List<CodeIssue>();
 
+                var connBuilder = new SqlConnectionStringBuilder(_sessionConnectionString)
+                {
+                    InitialCatalog = LoadedSchema.DatabaseName
+                };
+                var targetDbConnectionString = connBuilder.ConnectionString;
+
                 foreach (var routine in LoadedSchema.Objects)
                 {
                     if (routine.IsEncrypted)
@@ -502,7 +509,7 @@ namespace ScanSharp.UI.ViewModels
                     }
 
                     string statusMsg;
-                    var definition = _sqlService.GetRoutineDefinition(_sessionConnectionString, routine.SchemaName, routine.ObjectName, out statusMsg);
+                    var definition = _sqlService.GetRoutineDefinition(targetDbConnectionString, routine.SchemaName, routine.ObjectName, out statusMsg);
                     if (definition == null)
                     {
                         allIssues.Add(new CodeIssue
