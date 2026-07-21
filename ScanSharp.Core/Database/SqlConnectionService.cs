@@ -140,10 +140,10 @@ namespace ScanSharp.Core.Database
                             c.name AS ColumnName,
                             type_name(c.user_type_id) AS DataType,
                             c.is_nullable AS IsNullable,
-                            ISNULL((SELECT 1 FROM sys.index_columns ic 
+                            ISNULL((SELECT TOP 1 1 FROM sys.index_columns ic 
                                     JOIN sys.indexes i ON ic.object_id = i.object_id AND ic.index_id = i.index_id
                                     WHERE ic.object_id = t.object_id AND ic.column_id = c.column_id AND i.is_primary_key = 1), 0) AS IsPrimaryKey,
-                            ISNULL((SELECT 1 FROM sys.foreign_key_columns fkc
+                            ISNULL((SELECT TOP 1 1 FROM sys.foreign_key_columns fkc
                                     WHERE fkc.parent_object_id = t.object_id AND fkc.parent_column_id = c.column_id), 0) AS IsForeignKey
                         FROM sys.tables t
                         JOIN sys.columns c ON t.object_id = c.object_id
