@@ -13,6 +13,7 @@
     <Window.Resources>
         <c:ValueToVisibilityConverter x:Key="ValToVis"/>
         <c:ValueToVisibilityConverter x:Key="InverseValToVis" Inverse="True"/>
+        <c:InverseBooleanConverter x:Key="InverseBool"/>
         
         <!-- Tab Header Style -->
         <Style TargetType="TabItem">
@@ -71,7 +72,7 @@
                         <TextBlock Text="Authentication Mode" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,5,0,0"/>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
                             <RadioButton Content="Windows Auth" IsChecked="{Binding UseWindowsAuth}" GroupName="AuthGroup" Margin="0,0,15,0" VerticalAlignment="Center"/>
-                            <RadioButton Content="SQL Server Auth" IsChecked="{Binding UseWindowsAuth, Converter={StaticResource BoolToVis}, ConverterParameter=Inverse}" GroupName="AuthGroup" VerticalAlignment="Center"/>
+                            <RadioButton Content="SQL Server Auth" IsChecked="{Binding UseWindowsAuth, Converter={StaticResource InverseBool}}" GroupName="AuthGroup" VerticalAlignment="Center"/>
                         </StackPanel>
 
                         <!-- SQL Credentials (Conditional) -->
