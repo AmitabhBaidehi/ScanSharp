@@ -238,7 +238,7 @@ namespace ScanSharp.Core.Report
 
             var allIssues = result.Issues.OrderByDescending(i => i.Severity).ToList();
             int total = allIssues.Count;
-            int renderLimit = 500;
+            int renderLimit = 5000;
             int countToRender = Math.Min(total, renderLimit);
 
             if (total > renderLimit)
@@ -303,7 +303,7 @@ namespace ScanSharp.Core.Report
 
             var allIssues   = result.Issues.OrderByDescending(i => i.Severity).ToList();
             int total       = allIssues.Count;
-            int renderLimit = 500;
+            int renderLimit = 5000;
             int countToRender = Math.Min(total, renderLimit);
 
             if (total > renderLimit)
@@ -922,7 +922,7 @@ namespace ScanSharp.Core.Report
             }
 
             int total = dbIssues.Count;
-            int renderLimit = 500;
+            int renderLimit = 5000;
             int countToRender = Math.Min(total, renderLimit);
 
             if (total > renderLimit)
