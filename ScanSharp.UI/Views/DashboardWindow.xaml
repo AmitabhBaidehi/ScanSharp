@@ -29,6 +29,42 @@
                 </EventTrigger>
             </Style.Triggers>
         </Style>
+        <Style x:Key="HeaderActionButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BrushBorder}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="{DynamicResource BrushTextPrimary}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Height" Value="36"/>
+            <Setter Property="Padding" Value="16,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" 
+                                BorderBrush="{TemplateBinding BorderBrush}" 
+                                BorderThickness="{TemplateBinding BorderThickness}" 
+                                CornerRadius="8" 
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#0F000000"/>
+                                <Setter Property="BorderBrush" Value="{DynamicResource BrushAccent}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter Property="Background" Value="#1A000000"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <Grid Margin="26">
@@ -48,11 +84,11 @@
                         </StackPanel>
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                             <!-- Export Action Buttons -->
-                            <Button Content="Export PDF" Command="{Binding ExportPdfCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,10,0" Padding="14,8"/>
-                            <Button Content="Export Excel" Command="{Binding ExportExcelCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,15,0" Padding="14,8"/>
+                            <Button Content="📄 Export PDF" Command="{Binding ExportPdfCommand}" Style="{StaticResource HeaderActionButton}" Margin="0,0,10,0"/>
+                            <Button Content="📊 Export Excel" Command="{Binding ExportExcelCommand}" Style="{StaticResource HeaderActionButton}" Margin="0,0,15,0"/>
                             
                             <!-- Health Rating Card with Criteria ToolTip -->
-                            <Border Background="{DynamicResource BrushPrimary}" Padding="20,10" CornerRadius="12">
+                            <Border Background="{DynamicResource BrushPrimary}" Padding="16,6" CornerRadius="10" VerticalAlignment="Center">
                                 <Border.ToolTip>
                                     <ToolTip Background="{DynamicResource BrushBg}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1" Padding="14">
                                         <StackPanel>
@@ -73,10 +109,10 @@
                                         </StackPanel>
                                     </ToolTip>
                                 </Border.ToolTip>
-                                <StackPanel Orientation="Horizontal">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <TextBlock Text="HEALTH" Foreground="#FCE7F3" VerticalAlignment="Center" Margin="0,0,10,0" FontSize="11" FontWeight="Bold"/>
-                                    <TextBlock Text="{Binding OverallGrade}" Foreground="White" FontSize="24" FontWeight="Black" VerticalAlignment="Center"/>
-                                    <TextBlock Text="{Binding OverallScore, StringFormat=' ({0:F1}%)'}" Foreground="#FCE7F3" VerticalAlignment="Bottom" Margin="5,0,0,3"/>
+                                    <TextBlock Text="{Binding OverallGrade}" Foreground="White" FontSize="20" FontWeight="Black" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding OverallScore, StringFormat=' ({0:F1}%)'}" Foreground="#FCE7F3" VerticalAlignment="Bottom" Margin="5,0,0,2" FontSize="12"/>
                                 </StackPanel>
                             </Border>
                         </StackPanel>
