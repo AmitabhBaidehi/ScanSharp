@@ -544,7 +544,10 @@ namespace ScanSharp.UI.ViewModels
                         xlsGen.ExportDatabaseToExcel(LoadedSchema, allIssues, sfd.FileName);
                     }
 
-                    StatusMessage = $"Report exported successfully to: {sfd.FileName}";
+                    int realViolationsCount = allIssues.Count(i => i.RuleId != "SR_ERR" && i.RuleId != "SR_ENC");
+                    int notAnalyzedCount = allIssues.Count(i => i.RuleId == "SR_ERR" || i.RuleId == "SR_ENC");
+
+                    StatusMessage = $"Report exported successfully: {realViolationsCount} violations found, {notAnalyzedCount} routines not analyzed.";
                 }
                 catch (Exception ex)
                 {

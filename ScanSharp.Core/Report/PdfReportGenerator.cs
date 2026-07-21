@@ -726,6 +726,9 @@ namespace ScanSharp.Core.Report
         /// <summary>
         /// Generates a PDF report summarizing database schema analysis and static review violations.
         /// </summary>
+        /// <summary>
+        /// Generates a PDF report summarizing database schema analysis and static review violations.
+        /// </summary>
         public void GenerateDatabaseReport(ScanSharp.Core.Models.Database.DatabaseModel dbModel, System.Collections.Generic.List<CodeIssue> dbIssues, string outputPath, IProgress<int> progress = null)
         {
             if (dbModel == null) throw new ArgumentNullException(nameof(dbModel));
@@ -737,6 +740,9 @@ namespace ScanSharp.Core.Report
 
             var document = new Document(PageSize.A4, 30f, 30f, 30f, 30f);
 
+            var realViolations = dbIssues.Where(i => i.RuleId != "SR_ERR" && i.RuleId != "SR_ENC").ToList();
+            var notAnalyzed = dbIssues.Where(i => i.RuleId == "SR_ERR" || i.RuleId == "SR_ENC").ToList();
+
             using (var fs = new FileStream(outputPath, FileMode.Create, FileAccess.Write))
             {
                 PdfWriter.GetInstance(document, fs);
@@ -745,22 +751,30 @@ namespace ScanSharp.Core.Report
                 try
                 {
                     // 1. Cover Page
-                    AddDatabaseCoverPage(document, dbModel, dbIssues);
+                    AddDatabaseCoverPage(document, dbModel, realViolations, notAnalyzed);
                     progress?.Report(20);
 
                     // 2. Summary
                     document.NewPage();
-                    AddDatabaseSummary(document, dbModel, dbIssues);
-                    progress?.Report(50);
+                    AddDatabaseSummary(document, dbModel, realViolations, notAnalyzed);
+                    progress?.Report(40);
 
                     // 3. Schema details
                     document.NewPage();
                     AddDatabaseSchemaDetails(document, dbModel);
-                    progress?.Report(70);
+                    progress?.Report(60);
 
                     // 4. Detailed Issues
                     document.NewPage();
-                    AddDatabaseDetailedIssues(document, dbIssues, progress);
+                    AddDatabaseDetailedIssues(document, realViolations, progress);
+                    progress?.Report(80);
+
+                    // 5. Objects Not Analyzed
+                    if (notAnalyzed.Count > 0)
+                    {
+                        document.NewPage();
+                        AddDatabaseNotAnalyzedSection(document, notAnalyzed);
+                    }
                     progress?.Report(100);
                 }
                 finally
@@ -771,7 +785,7 @@ namespace ScanSharp.Core.Report
             }
         }
 
-        private void AddDatabaseCoverPage(Document doc, ScanSharp.Core.Models.Database.DatabaseModel dbModel, System.Collections.Generic.List<CodeIssue> dbIssues)
+        private void AddDatabaseCoverPage(Document doc, ScanSharp.Core.Models.Database.DatabaseModel dbModel, System.Collections.Generic.List<CodeIssue> realViolations, System.Collections.Generic.List<CodeIssue> notAnalyzed)
         {
             var spacer = new Paragraph(" ") { SpacingBefore = 60f };
             doc.Add(spacer);
@@ -797,7 +811,8 @@ namespace ScanSharp.Core.Report
             AddInfoRow(infoTable, "Server Version", dbModel.ServerVersion ?? "N/A");
             AddInfoRow(infoTable, "Target Database", dbModel.DatabaseName ?? "N/A");
             AddInfoRow(infoTable, "Analysis Date", DateTime.Now.ToString("dd MMMM yyyy"));
-            AddInfoRow(infoTable, "Total Violations", dbIssues.Count.ToString());
+            AddInfoRow(infoTable, "Total Violations", realViolations.Count.ToString());
+            AddInfoRow(infoTable, "Routines Not Analyzed", notAnalyzed.Count.ToString());
             doc.Add(infoTable);
 
             AddOrangeLine(doc);
@@ -810,12 +825,12 @@ namespace ScanSharp.Core.Report
             doc.Add(footer);
         }
 
-        private void AddDatabaseSummary(Document doc, ScanSharp.Core.Models.Database.DatabaseModel dbModel, System.Collections.Generic.List<CodeIssue> dbIssues)
+        private void AddDatabaseSummary(Document doc, ScanSharp.Core.Models.Database.DatabaseModel dbModel, System.Collections.Generic.List<CodeIssue> realViolations, System.Collections.Generic.List<CodeIssue> notAnalyzed)
         {
             AddSectionHeader(doc, "DATABASE ANALYSIS SUMMARY");
 
             // Stats Cards
-            var statsTable = new PdfPTable(4)
+            var statsTable = new PdfPTable(5)
             {
                 WidthPercentage = 100f,
                 SpacingAfter = 20f
@@ -823,8 +838,37 @@ namespace ScanSharp.Core.Report
             AddStatCard(statsTable, "Total Tables", dbModel.Tables.Count.ToString());
             AddStatCard(statsTable, "Total FKs", dbModel.ForeignKeys.Count.ToString());
             AddStatCard(statsTable, "Total Routines", dbModel.Objects.Count.ToString());
-            AddStatCard(statsTable, "Violations Found", dbIssues.Count.ToString());
+            AddStatCard(statsTable, "Violations Found", realViolations.Count.ToString());
+            AddStatCard(statsTable, "Not Analyzed", notAnalyzed.Count.ToString());
             doc.Add(statsTable);
+
+            int permissionDeniedCount = notAnalyzed.Count(i => i.RuleId == "SR_ERR");
+            int encryptedCount = notAnalyzed.Count(i => i.RuleId == "SR_ENC");
+
+            if (notAnalyzed.Count > 0)
+            {
+                string reasonText = $"Routines Not Analyzed details: {permissionDeniedCount} due to insufficient permissions, {encryptedCount} due to encryption.";
+                var reasonPara = new Paragraph(reasonText, _bodyFont)
+                {
+                    SpacingAfter = 15f
+                };
+                doc.Add(reasonPara);
+            }
+
+            int totalRoutinesCount = dbModel.Objects.Count;
+            if (totalRoutinesCount > 0 && ((double)permissionDeniedCount / totalRoutinesCount) >= 0.8)
+            {
+                var warningBorder = new PdfPTable(1) { WidthPercentage = 100f, SpacingAfter = 15f };
+                var warningCell = new PdfPCell(new Phrase($"WARNING: {permissionDeniedCount} of {totalRoutinesCount} routines could not be analyzed due to insufficient VIEW DEFINITION permissions. Grant this permission to the connecting login and re-scan for a complete analysis.", new Font(Font.FontFamily.HELVETICA, 10f, Font.BOLD, ColorCritical)))
+                {
+                    BackgroundColor = new BaseColor(254, 242, 242), // Light red background
+                    BorderColor = ColorCritical,
+                    BorderWidth = 1f,
+                    Padding = 12f
+                };
+                warningBorder.AddCell(warningCell);
+                doc.Add(warningBorder);
+            }
 
             // Category breakdown
             AddSectionSubHeader(doc, "Violations Breakdown by Severity");
@@ -846,10 +890,49 @@ namespace ScanSharp.Core.Report
             var severities = new[] { Severity.Critical, Severity.High, Severity.Medium, Severity.Low, Severity.Info };
             foreach (var sev in severities)
             {
-                int count = dbIssues.Count(i => i.Severity == sev);
+                int count = realViolations.Count(i => i.Severity == sev);
                 table.AddCell(new PdfPCell(new Phrase(sev.ToString(), _bodyFont)) { Padding = 5f });
                 table.AddCell(new PdfPCell(new Phrase(count.ToString(), _bodyFont)) { Padding = 5f, HorizontalAlignment = Element.ALIGN_CENTER });
             }
+            doc.Add(table);
+        }
+
+        private void AddDatabaseNotAnalyzedSection(Document doc, System.Collections.Generic.List<CodeIssue> notAnalyzed)
+        {
+            AddSectionHeader(doc, "OBJECTS NOT ANALYZED");
+
+            if (notAnalyzed.Count == 0)
+            {
+                doc.Add(new Paragraph("All database routines were successfully analyzed.", _bodyFont));
+                return;
+            }
+
+            var table = new PdfPTable(3)
+            {
+                WidthPercentage = 100f,
+                SpacingAfter = 15f,
+                SplitLate = false
+            };
+            table.SetWidths(new float[] { 3f, 1.5f, 4f });
+
+            foreach (var h in new[] { "Routine Name", "Status", "Detailed Reason" })
+            {
+                var cell = new PdfPCell(new Phrase(h, _whiteHeadingFont)) { BackgroundColor = ColorDarkGrey, Padding = 6f };
+                table.AddCell(cell);
+            }
+
+            bool alt = false;
+            foreach (var issue in notAnalyzed.OrderBy(i => i.FileName))
+            {
+                var bg = alt ? ColorLightGrey : ColorWhite;
+                string status = issue.RuleId == "SR_ENC" ? "Encrypted" : "Permission Denied";
+
+                table.AddCell(new PdfPCell(new Phrase(issue.FileName, _bodyFont)) { BackgroundColor = bg, Padding = 5f });
+                table.AddCell(new PdfPCell(new Phrase(status, _bodyFont)) { BackgroundColor = bg, Padding = 5f });
+                table.AddCell(new PdfPCell(new Phrase(issue.Description, _bodyFont)) { BackgroundColor = bg, Padding = 5f });
+                alt = !alt;
+            }
+
             doc.Add(table);
         }
 

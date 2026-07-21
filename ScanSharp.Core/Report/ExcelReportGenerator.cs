@@ -340,11 +340,14 @@ namespace ScanSharp.Core.Report
         {
             if (dbModel == null) throw new ArgumentNullException(nameof(dbModel));
 
+            var realViolations = dbIssues.Where(i => i.RuleId != "SR_ERR" && i.RuleId != "SR_ENC").ToList();
+            var notAnalyzed = dbIssues.Where(i => i.RuleId == "SR_ERR" || i.RuleId == "SR_ENC").ToList();
+
             using (var package = new ExcelPackage())
             {
                 // 1. Database Summary Sheet
                 var summarySheet = package.Workbook.Worksheets.Add("Database Summary");
-                CreateDatabaseSummarySheet(summarySheet, dbModel, dbIssues);
+                CreateDatabaseSummarySheet(summarySheet, dbModel, realViolations, notAnalyzed);
 
                 // 2. Database Schema Sheet
                 var schemaSheet = package.Workbook.Worksheets.Add("Database Schema");
@@ -352,7 +355,14 @@ namespace ScanSharp.Core.Report
 
                 // 3. Database Violations Sheet
                 var violationsSheet = package.Workbook.Worksheets.Add("Database Violations");
-                CreateDatabaseViolationsSheet(violationsSheet, dbIssues);
+                CreateDatabaseViolationsSheet(violationsSheet, realViolations);
+
+                // 4. Objects Not Analyzed Sheet
+                if (notAnalyzed.Count > 0)
+                {
+                    var notAnalyzedSheet = package.Workbook.Worksheets.Add("Objects Not Analyzed");
+                    CreateDatabaseNotAnalyzedSheet(notAnalyzedSheet, notAnalyzed);
+                }
 
                 FileInfo fi = new FileInfo(outputPath);
                 if (fi.Exists) fi.Delete();
@@ -360,7 +370,7 @@ namespace ScanSharp.Core.Report
             }
         }
 
-        private void CreateDatabaseSummarySheet(ExcelWorksheet sheet, ScanSharp.Core.Models.Database.DatabaseModel dbModel, System.Collections.Generic.List<CodeIssue> dbIssues)
+        private void CreateDatabaseSummarySheet(ExcelWorksheet sheet, ScanSharp.Core.Models.Database.DatabaseModel dbModel, System.Collections.Generic.List<CodeIssue> realViolations, System.Collections.Generic.List<CodeIssue> notAnalyzed)
         {
             sheet.Cells[1, 1].Value = "Database Analysis Summary Report";
             sheet.Cells[1, 1].Style.Font.Size = 16;
@@ -377,15 +387,63 @@ namespace ScanSharp.Core.Report
             sheet.Cells[7, 1].Value = "Total Routines Scanned";
             sheet.Cells[7, 2].Value = dbModel.Objects.Count;
             sheet.Cells[8, 1].Value = "Total SQL Violations";
-            sheet.Cells[8, 2].Value = dbIssues.Count;
+            sheet.Cells[8, 2].Value = realViolations.Count;
+            sheet.Cells[9, 1].Value = "Routines Not Analyzed";
+            sheet.Cells[9, 2].Value = notAnalyzed.Count;
 
-            for (int r = 3; r <= 8; r++)
+            int permissionDeniedCount = notAnalyzed.Count(i => i.RuleId == "SR_ERR");
+            int encryptedCount = notAnalyzed.Count(i => i.RuleId == "SR_ENC");
+
+            sheet.Cells[10, 1].Value = "Not Analyzed (Permissions)";
+            sheet.Cells[10, 2].Value = permissionDeniedCount;
+            sheet.Cells[11, 1].Value = "Not Analyzed (Encrypted)";
+            sheet.Cells[11, 2].Value = encryptedCount;
+
+            for (int r = 3; r <= 11; r++)
             {
                 sheet.Cells[r, 1].Style.Font.Bold = true;
             }
 
+            int totalRoutinesCount = dbModel.Objects.Count;
+            if (totalRoutinesCount > 0 && ((double)permissionDeniedCount / totalRoutinesCount) >= 0.8)
+            {
+                sheet.Cells[13, 1].Value = $"WARNING: {permissionDeniedCount} of {totalRoutinesCount} routines could not be analyzed due to insufficient VIEW DEFINITION permissions. Grant this permission to the connecting login and re-scan for a complete analysis.";
+                sheet.Cells[13, 1, 13, 4].Merge = true;
+                sheet.Cells[13, 1].Style.Font.Color.SetColor(Color.Red);
+                sheet.Cells[13, 1].Style.Font.Bold = true;
+                sheet.Cells[13, 1].Style.Fill.PatternType = ExcelFillStyle.Solid;
+                sheet.Cells[13, 1].Style.Fill.BackgroundColor.SetColor(Color.MistyRose);
+            }
+
             sheet.Column(1).Width = 25;
             sheet.Column(2).Width = 35;
+        }
+
+        private void CreateDatabaseNotAnalyzedSheet(ExcelWorksheet sheet, System.Collections.Generic.List<CodeIssue> notAnalyzed)
+        {
+            string[] headers = { "Routine Name", "Status", "Detailed Reason" };
+            for (int i = 0; i < headers.Length; i++)
+            {
+                sheet.Cells[1, i + 1].Value = headers[i];
+                sheet.Cells[1, i + 1].Style.Fill.PatternType = ExcelFillStyle.Solid;
+                sheet.Cells[1, i + 1].Style.Fill.BackgroundColor.SetColor(ColorTranslator.FromHtml("#1A1A2E"));
+                sheet.Cells[1, i + 1].Style.Font.Color.SetColor(Color.White);
+                sheet.Cells[1, i + 1].Style.Font.Bold = true;
+            }
+
+            int row = 2;
+            foreach (var issue in notAnalyzed.OrderBy(i => i.FileName))
+            {
+                string status = issue.RuleId == "SR_ENC" ? "Encrypted" : "Permission Denied";
+                sheet.Cells[row, 1].Value = issue.FileName;
+                sheet.Cells[row, 2].Value = status;
+                sheet.Cells[row, 3].Value = issue.Description;
+                row++;
+            }
+
+            sheet.Column(1).Width = 40;
+            sheet.Column(2).Width = 20;
+            sheet.Column(3).Width = 60;
         }
 
         private void CreateDatabaseSchemaSheet(ExcelWorksheet sheet, ScanSharp.Core.Models.Database.DatabaseModel dbModel)

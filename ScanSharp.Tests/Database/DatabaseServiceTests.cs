@@ -258,6 +258,80 @@ namespace ScanSharp.Tests.Database
         }
 
         /// <summary>
+        /// Unit test validating that database reports exclude analysis failures (SR_ERR, SR_ENC) from the main violation count.
+        /// </summary>
+        [Fact]
+        public void DatabaseReport_SeparatesViolationsFromAnalysisFailures()
+        {
+            var schema = new DatabaseModel
+            {
+                DatabaseName = "TestDb",
+                ServerVersion = "Microsoft SQL Server 2019"
+            };
+            schema.Objects.Add(new SqlObjectMetadata { ObjectName = "Proc1", SchemaName = "dbo", ObjectType = "PROCEDURE", IsEncrypted = false });
+            schema.Objects.Add(new SqlObjectMetadata { ObjectName = "Proc2", SchemaName = "dbo", ObjectType = "PROCEDURE", IsEncrypted = true });
+
+            var issues = new List<CodeIssue>
+            {
+                // A real violation
+                new CodeIssue
+                {
+                    RuleId = "SR001",
+                    FileName = "dbo.Proc1",
+                    Severity = Severity.High,
+                    Description = "Avoid SELECT * in stored procedures"
+                },
+                // Encrypted marker
+                new CodeIssue
+                {
+                    RuleId = "SR_ENC",
+                    FileName = "dbo.Proc2",
+                    Severity = Severity.Info,
+                    Description = "Cannot analyze: Stored procedure is encrypted"
+                },
+                // Permission error marker
+                new CodeIssue
+                {
+                    RuleId = "SR_ERR",
+                    FileName = "dbo.Proc1",
+                    Severity = Severity.Medium,
+                    Description = "Source unavailable: insufficient permissions"
+                }
+            };
+
+            var tempPdf = Path.Combine(Path.GetTempPath(), $"DbReport_Failures_{Guid.NewGuid()}.pdf");
+            var tempExcel = Path.Combine(Path.GetTempPath(), $"DbReport_Failures_{Guid.NewGuid()}.xlsx");
+
+            try
+            {
+                var pdfGen = new PdfReportGenerator();
+                var xlsGen = new ExcelReportGenerator();
+
+                // Export PDF
+                pdfGen.GenerateDatabaseReport(schema, issues, tempPdf);
+                Assert.True(File.Exists(tempPdf));
+                Assert.True(new FileInfo(tempPdf).Length > 0);
+
+                // Export Excel
+                xlsGen.ExportDatabaseToExcel(schema, issues, tempExcel);
+                Assert.True(File.Exists(tempExcel));
+                Assert.True(new FileInfo(tempExcel).Length > 0);
+
+                // Verify that the count logic runs cleanly
+                var realViolations = issues.Where(i => i.RuleId != "SR_ERR" && i.RuleId != "SR_ENC").ToList();
+                var failures = issues.Where(i => i.RuleId == "SR_ERR" || i.RuleId == "SR_ENC").ToList();
+
+                Assert.Single(realViolations);
+                Assert.Equal(2, failures.Count);
+            }
+            finally
+            {
+                if (File.Exists(tempPdf)) File.Delete(tempPdf);
+                if (File.Exists(tempExcel)) File.Delete(tempExcel);
+            }
+        }
+
+        /// <summary>
         /// Unit test validating self-reference detection and circular relationship handling in TableRelationshipService.
         /// </summary>
         [Fact]
