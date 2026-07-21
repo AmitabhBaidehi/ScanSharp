@@ -185,5 +185,13 @@ namespace ScanSharp.Tests.Rules
                 };
             }
         }
+        [Fact]
+        public void ScannerFactory_GetRulesJsonPath_ResolvesToAppDataAndCopiesDefault()
+        {
+            var rulesPath = ScannerFactory.GetRulesJsonPath();
+            Assert.NotEmpty(rulesPath);
+            Assert.True(File.Exists(rulesPath));
+            Assert.Contains("AppData", rulesPath);
+        }
     }
 }

@@ -103,9 +103,17 @@ namespace ScanSharp.UI.ViewModels
             set { _selectedProfileName = value; OnPropertyChanged(); }
         }
 
+        private HashSet<string> _compiledRuleIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
         public List<string> Categories { get; } = new List<string>
         {
             "All", "Documentation", "DeadCode", "Naming", "Complexity",
+            "Security", "Performance", "AspNet", "SharePoint", "JavaScript", "Css", "Config"
+        };
+
+        public List<string> RuleCategories { get; } = new List<string>
+        {
+            "Documentation", "DeadCode", "Naming", "Complexity",
             "Security", "Performance", "AspNet", "SharePoint", "JavaScript", "Css", "Config"
         };
 
@@ -135,12 +143,27 @@ namespace ScanSharp.UI.ViewModels
             AddRuleCommand      = new RelayCommand(_ => AddNewRule());
             RemoveRuleCommand   = new RelayCommand(
                 _ => RemoveSelectedRule(),
-                _ => SelectedRule != null);
+                _ => SelectedRule != null && !_compiledRuleIds.Contains(SelectedRule.RuleId));
 
             // Seed example profiles on window open in case they haven't been seeded yet
-            string rulesPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "resources", "rules.json");
+            string rulesPath = Core.Scanner.ScannerFactory.GetRulesJsonPath();
             string profilesDir = Core.Scanner.ScannerFactory.GetProfilesDirectory();
             Core.Scanner.ScannerFactory.SeedExampleProfiles(profilesDir, rulesPath);
+
+            // Populate compiled rules list
+            var ruleLoader = new ScanSharp.Core.Rules.RuleLoader();
+            try
+            {
+                var compiledRules = ruleLoader.LoadAll(rulesPath);
+                foreach (var r in compiledRules)
+                {
+                    _compiledRuleIds.Add(r.RuleId);
+                }
+            }
+            catch
+            {
+                // Fail-safe
+            }
 
             // Load profiles
             LoadProfilesList();
@@ -368,7 +391,7 @@ namespace ScanSharp.UI.ViewModels
 
         private void LoadRules()
         {
-            string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "resources", "rules.json");
+            string path = Core.Scanner.ScannerFactory.GetRulesJsonPath();
             if (File.Exists(path))
             {
                 var json   = File.ReadAllText(path);
@@ -411,7 +434,7 @@ namespace ScanSharp.UI.ViewModels
 
         private void Save()
         {
-            string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "resources", "rules.json");
+            string path = Core.Scanner.ScannerFactory.GetRulesJsonPath();
             var config  = new RulesRoot { Rules = _rules.ToList() };
             var json    = JsonConvert.SerializeObject(config, Formatting.Indented);
             File.WriteAllText(path, json);
@@ -445,6 +468,16 @@ namespace ScanSharp.UI.ViewModels
         {
             if (SelectedRule != null)
             {
+                if (_compiledRuleIds.Contains(SelectedRule.RuleId))
+                {
+                    System.Windows.MessageBox.Show(
+                        "Built-in rule '" + SelectedRule.RuleId + "' cannot be deleted. You can disable it by unchecking the 'IsEnabled' checkbox.",
+                        "Delete Blocked",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Warning);
+                    return;
+                }
+
                 var res = System.Windows.MessageBox.Show(
                     "Are you sure you want to remove rule " + SelectedRule.RuleId + "?",
                     "Confirm Delete",

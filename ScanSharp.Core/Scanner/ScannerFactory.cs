@@ -34,6 +34,30 @@ namespace ScanSharp.Core.Scanner
         }
 
         /// <summary>
+        /// Gets the path to the user's AppData directory for rules.json, copying default if not present.
+        /// </summary>
+        public static string GetRulesJsonPath()
+        {
+            string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+            string dir = Path.Combine(appData, "ScanSharp");
+            if (!Directory.Exists(dir))
+            {
+                Directory.CreateDirectory(dir);
+            }
+            string rulesPath = Path.Combine(dir, "rules.json");
+
+            if (!File.Exists(rulesPath))
+            {
+                string defaultPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "resources", "rules.json");
+                if (File.Exists(defaultPath))
+                {
+                    File.Copy(defaultPath, rulesPath);
+                }
+            }
+            return rulesPath;
+        }
+
+        /// <summary>
         /// Creates a SolutionScanner configured with rules loaded from rules.json and
         /// any active profile filters applied.
         /// </summary>
@@ -61,8 +85,7 @@ namespace ScanSharp.Core.Scanner
 
             if (string.IsNullOrEmpty(rulesPath))
             {
-                // Path relative to the executable fallback
-                rulesPath = System.IO.Path.Combine(System.AppDomain.CurrentDomain.BaseDirectory, "resources", "rules.json");
+                rulesPath = GetRulesJsonPath();
             }
 
             // Seed example profiles in AppData directory
