@@ -8,6 +8,7 @@
 
     <Window.Resources>
         <c:ValueToVisibilityConverter x:Key="ValToVis"/>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
     </Window.Resources>
 
     <Window.DataContext>
@@ -136,7 +137,14 @@
                             <TextBox Text="{Binding SelectedRule.Description, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" AcceptsReturn="True" Height="60" Margin="0,0,0,15" Padding="5"/>
 
                             <TextBlock Text="Recommendation" FontSize="11" Foreground="#6B7280" Margin="0,0,0,4"/>
-                            <TextBox Text="{Binding SelectedRule.Recommendation, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" AcceptsReturn="True" Height="60" Padding="5"/>
+                            <TextBox Text="{Binding SelectedRule.Recommendation, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" AcceptsReturn="True" Height="60" Margin="0,0,0,15" Padding="5"/>
+
+                            <!-- Pattern (visible only for custom rules) -->
+                            <StackPanel Visibility="{Binding IsCustomRuleSelected, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="Regex Search Pattern" FontSize="11" Foreground="#6B7280" Margin="0,0,0,4"/>
+                                <TextBox Text="{Binding SelectedRule.Pattern, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,5" Padding="5"/>
+                                <TextBlock Text="Example: TODO:\s*\w+ (matches TODO comments)" FontSize="10" Foreground="#9CA3AF" Margin="0,0,0,15" FontStyle="Italic"/>
+                            </StackPanel>
                         </StackPanel>
                     </ScrollViewer>
 

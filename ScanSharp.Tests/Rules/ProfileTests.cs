@@ -193,5 +193,60 @@ namespace ScanSharp.Tests.Rules
             Assert.True(File.Exists(rulesPath));
             Assert.Contains("AppData", rulesPath);
         }
+
+        [Fact]
+        public void RuleLoader_LoadsCustomRegexRuleDynamically()
+        {
+            var tempDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+            Directory.CreateDirectory(tempDir);
+            try
+            {
+                var rulesJsonPath = Path.Combine(tempDir, "rules.json");
+                var config = new
+                {
+                    Rules = new[]
+                    {
+                        new {
+                            RuleId = "CUSTOM_TODO",
+                            Category = "Security",
+                            Severity = "Medium",
+                            Description = "Catch custom TODO comments",
+                            Recommendation = "Review custom TODO comments",
+                            Pattern = "CUSTOM-TODO:\\s*\\w+",
+                            Enabled = true,
+                            FixExample = ""
+                        }
+                    }
+                };
+                File.WriteAllText(rulesJsonPath, Newtonsoft.Json.JsonConvert.SerializeObject(config));
+
+                var ruleLoader = new RuleLoader();
+                var rules = ruleLoader.LoadAll(rulesJsonPath);
+
+                var customRule = rules.FirstOrDefault(r => r.RuleId == "CUSTOM_TODO");
+                Assert.NotNull(customRule);
+                Assert.True(customRule.IsEnabled);
+                Assert.Equal("CUSTOM_TODO", customRule.RuleId);
+                Assert.Equal("Security", customRule.Category);
+                Assert.Equal(Severity.Medium, customRule.Severity);
+
+                // Verify it actually executes
+                var fileContext = new FileContext
+                {
+                    FilePath = "test.cs",
+                    RawContent = "// CUSTOM-TODO: fix this immediately\n",
+                    FileType = "cs",
+                    Lines = new[] { "// CUSTOM-TODO: fix this immediately" }
+                };
+                var issues = customRule.Analyze(fileContext);
+                Assert.Single(issues);
+                Assert.Equal("CUSTOM_TODO", issues[0].RuleId);
+                Assert.Equal(1, issues[0].LineNumber);
+            }
+            finally
+            {
+                Directory.Delete(tempDir, true);
+            }
+        }
     }
 }

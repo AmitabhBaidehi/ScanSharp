@@ -77,6 +77,33 @@ namespace ScanSharp.Core.Rules
                 }
             }
 
+            var compiledIds = new HashSet<string>(ruleInstances.Select(r => r.RuleId), StringComparer.OrdinalIgnoreCase);
+            foreach (var cfg in config.Rules)
+            {
+                if (!compiledIds.Contains(cfg.RuleId) && !string.IsNullOrWhiteSpace(cfg.Pattern))
+                {
+                    var customRule = new GenericRegexRule();
+                    customRule.SetId(cfg.RuleId);
+                    customRule.SetDescription(cfg.Description);
+                    customRule.SetCategory(string.IsNullOrWhiteSpace(cfg.Category) ? "Security" : cfg.Category);
+                    customRule.Pattern = cfg.Pattern;
+                    customRule.Message = cfg.Recommendation;
+                    customRule.IsEnabled = cfg.Enabled;
+                    customRule.SuggestedFix = cfg.FixExample;
+
+                    if (!string.IsNullOrWhiteSpace(cfg.Severity))
+                    {
+                        Severity parsedSeverity;
+                        if (Enum.TryParse(cfg.Severity, true, out parsedSeverity))
+                        {
+                            customRule.DefaultSeverity = parsedSeverity;
+                        }
+                    }
+
+                    ruleInstances.Add(customRule);
+                }
+            }
+
             return ruleInstances.OrderBy(r => r.RuleId).ToList();
         }
 
@@ -151,6 +178,9 @@ namespace ScanSharp.Core.Rules
 
             [JsonProperty("FixExample")]
             public string FixExample { get; set; } = string.Empty;
+
+            [JsonProperty("Pattern")]
+            public string Pattern { get; set; } = string.Empty;
 
             [JsonProperty("Enabled")]
             public bool Enabled { get; set; } = true;

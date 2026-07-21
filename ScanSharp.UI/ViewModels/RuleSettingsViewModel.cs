@@ -22,6 +22,8 @@ namespace ScanSharp.UI.ViewModels
         private string _description = string.Empty;
         private string _recommendation = string.Empty;
 
+        private string _pattern = string.Empty;
+
         public string RuleId
         {
             get => _ruleId;
@@ -50,6 +52,12 @@ namespace ScanSharp.UI.ViewModels
         {
             get => _recommendation;
             set { _recommendation = value; OnPropertyChanged(); }
+        }
+
+        public string Pattern
+        {
+            get => _pattern;
+            set { _pattern = value; OnPropertyChanged(); }
         }
 
         public bool IsEnabled
@@ -81,8 +89,15 @@ namespace ScanSharp.UI.ViewModels
         public RuleSettingItem SelectedRule
         {
             get => _selectedRule;
-            set { _selectedRule = value; OnPropertyChanged(); }
+            set
+            {
+                _selectedRule = value;
+                OnPropertyChanged();
+                OnPropertyChanged("IsCustomRuleSelected");
+            }
         }
+
+        public bool IsCustomRuleSelected => SelectedRule != null && !_compiledRuleIds.Contains(SelectedRule.RuleId);
 
         public string SelectedCategory
         {
@@ -97,10 +112,20 @@ namespace ScanSharp.UI.ViewModels
 
         public ObservableCollection<string> Profiles => _profiles;
 
+        private bool _isLoadingProfile = false;
+
         public string SelectedProfileName
         {
             get => _selectedProfileName;
-            set { _selectedProfileName = value; OnPropertyChanged(); }
+            set
+            {
+                _selectedProfileName = value;
+                OnPropertyChanged();
+                if (!_isLoadingProfile)
+                {
+                    LoadProfile(false);
+                }
+            }
         }
 
         private HashSet<string> _compiledRuleIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -168,48 +193,56 @@ namespace ScanSharp.UI.ViewModels
             // Load profiles
             LoadProfilesList();
 
-            LoadProfileCommand = new RelayCommand(_ => LoadProfile());
+            LoadProfileCommand = new RelayCommand(_ => LoadProfile(true));
             SaveProfileCommand = new RelayCommand(_ => SaveCurrentAsProfile());
             DeleteProfileCommand = new RelayCommand(_ => DeleteProfile());
         }
 
         private void LoadProfilesList()
         {
-            _profiles.Clear();
-            _profiles.Add("All Rules");
-
-            string profilesDir = Core.Scanner.ScannerFactory.GetProfilesDirectory();
-            if (Directory.Exists(profilesDir))
+            _isLoadingProfile = true;
+            try
             {
-                foreach (var file in Directory.GetFiles(profilesDir, "*.json"))
+                _profiles.Clear();
+                _profiles.Add("All Rules");
+
+                string profilesDir = Core.Scanner.ScannerFactory.GetProfilesDirectory();
+                if (Directory.Exists(profilesDir))
                 {
-                    try
+                    foreach (var file in Directory.GetFiles(profilesDir, "*.json"))
                     {
-                        var json = File.ReadAllText(file);
-                        var profile = JsonConvert.DeserializeObject<Core.Models.ProfileModel>(json);
-                        if (profile != null && !string.IsNullOrEmpty(profile.ProfileName))
+                        try
                         {
-                            _profiles.Add(profile.ProfileName);
+                            var json = File.ReadAllText(file);
+                            var profile = JsonConvert.DeserializeObject<Core.Models.ProfileModel>(json);
+                            if (profile != null && !string.IsNullOrEmpty(profile.ProfileName))
+                            {
+                                _profiles.Add(profile.ProfileName);
+                            }
+                        }
+                        catch
+                        {
+                            // Ignore
                         }
                     }
-                    catch
-                    {
-                        // Ignore
-                    }
+                }
+
+                if (Core.Scanner.ScannerFactory.ActiveProfile != null)
+                {
+                    SelectedProfileName = Core.Scanner.ScannerFactory.ActiveProfile.ProfileName;
+                }
+                else
+                {
+                    SelectedProfileName = "All Rules";
                 }
             }
-
-            if (Core.Scanner.ScannerFactory.ActiveProfile != null)
+            finally
             {
-                SelectedProfileName = Core.Scanner.ScannerFactory.ActiveProfile.ProfileName;
-            }
-            else
-            {
-                SelectedProfileName = "All Rules";
+                _isLoadingProfile = false;
             }
         }
 
-        private void LoadProfile()
+        private void LoadProfile(bool showMessage = false)
         {
             if (string.IsNullOrEmpty(SelectedProfileName) || SelectedProfileName == "All Rules")
             {
@@ -219,7 +252,10 @@ namespace ScanSharp.UI.ViewModels
                     rule.IsEnabled = true;
                 }
                 _rulesView.Refresh();
-                System.Windows.MessageBox.Show("Profile 'All Rules' loaded. Session-level filters cleared.", "Profile Loaded", MessageBoxButton.OK, MessageBoxImage.Information);
+                if (showMessage)
+                {
+                    System.Windows.MessageBox.Show("Profile 'All Rules' loaded. Session-level filters cleared.", "Profile Loaded", MessageBoxButton.OK, MessageBoxImage.Information);
+                }
                 return;
             }
 
@@ -239,7 +275,10 @@ namespace ScanSharp.UI.ViewModels
                             rule.IsEnabled = profile.EnabledRuleIds.Contains(rule.RuleId);
                         }
                         _rulesView.Refresh();
-                        System.Windows.MessageBox.Show($"Profile '{profile.ProfileName}' loaded successfully for this session.", "Profile Loaded", MessageBoxButton.OK, MessageBoxImage.Information);
+                        if (showMessage)
+                        {
+                            System.Windows.MessageBox.Show($"Profile '{profile.ProfileName}' loaded successfully for this session.", "Profile Loaded", MessageBoxButton.OK, MessageBoxImage.Information);
+                        }
                     }
                 }
                 catch (Exception ex)
@@ -457,6 +496,7 @@ namespace ScanSharp.UI.ViewModels
                 Severity       = "Medium",
                 Description    = "New rule description",
                 Recommendation = "Recommendation logic",
+                Pattern        = "TODO: regex pattern",
                 IsEnabled      = true
             };
             _rules.Add(newRule);
