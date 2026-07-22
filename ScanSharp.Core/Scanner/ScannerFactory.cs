@@ -166,3 +166,9 @@ namespace ScanSharp.Core.Scanner
         }
     }
 }
+
+// TRIGGER-CUSTOM-RULE: manual_verify_matching_success
+
+// TRIGGER-CUSTOM-RULE: ui_automation_matching_success
+
+// TRIGGER-CUSTOM-RULE: ui_automation_matching_success

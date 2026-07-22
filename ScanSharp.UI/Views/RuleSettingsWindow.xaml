@@ -119,13 +119,13 @@
                     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                         <StackPanel Visibility="{Binding SelectedRule, Converter={StaticResource ValToVis}}">
                             <TextBlock Text="Rule ID" FontSize="11" Foreground="#6B7280" Margin="0,0,0,4"/>
-                            <TextBox Text="{Binding SelectedRule.RuleId, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,15" Padding="5"/>
+                            <TextBox x:Name="RuleIdTxt" Text="{Binding SelectedRule.RuleId, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,15" Padding="5"/>
 
                             <TextBlock Text="Category" FontSize="11" Foreground="#6B7280" Margin="0,0,0,4"/>
-                            <ComboBox ItemsSource="{Binding RuleCategories}" SelectedItem="{Binding SelectedRule.Category, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,15"/>
+                            <ComboBox x:Name="CategoryCb" ItemsSource="{Binding RuleCategories}" SelectedItem="{Binding SelectedRule.Category, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,15"/>
 
                             <TextBlock Text="Severity" FontSize="11" Foreground="#6B7280" Margin="0,0,0,4"/>
-                            <ComboBox SelectedItem="{Binding SelectedRule.Severity, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,15">
+                            <ComboBox x:Name="SeverityCb" SelectedItem="{Binding SelectedRule.Severity, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,15">
                                 <System:String xmlns:System="clr-namespace:System;assembly=mscorlib">Critical</System:String>
                                 <System:String xmlns:System="clr-namespace:System;assembly=mscorlib">High</System:String>
                                 <System:String xmlns:System="clr-namespace:System;assembly=mscorlib">Medium</System:String>
@@ -134,15 +134,15 @@
                             </ComboBox>
 
                             <TextBlock Text="Description" FontSize="11" Foreground="#6B7280" Margin="0,0,0,4"/>
-                            <TextBox Text="{Binding SelectedRule.Description, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" AcceptsReturn="True" Height="60" Margin="0,0,0,15" Padding="5"/>
+                            <TextBox x:Name="DescriptionTxt" Text="{Binding SelectedRule.Description, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" AcceptsReturn="True" Height="60" Margin="0,0,0,15" Padding="5"/>
 
                             <TextBlock Text="Recommendation" FontSize="11" Foreground="#6B7280" Margin="0,0,0,4"/>
-                            <TextBox Text="{Binding SelectedRule.Recommendation, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" AcceptsReturn="True" Height="60" Margin="0,0,0,15" Padding="5"/>
+                            <TextBox x:Name="RecommendationTxt" Text="{Binding SelectedRule.Recommendation, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" AcceptsReturn="True" Height="60" Margin="0,0,0,15" Padding="5"/>
 
                             <!-- Pattern (visible only for custom rules) -->
                             <StackPanel Visibility="{Binding IsCustomRuleSelected, Converter={StaticResource BoolToVis}}">
                                 <TextBlock Text="Regex Search Pattern" FontSize="11" Foreground="#6B7280" Margin="0,0,0,4"/>
-                                <TextBox Text="{Binding SelectedRule.Pattern, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,5" Padding="5"/>
+                                <TextBox x:Name="PatternTxt" Text="{Binding SelectedRule.Pattern, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,5" Padding="5"/>
                                 <TextBlock Text="Example: TODO:\s*\w+ (matches TODO comments)" FontSize="10" Foreground="#9CA3AF" Margin="0,0,0,15" FontStyle="Italic"/>
                             </StackPanel>
                         </StackPanel>
@@ -159,7 +159,7 @@
         <!-- FOOTER -->
         <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,30,0,0">
             <Button Content="Cancel" Style="{StaticResource SidebarButton}" Click="CancelButton_Click" Width="100"/>
-            <Button Content="Save Settings" Style="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" Click="SaveButton_Click" Width="180" Margin="10,0,0,0"/>
+            <Button x:Name="SaveSettingsBtn" Content="Save Settings" Style="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" Click="SaveButton_Click" Width="180" Margin="10,0,0,0"/>
         </StackPanel>
     </Grid>
 </Window>

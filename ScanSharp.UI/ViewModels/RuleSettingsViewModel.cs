@@ -60,6 +60,7 @@ namespace ScanSharp.UI.ViewModels
             set { _pattern = value; OnPropertyChanged(); }
         }
 
+        [JsonProperty("Enabled")]
         public bool IsEnabled
         {
             get => _isEnabled;
@@ -75,6 +76,7 @@ namespace ScanSharp.UI.ViewModels
 
     public class RuleSettingsViewModel : INotifyPropertyChanged
     {
+        private bool _isDirty = false;
         private ObservableCollection<RuleSettingItem> _rules =
             new ObservableCollection<RuleSettingItem>();
         private ICollectionView _rulesView;
@@ -244,12 +246,47 @@ namespace ScanSharp.UI.ViewModels
 
         private void LoadProfile(bool showMessage = false)
         {
+            if (!_isLoadingProfile && _isDirty)
+            {
+                var result = System.Windows.MessageBox.Show(
+                    "You have unsaved changes. Do you want to discard them and switch profile?",
+                    "Unsaved Changes",
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Warning);
+                if (result == MessageBoxResult.No)
+                {
+                    _isLoadingProfile = true;
+                    try
+                    {
+                        if (Core.Scanner.ScannerFactory.ActiveProfile != null)
+                            SelectedProfileName = Core.Scanner.ScannerFactory.ActiveProfile.ProfileName;
+                        else
+                            SelectedProfileName = "All Rules";
+                    }
+                    finally
+                    {
+                        _isLoadingProfile = false;
+                    }
+                    return;
+                }
+            }
+
+            _isDirty = false;
+
             if (string.IsNullOrEmpty(SelectedProfileName) || SelectedProfileName == "All Rules")
             {
                 Core.Scanner.ScannerFactory.ActiveProfile = null;
-                foreach (var rule in _rules)
+                _isLoadingProfile = true;
+                try
                 {
-                    rule.IsEnabled = true;
+                    foreach (var rule in _rules)
+                    {
+                        rule.IsEnabled = true;
+                    }
+                }
+                finally
+                {
+                    _isLoadingProfile = false;
                 }
                 _rulesView.Refresh();
                 if (showMessage)
@@ -270,9 +307,17 @@ namespace ScanSharp.UI.ViewModels
                     if (profile != null)
                     {
                         Core.Scanner.ScannerFactory.ActiveProfile = profile;
-                        foreach (var rule in _rules)
+                        _isLoadingProfile = true;
+                        try
                         {
-                            rule.IsEnabled = profile.EnabledRuleIds.Contains(rule.RuleId);
+                            foreach (var rule in _rules)
+                            {
+                                rule.IsEnabled = profile.EnabledRuleIds.Contains(rule.RuleId);
+                            }
+                        }
+                        finally
+                        {
+                            _isLoadingProfile = false;
                         }
                         _rulesView.Refresh();
                         if (showMessage)
@@ -439,7 +484,10 @@ namespace ScanSharp.UI.ViewModels
                 {
                     _rules.Clear();
                     foreach (var rule in config.Rules)
+                    {
+                        rule.PropertyChanged += Rule_PropertyChanged;
                         _rules.Add(rule);
+                    }
 
                     if (Core.Scanner.ScannerFactory.ActiveProfile != null)
                     {
@@ -450,6 +498,7 @@ namespace ScanSharp.UI.ViewModels
                     }
 
                     _rulesView.Refresh();
+                    _isDirty = false;
                 }
             }
         }
@@ -477,6 +526,7 @@ namespace ScanSharp.UI.ViewModels
             var config  = new RulesRoot { Rules = _rules.ToList() };
             var json    = JsonConvert.SerializeObject(config, Formatting.Indented);
             File.WriteAllText(path, json);
+            _isDirty = false;
 
             System.Windows.MessageBox.Show("Settings saved successfully.", "Success",
                 MessageBoxButton.OK, MessageBoxImage.Information);
@@ -499,7 +549,9 @@ namespace ScanSharp.UI.ViewModels
                 Pattern        = "TODO: regex pattern",
                 IsEnabled      = true
             };
+            newRule.PropertyChanged += Rule_PropertyChanged;
             _rules.Add(newRule);
+            _isDirty = true;
             SelectedRule = newRule;
             _rulesView.Refresh();
         }
@@ -526,7 +578,9 @@ namespace ScanSharp.UI.ViewModels
 
                 if (res == MessageBoxResult.Yes)
                 {
+                    SelectedRule.PropertyChanged -= Rule_PropertyChanged;
                     _rules.Remove(SelectedRule);
+                    _isDirty = true;
                     SelectedRule = null;
                     _rulesView.Refresh();
                 }
@@ -536,6 +590,14 @@ namespace ScanSharp.UI.ViewModels
         private class RulesRoot
         {
             public List<RuleSettingItem> Rules { get; set; } = new List<RuleSettingItem>();
+        }
+
+        private void Rule_PropertyChanged(object sender, PropertyChangedEventArgs e)
+        {
+            if (!_isLoadingProfile)
+            {
+                _isDirty = true;
+            }
         }
 
         public event PropertyChangedEventHandler PropertyChanged;

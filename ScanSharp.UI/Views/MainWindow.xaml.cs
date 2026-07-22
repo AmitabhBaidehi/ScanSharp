@@ -86,6 +86,30 @@ namespace ScanSharp.UI.Views
                     _settingsService.MarkTourAsSeen(_appDataPath);
                 }
             }
+
+            // Check for command line arguments to auto-load folder on startup
+            string[] args = Environment.GetCommandLineArgs();
+            try
+            {
+                System.IO.File.WriteAllText("CommandLineArgs.log", "Args length: " + args.Length + "\r\n" + string.Join("\r\n", args));
+                if (args.Length > 1)
+                {
+                    string targetDir = args[1];
+                    bool exists = System.IO.Directory.Exists(targetDir);
+                    System.IO.File.AppendAllText("CommandLineArgs.log", "\r\nTarget dir: " + targetDir + " Exists: " + exists);
+                    if (exists)
+                    {
+                        if (DataContext is ViewModels.MainViewModel vm)
+                        {
+                            vm.DroppedFolderCommand.Execute(targetDir);
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                System.IO.File.AppendAllText("CommandLineArgs.log", "\r\nError: " + ex);
+            }
         }
 
         private void StartTour()
