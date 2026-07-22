@@ -79,5 +79,41 @@
     "Description": "WHERE clause filters on a column that is not part of any primary key, foreign key, or table index.",
     "Recommendation": "Verify if a database index is needed on this column to improve query execution speed and scan efficiency.",
     "FixExample": "-- Create an index on the targeted filter column:\nCREATE INDEX IX_Customers_Status ON Customers(Status);"
+  },
+  {
+    "RuleId": "SR010",
+    "Name": "UPDATE/DELETE Without WHERE Clause",
+    "Category": "Reliability",
+    "Severity": "Critical",
+    "Description": "UPDATE or DELETE statement is missing a WHERE clause, risking accidental full-table data modification or loss.",
+    "Recommendation": "Add an explicit WHERE clause to restrict UPDATE or DELETE statements. Use TRUNCATE TABLE for intentional full-table truncation.",
+    "FixExample": "-- Instead of:\nUPDATE Customers SET Status = 'Inactive';\n\n-- Use:\nUPDATE Customers SET Status = 'Inactive' WHERE CustomerID = @Id;"
+  },
+  {
+    "RuleId": "SR011",
+    "Name": "Wildcard Leading LIKE Pattern",
+    "Category": "Performance",
+    "Severity": "Medium",
+    "Description": "WHERE or JOIN clause contains a leading wildcard LIKE pattern (e.g. '%value'), preventing index seek operations.",
+    "Recommendation": "Avoid leading wildcards in LIKE expressions (e.g., use 'value%' instead of '%value') to allow SQL Server to use index seeks.",
+    "FixExample": "-- Instead of:\nSELECT * FROM Customers WHERE CustomerName LIKE '%Smith';\n\n-- Use:\nSELECT * FROM Customers WHERE CustomerName LIKE 'Smith%';"
+  },
+  {
+    "RuleId": "SR012",
+    "Name": "Implicit Column Type Conversion",
+    "Category": "Performance",
+    "Severity": "Medium",
+    "Description": "Implicit column type conversion in WHERE or JOIN clause comparison forces an index scan.",
+    "Recommendation": "Ensure parameter or literal data types match table column data types (e.g. use N'literal' for NVARCHAR columns, or match numeric types).",
+    "FixExample": "-- Instead of:\nSELECT * FROM Customers WHERE NationalID = '12345'; -- string vs numeric\n\n-- Use:\nSELECT * FROM Customers WHERE NationalID = N'12345';"
+  },
+  {
+    "RuleId": "SR013",
+    "Name": "Dangerous Extended Procedure Usage",
+    "Category": "Security",
+    "Severity": "Critical",
+    "Description": "Call to dangerous extended procedure or ad-hoc query (xp_cmdshell, sp_OACreate, sp_OAMethod, OPENROWSET) detected.",
+    "Recommendation": "Avoid calling OS shell/COM extended stored procedures (xp_cmdshell, sp_OA*) or ad-hoc OPENROWSET queries. Use CLR assemblies or secure API integrations.",
+    "FixExample": "-- Remove xp_cmdshell calls and use SQL Server Agent jobs or secure external integration service."
   }
 ]

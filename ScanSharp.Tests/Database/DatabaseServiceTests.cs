@@ -446,8 +446,13 @@ namespace ScanSharp.Tests.Database
                         CREATE TABLE Customers (
                             CustomerID INT PRIMARY KEY,
                             CustomerName VARCHAR(100) NOT NULL,
-                            Email VARCHAR(100) NULL
+                            Email VARCHAR(100) NULL,
+                            NationalID NVARCHAR(50) NULL
                         );
+                    END
+                    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Customers') AND name = 'NationalID')
+                    BEGIN
+                        ALTER TABLE Customers ADD NationalID NVARCHAR(50) NULL;
                     END";
                 using (var cmd = new SqlCommand(table1Sql, dbConn))
                 {
@@ -650,6 +655,32 @@ namespace ScanSharp.Tests.Database
                               AND dbo.CalculateDiscount(CustomerID) > 10;
                         END');";
                 using (var cmd = new SqlCommand(newAntiPatternProcSql, dbConn))
+                {
+                    cmd.ExecuteNonQuery();
+                }
+
+                // Create PhaseG2_AntiPatternProcedure (containing SR010, SR011, SR012, SR013 anti-patterns)
+                var phaseG2ProcSql = @"
+                    IF EXISTS (SELECT * FROM sys.objects WHERE type = 'P' AND name = 'PhaseG2_AntiPatternProcedure')
+                        DROP PROCEDURE PhaseG2_AntiPatternProcedure;
+                    EXEC('
+                    CREATE PROCEDURE PhaseG2_AntiPatternProcedure
+                            @CustName VARCHAR(100)
+                        AS
+                        BEGIN
+                            -- 1. SR010: UPDATE without WHERE
+                            UPDATE Customers SET Email = ''test@domain.com'';
+
+                            -- 2. SR011: Wildcard leading LIKE
+                            SELECT * FROM Customers WHERE CustomerName LIKE ''%Smith%'';
+
+                            -- 3. SR012: Implicit type conversion (NVARCHAR NationalID vs non-Unicode string)
+                            SELECT * FROM Customers WHERE NationalID = ''12345'';
+
+                            -- 4. SR013: Dangerous extended proc call
+                            EXEC xp_cmdshell ''dir'';
+                        END');";
+                using (var cmd = new SqlCommand(phaseG2ProcSql, dbConn))
                 {
                     cmd.ExecuteNonQuery();
                 }
