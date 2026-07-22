@@ -904,10 +904,10 @@
       "RuleId": "CR103",
       "Category": "Performance",
       "Severity": "High",
-      "Description": "HttpClient instantiated per-request or in using statement: causes socket exhaustion (use IHttpClientFactory or singleton).",
-      "Recommendation": "Reuse HttpClient instances via static/singleton lifetime or use IHttpClientFactory to prevent socket exhaustion under high load.",
+      "Description": "HttpClient instantiated inside method or using statement: causes socket exhaustion under load in .NET Framework 4.8.",
+      "Recommendation": "Declare a static or singleton HttpClient instance (e.g. 'private static readonly HttpClient _client = new HttpClient();') and reuse it across requests.",
       "Enabled": true,
-      "FixExample": "Fix: Declare private static readonly HttpClient _client = new HttpClient(); or inject IHttpClientFactory."
+      "FixExample": "Fix: Declare 'private static readonly HttpClient _client = new HttpClient();' at class level and reuse _client instead of 'using (var client = new HttpClient())'."
     }
   ]
 }

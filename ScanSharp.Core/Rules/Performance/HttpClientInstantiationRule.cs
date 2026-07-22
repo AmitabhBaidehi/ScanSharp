@@ -10,7 +10,7 @@ namespace ScanSharp.Core.Rules.Performance
 {
     /// <summary>
     /// CR103 — HttpClient Instantiation Anti-Pattern.
-    /// Flags HttpClient instantiated per-request or inside using statements (causes socket exhaustion).
+    /// Flags HttpClient instantiated inside methods or using statements (causes socket exhaustion in .NET Framework 4.8).
     /// </summary>
     public class HttpClientInstantiationRule : CodeReviewRuleBase
     {
@@ -18,10 +18,10 @@ namespace ScanSharp.Core.Rules.Performance
         public override string RuleId => "CR103";
 
         /// <inheritdoc/>
-        public override string Description => "HttpClient instantiated per-request or in using statement: causes socket exhaustion (use IHttpClientFactory or singleton).";
+        public override string Description => "HttpClient instantiated inside method or using statement: causes socket exhaustion under load in .NET Framework 4.8.";
 
         /// <inheritdoc/>
-        protected override string Recommendation => "Reuse HttpClient instances via static/singleton lifetime or use IHttpClientFactory to prevent socket exhaustion under high load.";
+        protected override string Recommendation => "Declare a static or singleton HttpClient instance (e.g. 'private static readonly HttpClient _client = new HttpClient();') and reuse it across requests.";
 
         /// <inheritdoc/>
         public override string Category => IssueTypeConstants.Performance;
@@ -46,13 +46,13 @@ namespace ScanSharp.Core.Rules.Performance
                 var typeStr = creation.Type.ToString();
                 if (typeStr == "HttpClient" || typeStr.EndsWith(".HttpClient"))
                 {
-                    // Check if instantiated inside a method (local variable or using block) rather than a field initializer
+                    // Check if instantiated inside a method (local variable or using block) rather than a static/field initializer
                     var enclosingMethod = creation.Ancestors().OfType<MethodDeclarationSyntax>().FirstOrDefault();
                     if (enclosingMethod != null)
                     {
                         var lineNum = creation.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
                         issues.Add(CreateIssue(context, lineNum, 
-                            description: "HttpClient instantiation inside method: instantiating HttpClient per-request or in using blocks causes socket exhaustion. Reuse a single instance or use IHttpClientFactory."));
+                            description: "HttpClient socket exhaustion risk: HttpClient instantiated inside a method or using block. Reuse a static/singleton HttpClient instance (e.g., 'private static readonly HttpClient _client = new HttpClient();')."));
                     }
                 }
             }
