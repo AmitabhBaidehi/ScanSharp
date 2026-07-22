@@ -94,7 +94,8 @@ namespace ScanSharp.Core.Scanner
             var filesToScan = solution.Projects.SelectMany(p => p.Files.Select(f => new { Path = f, Project = p.ProjectName })).ToList();
             var totalFiles = filesToScan.Count;
             var scanned = 0;
-            var semaphore = new SemaphoreSlim(Environment.ProcessorCount * 2);
+            int maxConcurrency = Math.Max(2, Math.Min(Environment.ProcessorCount * 2, 8));
+            var semaphore = new SemaphoreSlim(maxConcurrency);
 
             var tasks = filesToScan.Select(async file =>
             {
