@@ -863,6 +863,51 @@
       "Recommendation": "Use secure cryptographic algorithms (e.g., SHA256, SHA512, AES) and secure randomness (RandomNumberGenerator).",
       "Enabled": true,
       "FixExample": "Fix: Use secure cryptography: var sha = SHA256.Create(); or RandomNumberGenerator.Create();"
+    },
+    {
+      "RuleId": "CR099",
+      "Category": "Security",
+      "Severity": "Critical",
+      "Description": "Insecure deserialization detected: BinaryFormatter or dangerous TypeNameHandling settings in Newtonsoft.Json.",
+      "Recommendation": "Avoid BinaryFormatter (deprecated and insecure). Use System.Text.Json or Newtonsoft.Json with TypeNameHandling.None.",
+      "Enabled": true,
+      "FixExample": "Fix: Use System.Text.Json.JsonSerializer.Deserialize<T>(json) or set Newtonsoft.Json TypeNameHandling.None."
+    },
+    {
+      "RuleId": "CR100",
+      "Category": "Security",
+      "Severity": "Critical",
+      "Description": "Insecure ViewState security configuration: EnableViewStateMac=\"false\" or viewStateEncryptionMode=\"Never\".",
+      "Recommendation": "Enable ViewState MAC validation and encryption in web.config or Page directives to prevent ViewState tampering & RCE.",
+      "Enabled": true,
+      "FixExample": "Fix: Set enableViewStateMac=\"true\" and viewStateEncryptionMode=\"Always\" in web.config or ASPX directives."
+    },
+    {
+      "RuleId": "CR101",
+      "Category": "SharePoint",
+      "Severity": "High",
+      "Description": "CAML query built via string concatenation: vulnerable to CAML injection.",
+      "Recommendation": "Use parameterized CAML values or SPQuery string formatting wrappers instead of concatenating raw user strings into XML query strings.",
+      "Enabled": true,
+      "FixExample": "Fix: Format XML values using SPUtility or SPQuery helpers rather than string + concatenation."
+    },
+    {
+      "RuleId": "CR102",
+      "Category": "SharePoint",
+      "Severity": "Medium",
+      "Description": "SPQuery constructed without an explicit RowLimit property set: risks unbounded list query execution.",
+      "Recommendation": "Always set query.RowLimit = <uint> on SPQuery instances to prevent unbounded list scans and List View Threshold errors.",
+      "Enabled": true,
+      "FixExample": "Fix: Assign query.RowLimit = 100; on your SPQuery instance before calling GetItems()."
+    },
+    {
+      "RuleId": "CR103",
+      "Category": "Performance",
+      "Severity": "High",
+      "Description": "HttpClient instantiated per-request or in using statement: causes socket exhaustion (use IHttpClientFactory or singleton).",
+      "Recommendation": "Reuse HttpClient instances via static/singleton lifetime or use IHttpClientFactory to prevent socket exhaustion under high load.",
+      "Enabled": true,
+      "FixExample": "Fix: Declare private static readonly HttpClient _client = new HttpClient(); or inject IHttpClientFactory."
     }
   ]
 }
