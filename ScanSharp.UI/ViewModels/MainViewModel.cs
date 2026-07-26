@@ -20,7 +20,7 @@ namespace ScanSharp.UI.ViewModels
     /// </summary>
     public class MainViewModel : INotifyPropertyChanged
     {
-        private const int PipelineTimeoutMinutes = 2;
+        private const int PipelineTimeoutMinutes = 240; // 4 hours for large enterprise scans
         private static readonly object LogSync = new object();
         private static readonly string PipelineLogPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ScanSharp_Pipeline.log");
 
@@ -417,14 +417,18 @@ namespace ScanSharp.UI.ViewModels
                 catch (OperationCanceledException)
                 {
                     var timedOut = timeoutCts.IsCancellationRequested;
+                    var timeoutText = PipelineTimeoutMinutes >= 60
+                        ? (PipelineTimeoutMinutes / 60) + " hour"
+                        : PipelineTimeoutMinutes + " minute";
+
                     CurrentStatus = timedOut
-                        ? "Scan canceled after exceeding the 2 minute safety limit."
+                        ? "Scan canceled after exceeding the " + timeoutText + " safety limit."
                         : "Scan canceled.";
                     LogPipeline("Pipeline canceled. TimedOut=" + timedOut + ".");
 
                     MessageBox.Show(
                         timedOut
-                            ? "The scan exceeded the 2 minute safety limit and was canceled to keep the UI responsive."
+                            ? "The scan exceeded the " + timeoutText + " safety limit and was canceled."
                             : "The scan was canceled before completion.",
                         "ScanSharp",
                         MessageBoxButton.OK,
