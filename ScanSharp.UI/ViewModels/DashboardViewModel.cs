@@ -206,10 +206,10 @@ namespace ScanSharp.UI.ViewModels
                 }
                 else
                 {
-                    var issues = _result.Issues.Where(i => i.ProjectName == p.Name).ToList();
+                    var criticalHighIssues = _result.Issues.Where(i => i.ProjectName == p.Name && !i.IsSuppressed && (i.Severity == Severity.Critical || i.Severity == Severity.High)).ToList();
                     var pFiles = Math.Max(p.Files.Count, 1);
-                    var pPenalty = issues.Sum(i => i.Severity == Severity.Critical ? 5.0 : (i.Severity == Severity.High ? 2.5 : (i.Severity == Severity.Medium ? 1.0 : 0.2)));
-                    score = Math.Round(Math.Max(0, Math.Min(100, 100 - ((pPenalty / pFiles) * 8.0))), 1);
+                    var pPenalty = criticalHighIssues.Sum(i => i.Severity == Severity.Critical ? 5.0 : 2.5);
+                    score = Math.Round(Math.Max(0, Math.Min(100, 100 - ((pPenalty / pFiles) * 10.0))), 1);
                 }
 
                 return new ProjectHealthModel

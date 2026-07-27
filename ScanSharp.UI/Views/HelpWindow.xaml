@@ -73,18 +73,11 @@
 
                         <Border BorderBrush="#BAE6FD" BorderThickness="1" CornerRadius="8" Padding="15" Background="#F0F9FF" Margin="0,0,0,15">
                             <StackPanel>
-                                <TextBlock Text="⚡ Mode-Based Scoring Rules" FontSize="14" FontWeight="Bold" Foreground="#0369A1" Margin="0,0,0,8"/>
-                                <TextBlock Text="1. Coding Standards Only Mode:" FontWeight="Bold" Foreground="#0284C7"/>
-                                <TextBlock Text="   • Enabled when only Naming, Documentation, Complexity, &amp; Formatting categories are selected." FontSize="12" Foreground="#075985"/>
-                                <TextBlock Text="   • Rating rule: Forgiving maintainability rating (0.2 penalty/issue). Style notes allowed." FontSize="12" Foreground="#075985" Margin="0,0,0,8"/>
-
-                                <TextBlock Text="2. Security &amp; Performance Mode:" FontWeight="Bold" Foreground="#0284C7"/>
-                                <TextBlock Text="   • Enabled when Security, Performance, DeadCode, &amp; Config categories are selected." FontSize="12" Foreground="#075985"/>
-                                <TextBlock Text="   • Rating rule: Strict vulnerability rating (Critical 5.0, High 2.5 penalty). High security rigor." FontSize="12" Foreground="#075985" Margin="0,0,0,8"/>
-
-                                <TextBlock Text="3. Full Enterprise Comprehensive Mode:" FontWeight="Bold" Foreground="#0284C7"/>
-                                <TextBlock Text="   • Enabled when both Standards &amp; Security/Perf categories are selected." FontSize="12" Foreground="#075985"/>
-                                <TextBlock Text="   • Rating rule: Weighted composite score: Security (50%) + Performance (30%) + Standards (20%)." FontSize="12" Foreground="#075985"/>
+                                <TextBlock Text="⚡ Critical &amp; High Severity Scoring Rules" FontSize="14" FontWeight="Bold" Foreground="#0369A1" Margin="0,0,0,8"/>
+                                <TextBlock Text="• Exclusive Focus: Quality rating &amp; letter grades are calculated exclusively from Critical &amp; High severity issues." FontSize="12" Foreground="#075985" FontWeight="Bold" Margin="0,2"/>
+                                <TextBlock Text="• Critical Violations: 5.0 penalty points per file (Vulnerabilities, Hardcoded Credentials, Crashes)." FontSize="12" Foreground="#075985" Margin="0,2"/>
+                                <TextBlock Text="• High Violations: 2.5 penalty points per file (Memory Leaks, Unused Catch, Major Logic Errors)." FontSize="12" Foreground="#075985" Margin="0,2"/>
+                                <TextBlock Text="• Medium &amp; Low Issues: Style, documentation, and formatting notes carry 0 penalty points towards score." FontSize="12" Foreground="#075985" Margin="0,2"/>
                             </StackPanel>
                         </Border>
                     </StackPanel>
