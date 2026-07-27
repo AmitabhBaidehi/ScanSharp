@@ -257,12 +257,88 @@ namespace ScanSharp.UI.ViewModels
             new Views.HelpWindow().ShowDialog();
         }
 
+        private static readonly string SettingsDir = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "ScanSharp");
+        private static readonly string LastDirFilePath = Path.Combine(SettingsDir, "last_directory.txt");
+        private static string _lastBrowseDirectory;
+
+        private static string GetInitialBrowseDirectory(string currentTargetPath)
+        {
+            try
+            {
+                if (!string.IsNullOrWhiteSpace(currentTargetPath))
+                {
+                    string dir = File.Exists(currentTargetPath) ? Path.GetDirectoryName(currentTargetPath) : currentTargetPath;
+                    if (!string.IsNullOrWhiteSpace(dir) && Directory.Exists(dir))
+                    {
+                        return dir;
+                    }
+                }
+
+                if (!string.IsNullOrWhiteSpace(_lastBrowseDirectory) && Directory.Exists(_lastBrowseDirectory))
+                {
+                    return _lastBrowseDirectory;
+                }
+
+                if (File.Exists(LastDirFilePath))
+                {
+                    string savedPath = File.ReadAllText(LastDirFilePath).Trim();
+                    if (!string.IsNullOrWhiteSpace(savedPath) && Directory.Exists(savedPath))
+                    {
+                        _lastBrowseDirectory = savedPath;
+                        return savedPath;
+                    }
+                }
+            }
+            catch
+            {
+            }
+
+            return Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        }
+
+        private static void SaveLastBrowseDirectory(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                return;
+            }
+
+            try
+            {
+                string dir = File.Exists(path) ? Path.GetDirectoryName(path) : path;
+                if (string.IsNullOrWhiteSpace(dir) || !Directory.Exists(dir))
+                {
+                    return;
+                }
+
+                _lastBrowseDirectory = dir;
+                if (!Directory.Exists(SettingsDir))
+                {
+                    Directory.CreateDirectory(SettingsDir);
+                }
+                File.WriteAllText(LastDirFilePath, dir);
+            }
+            catch
+            {
+            }
+        }
+
         private void ExecuteBrowseFolderCommand()
         {
             using (var dialog = new System.Windows.Forms.FolderBrowserDialog())
             {
+                dialog.Description = "Select a solution or project folder to scan";
+                string initialDir = GetInitialBrowseDirectory(TargetPath);
+                if (!string.IsNullOrWhiteSpace(initialDir) && Directory.Exists(initialDir))
+                {
+                    dialog.SelectedPath = initialDir;
+                }
+
                 if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
                 {
+                    SaveLastBrowseDirectory(dialog.SelectedPath);
                     HandleFolderSelected(dialog.SelectedPath);
                 }
             }
@@ -275,6 +351,7 @@ namespace ScanSharp.UI.ViewModels
                 return;
             }
 
+            SaveLastBrowseDirectory(path);
             IsLoadingProject = true;
             TargetPath = path;
             ProjectTree.Clear();
