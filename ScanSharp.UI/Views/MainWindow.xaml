@@ -428,5 +428,80 @@
                 </Border>
             </Border>
         </Grid>
+
+        <!-- PRE-SCAN CATEGORY SELECTION POPUP MODAL -->
+        <Grid Grid.Row="0" Grid.RowSpan="2" Panel.ZIndex="1000"
+              Visibility="{Binding IsPreScanModalOpen, Converter={StaticResource BoolToVis}}">
+            <Border Background="#A00F172A">
+                <Border Style="{StaticResource GlassCard}" Background="{DynamicResource BrushSurface}"
+                        Width="560" Padding="30" HorizontalAlignment="Center" VerticalAlignment="Center" CornerRadius="16" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1">
+                    <StackPanel>
+                        <!-- Modal Header -->
+                        <DockPanel Margin="0,0,0,15">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="⚙️ Select Rule Categories to Scan" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource BrushTextPrimary}"/>
+                            </StackPanel>
+                            <Button Content="✕" Command="{Binding CancelPreScanModalCommand}" Style="{StaticResource SidebarButton}" DockPanel.Dock="Right" Width="28" Height="28" FontSize="14" FontWeight="Bold"/>
+                        </DockPanel>
+
+                        <!-- Subtitle -->
+                        <TextBlock Text="Choose which rule categories you wish to include in this code scan:" FontSize="13" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,0,0,15"/>
+
+                        <!-- Controls -->
+                        <DockPanel Margin="0,0,0,10">
+                            <TextBlock Text="Active Rule Categories" FontWeight="Bold" FontSize="12" Foreground="{DynamicResource BrushTextPrimary}" VerticalAlignment="Center"/>
+                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                                <Button Content="Select All" Command="{Binding SelectAllCodeCategoriesCommand}" Style="{StaticResource SidebarButton}" FontSize="11" Padding="8,3" Margin="0,0,5,0"/>
+                                <Button Content="Deselect All" Command="{Binding DeselectAllCodeCategoriesCommand}" Style="{StaticResource SidebarButton}" FontSize="11" Padding="8,3"/>
+                            </StackPanel>
+                        </DockPanel>
+
+                        <!-- Category Checkboxes WrapPanel -->
+                        <Border Background="#F8FAFC" CornerRadius="8" BorderBrush="#E2E8F0" BorderThickness="1" Padding="15" Margin="0,0,0,15" MaxHeight="220">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <ItemsControl ItemsSource="{Binding CodeCategoryFilters}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel Orientation="Horizontal"/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <CheckBox Content="{Binding CategoryName}" IsChecked="{Binding IsSelected}" Margin="0,6,16,6" FontSize="13" Foreground="{DynamicResource BrushTextPrimary}" FontWeight="SemiBold"/>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </Border>
+
+                        <!-- Active Mode Notification Banner -->
+                        <Border Background="#F0F9FF" CornerRadius="8" BorderBrush="#BAE6FD" BorderThickness="1" Padding="14,10" Margin="0,0,0,20">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Left" Background="#0284C7" CornerRadius="6" Width="32" Height="32" Margin="0,0,12,0">
+                                    <TextBlock Text="ℹ️" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="White"/>
+                                </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Active Rating Mode: " FontWeight="SemiBold" FontSize="12" Foreground="#0369A1"/>
+                                        <TextBlock Text="{Binding ActiveScanModeTitle}" FontWeight="Bold" FontSize="12" Foreground="#0284C7"/>
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding ActiveScanModeDescription}" FontSize="11" Foreground="#075985" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+
+                        <!-- Action Buttons -->
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="2*"/>
+                            </Grid.ColumnDefinitions>
+                            <Button Grid.Column="0" Content="Cancel" Command="{Binding CancelPreScanModalCommand}" Style="{StaticResource SidebarButton}" Height="45" FontSize="14" Margin="0,0,10,0"/>
+                            <Button Grid.Column="1" Content="🚀 CONFIRM &amp; START SCAN" Command="{Binding ConfirmStartScanCommand}" Style="{StaticResource PrimaryButton}" Height="45" FontSize="15" FontWeight="Bold"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </Border>
+        </Grid>
     </Grid>
 </Window>

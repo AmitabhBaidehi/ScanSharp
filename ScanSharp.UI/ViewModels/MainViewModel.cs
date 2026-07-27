@@ -223,6 +223,8 @@ namespace ScanSharp.UI.ViewModels
 
         public ICommand BrowseCommand { get; }
         public ICommand StartScanCommand { get; }
+        public ICommand ConfirmStartScanCommand { get; }
+        public ICommand CancelPreScanModalCommand { get; }
         public ICommand DroppedFolderCommand { get; }
         public ICommand CancelScanCommand { get; }
         public ICommand RuleSettingsCommand { get; }
@@ -235,7 +237,9 @@ namespace ScanSharp.UI.ViewModels
         public MainViewModel()
         {
             BrowseCommand = new RelayCommand(_ => ExecuteBrowseFolderCommand());
-            StartScanCommand = new RelayCommand(async _ => await StartScanAsync(), _ => IsScanReady && !IsScanning);
+            StartScanCommand = new RelayCommand(_ => OpenPreScanModal(), _ => IsScanReady && !IsScanning);
+            ConfirmStartScanCommand = new RelayCommand(async _ => await ConfirmAndStartScanAsync(), _ => IsScanReady && !IsScanning);
+            CancelPreScanModalCommand = new RelayCommand(_ => IsPreScanModalOpen = false);
             DroppedFolderCommand = new RelayCommand(folder => HandleFolderSelected(folder as string));
             CancelScanCommand = new RelayCommand(_ => CancelScan(), _ => IsScanning);
             RuleSettingsCommand = new RelayCommand(_ => OpenRuleSettings());
@@ -246,6 +250,33 @@ namespace ScanSharp.UI.ViewModels
             DeselectAllCodeCategoriesCommand = new RelayCommand(_ => SetAllCodeCategories(false));
 
             LoadCodeCategoryFilters();
+        }
+
+        private bool _isPreScanModalOpen;
+
+        public bool IsPreScanModalOpen
+        {
+            get => _isPreScanModalOpen;
+            set { _isPreScanModalOpen = value; OnPropertyChanged(); }
+        }
+
+        private void OpenPreScanModal()
+        {
+            if (!IsScanReady) return;
+            UpdateScanModeNotification();
+            IsPreScanModalOpen = true;
+        }
+
+        private async Task ConfirmAndStartScanAsync()
+        {
+            if (CodeCategoryFilters.All(c => !c.IsSelected))
+            {
+                System.Windows.MessageBox.Show("Please select at least one rule category to scan.", "Category Selection Required", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                return;
+            }
+
+            IsPreScanModalOpen = false;
+            await StartScanAsync();
         }
 
         private string _activeScanModeTitle = "⚡ Full Enterprise Comprehensive Mode";
