@@ -347,10 +347,13 @@ namespace ScanSharp.UI.ViewModels
         private void LoadCodeCategoryFilters()
         {
             CodeCategoryFilters.Clear();
-            var categories = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            var categoryMap = new Dictionary<string, List<CategoryRuleSummary>>(StringComparer.OrdinalIgnoreCase);
+
+            var defaultCategories = new[] { "Security", "Performance", "Complexity", "Naming", "DeadCode", "Documentation", "AspNet", "SharePoint", "JavaScript", "Css", "Config" };
+            foreach (var cat in defaultCategories)
             {
-                "Security", "Performance", "Complexity", "Naming", "DeadCode", "Documentation", "AspNet", "SharePoint", "JavaScript", "Css", "Config"
-            };
+                categoryMap[cat] = new List<CategoryRuleSummary>();
+            }
 
             try
             {
@@ -365,7 +368,16 @@ namespace ScanSharp.UI.ViewModels
                         {
                             if (!string.IsNullOrWhiteSpace(item.Category))
                             {
-                                categories.Add(item.Category);
+                                if (!categoryMap.ContainsKey(item.Category))
+                                {
+                                    categoryMap[item.Category] = new List<CategoryRuleSummary>();
+                                }
+                                categoryMap[item.Category].Add(new CategoryRuleSummary
+                                {
+                                    RuleId = item.RuleId ?? string.Empty,
+                                    Title = !string.IsNullOrWhiteSpace(item.Title) ? item.Title : (!string.IsNullOrWhiteSpace(item.Description) ? item.Description : item.RuleId ?? string.Empty),
+                                    Severity = item.Severity ?? "Medium"
+                                });
                             }
                         }
                     }
@@ -373,10 +385,11 @@ namespace ScanSharp.UI.ViewModels
             }
             catch { }
 
-            foreach (var cat in categories.OrderBy(c => c))
+            foreach (var kvp in categoryMap.OrderBy(k => k.Key))
             {
-                var filterItem = new CategoryFilterItem(cat, true)
+                var filterItem = new CategoryFilterItem(kvp.Key, true)
                 {
+                    Rules = kvp.Value,
                     OnSelectionChanged = UpdateScanModeNotification
                 };
                 CodeCategoryFilters.Add(filterItem);
@@ -962,6 +975,9 @@ namespace ScanSharp.UI.ViewModels
     {
         public string RuleId { get; set; }
         public string Category { get; set; }
+        public string Title { get; set; }
+        public string Description { get; set; }
+        public string Severity { get; set; }
         public bool Enabled { get; set; }
     }
 

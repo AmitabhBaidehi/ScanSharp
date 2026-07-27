@@ -1,9 +1,19 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Text;
 
 namespace ScanSharp.UI.ViewModels
 {
+    public class CategoryRuleSummary
+    {
+        public string RuleId { get; set; } = string.Empty;
+        public string Title { get; set; } = string.Empty;
+        public string Severity { get; set; } = string.Empty;
+    }
+
     /// <summary>
     /// Represents a rule category checkbox state item for pre-scan filtering.
     /// </summary>
@@ -31,6 +41,30 @@ namespace ScanSharp.UI.ViewModels
                     OnPropertyChanged();
                     OnSelectionChanged?.Invoke();
                 }
+            }
+        }
+
+        public List<CategoryRuleSummary> Rules { get; set; } = new List<CategoryRuleSummary>();
+
+        public string ToolTipText
+        {
+            get
+            {
+                if (Rules == null || Rules.Count == 0)
+                    return $"Category: {CategoryName}\nIncludes active rules for {CategoryName}.";
+
+                var sb = new StringBuilder();
+                sb.AppendLine($"📋 {CategoryName} ({Rules.Count} Rules):");
+                sb.AppendLine("────────────────────────────");
+                foreach (var r in Rules.Take(12))
+                {
+                    sb.AppendLine($"• [{r.RuleId}] {r.Title}");
+                }
+                if (Rules.Count > 12)
+                {
+                    sb.AppendLine($"• ...and {Rules.Count - 12} more rules");
+                }
+                return sb.ToString().TrimEnd();
             }
         }
 

@@ -254,7 +254,31 @@
                                         </ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <CheckBox Content="{Binding CategoryName}" IsChecked="{Binding IsSelected}" Margin="0,4,14,4" FontSize="12" Foreground="{DynamicResource BrushTextPrimary}" FontWeight="Medium"/>
+                                                 <CheckBox Content="{Binding CategoryName}" IsChecked="{Binding IsSelected}" ToolTipService.InitialShowDelay="100" ToolTipService.ShowDuration="20000" Margin="0,4,14,4" FontSize="12" Foreground="{DynamicResource BrushTextPrimary}" FontWeight="Medium">
+                                                     <CheckBox.ToolTip>
+                                                         <ToolTip Background="Transparent" BorderThickness="0" Padding="0">
+                                                             <Border Background="#0F172A" BorderBrush="#38BDF8" BorderThickness="1.5" Padding="14" CornerRadius="8">
+                                                                 <StackPanel Width="320">
+                                                                     <DockPanel Margin="0,0,0,6">
+                                                                         <TextBlock Text="{Binding CategoryName, StringFormat='⚙️ Category: {0}'}" FontWeight="Bold" FontSize="13" Foreground="#38BDF8"/>
+                                                                         <TextBlock Text="{Binding Rules.Count, StringFormat='({0} Rules)'}" FontSize="11" Foreground="#94A3B8" DockPanel.Dock="Right" VerticalAlignment="Center"/>
+                                                                     </DockPanel>
+                                                                     <Separator Background="#334155" Margin="0,2,0,8"/>
+                                                                     <ItemsControl ItemsSource="{Binding Rules}">
+                                                                         <ItemsControl.ItemTemplate>
+                                                                             <DataTemplate>
+                                                                                 <DockPanel Margin="0,2">
+                                                                                     <TextBlock Text="{Binding RuleId, StringFormat='[{0}] '}" FontWeight="Bold" FontSize="11" Foreground="#38BDF8" Width="55"/>
+                                                                                     <TextBlock Text="{Binding Title}" FontSize="11" Foreground="#F8FAFC" TextTrimming="CharacterEllipsis"/>
+                                                                                 </DockPanel>
+                                                                             </DataTemplate>
+                                                                         </ItemsControl.ItemTemplate>
+                                                                     </ItemsControl>
+                                                                 </StackPanel>
+                                                             </Border>
+                                                         </ToolTip>
+                                                     </CheckBox.ToolTip>
+                                                 </CheckBox>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
@@ -467,7 +491,31 @@
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <CheckBox Content="{Binding CategoryName}" IsChecked="{Binding IsSelected}" Margin="0,6,16,6" FontSize="13" Foreground="{DynamicResource BrushTextPrimary}" FontWeight="SemiBold"/>
+                                            <CheckBox Content="{Binding CategoryName}" IsChecked="{Binding IsSelected}" ToolTipService.InitialShowDelay="100" ToolTipService.ShowDuration="20000" Margin="0,6,16,6" FontSize="13" Foreground="{DynamicResource BrushTextPrimary}" FontWeight="SemiBold">
+                                                <CheckBox.ToolTip>
+                                                     <ToolTip Background="Transparent" BorderThickness="0" Padding="0">
+                                                         <Border Background="#0F172A" BorderBrush="#38BDF8" BorderThickness="1.5" Padding="14" CornerRadius="8">
+                                                        <StackPanel Width="320">
+                                                            <DockPanel Margin="0,0,0,6">
+                                                                <TextBlock Text="{Binding CategoryName, StringFormat='⚙️ Category: {0}'}" FontWeight="Bold" FontSize="13" Foreground="#38BDF8"/>
+                                                                <TextBlock Text="{Binding Rules.Count, StringFormat='({0} Rules)'}" FontSize="11" Foreground="#94A3B8" DockPanel.Dock="Right" VerticalAlignment="Center"/>
+                                                            </DockPanel>
+                                                            <Separator Background="#334155" Margin="0,2,0,8"/>
+                                                            <ItemsControl ItemsSource="{Binding Rules}">
+                                                                <ItemsControl.ItemTemplate>
+                                                                    <DataTemplate>
+                                                                        <DockPanel Margin="0,2">
+                                                                            <TextBlock Text="{Binding RuleId, StringFormat='[{0}] '}" FontWeight="Bold" FontSize="11" Foreground="#38BDF8" Width="55"/>
+                                                                            <TextBlock Text="{Binding Title}" FontSize="11" Foreground="#F8FAFC" TextTrimming="CharacterEllipsis"/>
+                                                                        </DockPanel>
+                                                                    </DataTemplate>
+                                                                </ItemsControl.ItemTemplate>
+                                                            </ItemsControl>
+                                                        </StackPanel>
+                                                    </Border>
+                                                 </ToolTip>
+                                                </CheckBox.ToolTip>
+                                            </CheckBox>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>

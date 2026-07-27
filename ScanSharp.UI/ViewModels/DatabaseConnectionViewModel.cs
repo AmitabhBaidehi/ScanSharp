@@ -153,10 +153,13 @@ namespace ScanSharp.UI.ViewModels
         private void LoadSqlCategoryFilters()
         {
             SqlCategoryFilters.Clear();
-            var categories = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            var categoryMap = new Dictionary<string, List<CategoryRuleSummary>>(StringComparer.OrdinalIgnoreCase);
+
+            var defaultCategories = new[] { "SQL Safety", "Security", "Performance", "Reliability" };
+            foreach (var cat in defaultCategories)
             {
-                "SQL Safety", "Security", "Performance", "Reliability"
-            };
+                categoryMap[cat] = new List<CategoryRuleSummary>();
+            }
 
             try
             {
@@ -171,7 +174,16 @@ namespace ScanSharp.UI.ViewModels
                         {
                             if (!string.IsNullOrWhiteSpace(item.Category))
                             {
-                                categories.Add(item.Category);
+                                if (!categoryMap.ContainsKey(item.Category))
+                                {
+                                    categoryMap[item.Category] = new List<CategoryRuleSummary>();
+                                }
+                                categoryMap[item.Category].Add(new CategoryRuleSummary
+                                {
+                                    RuleId = item.RuleId ?? string.Empty,
+                                    Title = item.Title ?? item.RuleId ?? string.Empty,
+                                    Severity = item.Severity ?? "Medium"
+                                });
                             }
                         }
                     }
@@ -179,10 +191,11 @@ namespace ScanSharp.UI.ViewModels
             }
             catch { }
 
-            foreach (var cat in categories.OrderBy(c => c))
+            foreach (var kvp in categoryMap.OrderBy(k => k.Key))
             {
-                var filterItem = new CategoryFilterItem(cat, true)
+                var filterItem = new CategoryFilterItem(kvp.Key, true)
                 {
+                    Rules = kvp.Value,
                     OnSelectionChanged = UpdateSqlModeNotification
                 };
                 SqlCategoryFilters.Add(filterItem);
@@ -195,6 +208,8 @@ namespace ScanSharp.UI.ViewModels
         {
             public string RuleId { get; set; }
             public string Category { get; set; }
+            public string Title { get; set; }
+            public string Severity { get; set; }
             public bool IsEnabled { get; set; }
         }
 
