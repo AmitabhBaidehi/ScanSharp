@@ -27,52 +27,74 @@ namespace ScanSharp.UI.ViewModels
         private string _recommendation = string.Empty;
         private string _pattern = string.Empty;
 
+        [JsonProperty("RuleId")]
         public string RuleId
         {
             get => _ruleId;
             set { _ruleId = value; OnPropertyChanged(); }
         }
 
+        [JsonProperty("RuleType")]
         public string RuleType
         {
             get => _ruleType;
             set { _ruleType = value; OnPropertyChanged(); }
         }
 
+        [JsonProperty("Category")]
         public string Category
         {
             get => _category;
             set { _category = value; OnPropertyChanged(); }
         }
 
+        [JsonProperty("Severity")]
         public string Severity
         {
             get => _severity;
             set { _severity = value; OnPropertyChanged(); }
         }
 
-        public string Name
+        [JsonProperty("Title")]
+        public string Title
         {
             get => _name;
-            set { _name = value; OnPropertyChanged(); }
+            set { _name = value; OnPropertyChanged(); OnPropertyChanged(nameof(Name)); }
         }
 
+        [JsonProperty("Name")]
+        public string Name
+        {
+            get => string.IsNullOrWhiteSpace(_name) ? Description : _name;
+            set { _name = value; OnPropertyChanged(); OnPropertyChanged(nameof(Title)); }
+        }
+
+        [JsonProperty("Description")]
         public string Description
         {
             get => _description;
             set { _description = value; OnPropertyChanged(); }
         }
 
+        [JsonProperty("Recommendation")]
         public string Recommendation
         {
             get => _recommendation;
             set { _recommendation = value; OnPropertyChanged(); }
         }
 
+        [JsonProperty("FixExample")]
+        public string FixExample
+        {
+            get => _pattern;
+            set { _pattern = value; OnPropertyChanged(); OnPropertyChanged(nameof(Pattern)); }
+        }
+
+        [JsonProperty("Pattern")]
         public string Pattern
         {
             get => _pattern;
-            set { _pattern = value; OnPropertyChanged(); }
+            set { _pattern = value; OnPropertyChanged(); OnPropertyChanged(nameof(FixExample)); }
         }
 
         [JsonProperty("Enabled")]
@@ -150,13 +172,13 @@ namespace ScanSharp.UI.ViewModels
         public ObservableCollection<string> Categories { get; } = new ObservableCollection<string>
         {
             "All", "Documentation", "DeadCode", "Naming", "Complexity",
-            "Security", "Performance", "AspNet", "SharePoint", "JavaScript", "Css", "Config", "SQL Safety", "Reliability"
+            "Security", "Performance", "AspNet", "SharePoint", "JavaScript", "Css", "Config", "CodeQuality", "SQL Safety", "Reliability"
         };
 
         public ObservableCollection<string> RuleCategories { get; } = new ObservableCollection<string>
         {
             "Documentation", "DeadCode", "Naming", "Complexity",
-            "Security", "Performance", "AspNet", "SharePoint", "JavaScript", "Css", "Config", "SQL Safety", "Reliability"
+            "Security", "Performance", "AspNet", "SharePoint", "JavaScript", "Css", "Config", "CodeQuality", "SQL Safety", "Reliability"
         };
 
         public List<string> Severities { get; } = new List<string>
@@ -495,12 +517,38 @@ namespace ScanSharp.UI.ViewModels
             return null;
         }
 
+        private string _searchQuery = string.Empty;
+
+        public string SearchQuery
+        {
+            get => _searchQuery;
+            set
+            {
+                _searchQuery = value;
+                OnPropertyChanged();
+                ApplyFilter();
+            }
+        }
+
         private bool FilterRules(object obj)
         {
             var rule = obj as RuleSettingItem;
             if (rule == null) return false;
-            if (SelectedCategory == "All") return true;
-            return rule.Category.Equals(SelectedCategory, StringComparison.OrdinalIgnoreCase);
+
+            if (SelectedCategory != "All" && !rule.Category.Equals(SelectedCategory, StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            if (!string.IsNullOrWhiteSpace(SearchQuery))
+            {
+                string q = SearchQuery.Trim();
+                bool matchesId = rule.RuleId != null && rule.RuleId.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0;
+                bool matchesName = rule.Name != null && rule.Name.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0;
+                bool matchesDesc = rule.Description != null && rule.Description.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0;
+                bool matchesCat = rule.Category != null && rule.Category.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0;
+                return matchesId || matchesName || matchesDesc || matchesCat;
+            }
+
+            return true;
         }
 
         private void LoadRules()
