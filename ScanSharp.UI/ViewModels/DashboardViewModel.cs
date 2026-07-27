@@ -186,14 +186,25 @@ namespace ScanSharp.UI.ViewModels
 
             ProjectHealth = _result.Projects.Select(p =>
             {
-                var issues = _result.Issues.Where(i => i.ProjectName == p.Name).ToList();
-                var score = Math.Max(100 - (issues.Count * 2.5), 0);
+                double score = 100.0;
+                if (_result.Score != null && _result.Score.ProjectScores != null && _result.Score.ProjectScores.TryGetValue(p.Name, out double projScore))
+                {
+                    score = projScore;
+                }
+                else
+                {
+                    var issues = _result.Issues.Where(i => i.ProjectName == p.Name).ToList();
+                    var pFiles = Math.Max(p.Files.Count, 1);
+                    var pPenalty = issues.Sum(i => i.Severity == Severity.Critical ? 5.0 : (i.Severity == Severity.High ? 2.5 : (i.Severity == Severity.Medium ? 1.0 : 0.2)));
+                    score = Math.Round(Math.Max(0, Math.Min(100, 100 - ((pPenalty / pFiles) * 8.0))), 1);
+                }
+
                 return new ProjectHealthModel
                 {
                     ProjectName = p.Name,
-                    IssueCount = issues.Count,
+                    IssueCount = _result.Issues.Count(i => i.ProjectName == p.Name),
                     HealthScore = score,
-                    HealthColor = score > 80 ? "#22c55e" : (score > 50 ? "#f59e0b" : "#ef4444")
+                    HealthColor = score >= 80 ? "#22c55e" : (score >= 60 ? "#f59e0b" : "#ef4444")
                 };
             }).OrderByDescending(p => p.HealthScore).ToList();
         }

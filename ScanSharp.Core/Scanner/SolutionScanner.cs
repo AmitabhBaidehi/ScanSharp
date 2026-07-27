@@ -632,18 +632,35 @@ namespace ScanSharp.Core.Scanner
         {
             var totalFiles = Math.Max(solution.TotalFileCount, 1);
             var activeIssues = issues.Where(i => !i.IsSuppressed).ToList();
-            var penalty = activeIssues.Sum(i => SeverityWeight(i.Severity));
-            var normalized = penalty / (totalFiles * 10.0);
-            var overall = Math.Max(0, Math.Min(100, 100 - (normalized * 100)));
+
+            if (activeIssues.Count == 0)
+            {
+                return new QualityScore
+                {
+                    OverallScore = 100.0,
+                    ProjectScores = solution.Projects.ToDictionary(p => p.ProjectName, p => 100.0)
+                };
+            }
+
+            var totalPenalty = activeIssues.Sum(i => SeverityWeight(i.Severity));
+            var penaltyPerFile = totalPenalty / totalFiles;
+            var overall = Math.Max(0, Math.Min(100, 100 - (penaltyPerFile * 8.0)));
 
             var projectScores = new Dictionary<string, double>();
             foreach (var project in solution.Projects)
             {
                 var projectFiles = Math.Max(project.Files.Count, 1);
                 var projectIssues = activeIssues.Where(i => i.ProjectName == project.ProjectName).ToList();
-                var projectPenalty = projectIssues.Sum(i => SeverityWeight(i.Severity));
-                var projectNormalized = projectPenalty / (projectFiles * 10.0);
-                projectScores[project.ProjectName] = Math.Max(0, Math.Min(100, 100 - (projectNormalized * 100)));
+                if (projectIssues.Count == 0)
+                {
+                    projectScores[project.ProjectName] = 100.0;
+                }
+                else
+                {
+                    var projectPenalty = projectIssues.Sum(i => SeverityWeight(i.Severity));
+                    var projectPenaltyPerFile = projectPenalty / projectFiles;
+                    projectScores[project.ProjectName] = Math.Round(Math.Max(0, Math.Min(100, 100 - (projectPenaltyPerFile * 8.0))), 1);
+                }
             }
 
             return new QualityScore
@@ -653,20 +670,20 @@ namespace ScanSharp.Core.Scanner
             };
         }
 
-        private static int SeverityWeight(Severity severity)
+        private static double SeverityWeight(Severity severity)
         {
             switch (severity)
             {
                 case Severity.Critical:
-                    return 10;
+                    return 5.0;
                 case Severity.High:
-                    return 6;
+                    return 2.5;
                 case Severity.Medium:
-                    return 3;
+                    return 1.0;
                 case Severity.Low:
-                    return 1;
+                    return 0.2;
                 default:
-                    return 0;
+                    return 0.1;
             }
         }
 
