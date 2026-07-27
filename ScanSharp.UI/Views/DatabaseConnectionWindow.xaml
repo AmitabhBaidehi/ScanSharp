@@ -126,6 +126,14 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
+
+                                <!-- PRE-ANALYSIS MODE NOTIFICATION -->
+                                <Border Background="#F0F9FF" CornerRadius="6" BorderBrush="#BAE6FD" BorderThickness="1" Padding="8" Margin="0,8,0,0">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding ActiveSqlModeTitle}" FontWeight="Bold" FontSize="11" Foreground="#0284C7"/>
+                                        <TextBlock Text="{Binding ActiveSqlModeDescription}" FontSize="10" Foreground="#075985" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </Border>
                             </StackPanel>
                         </Border>
 

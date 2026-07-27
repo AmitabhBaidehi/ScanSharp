@@ -102,11 +102,51 @@ namespace ScanSharp.UI.ViewModels
             LoadSqlCategoryFilters();
         }
 
+        private string _activeSqlModeTitle = "⚡ Full Database Review Mode";
+        private string _activeSqlModeDescription = "Evaluating SQL Safety, Security, Performance, & Reliability across all T-SQL routines.";
+
+        public string ActiveSqlModeTitle
+        {
+            get => _activeSqlModeTitle;
+            set { _activeSqlModeTitle = value; OnPropertyChanged(); }
+        }
+
+        public string ActiveSqlModeDescription
+        {
+            get => _activeSqlModeDescription;
+            set { _activeSqlModeDescription = value; OnPropertyChanged(); }
+        }
+
         private void SetAllSqlCategories(bool isSelected)
         {
             foreach (var item in SqlCategoryFilters)
             {
                 item.IsSelected = isSelected;
+            }
+            UpdateSqlModeNotification();
+        }
+
+        private void UpdateSqlModeNotification()
+        {
+            var selectedCats = SqlCategoryFilters.Where(c => c.IsSelected).Select(c => c.CategoryName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            int count = selectedCats.Count;
+
+            if (count == 0)
+            {
+                ActiveSqlModeTitle = "⚠️ No SQL Categories Selected";
+                ActiveSqlModeDescription = "Please check at least one SQL rule category to analyze procedures and functions.";
+                return;
+            }
+
+            if (count == SqlCategoryFilters.Count)
+            {
+                ActiveSqlModeTitle = "⚡ Full Database Review Mode";
+                ActiveSqlModeDescription = "All SQL categories active. Comprehensive inspection for syntax, safety, security, & performance.";
+            }
+            else
+            {
+                ActiveSqlModeTitle = $"🛡️ Custom SQL Filter Mode ({count} selected)";
+                ActiveSqlModeDescription = $"Analyzing selected SQL categories: {string.Join(", ", selectedCats)}.";
             }
         }
 
@@ -141,8 +181,14 @@ namespace ScanSharp.UI.ViewModels
 
             foreach (var cat in categories.OrderBy(c => c))
             {
-                SqlCategoryFilters.Add(new CategoryFilterItem(cat, true));
+                var filterItem = new CategoryFilterItem(cat, true)
+                {
+                    OnSelectionChanged = UpdateSqlModeNotification
+                };
+                SqlCategoryFilters.Add(filterItem);
             }
+
+            UpdateSqlModeNotification();
         }
 
         private class SqlRuleConfigItem

@@ -37,10 +37,23 @@ namespace ScanSharp.UI.ViewModels
 
             ExportPdfCommand = new RelayCommand(_ => ExportPdf());
             ExportExcelCommand = new RelayCommand(_ => ExportExcel());
+            OpenRatingExplanationCommand = new RelayCommand(_ => IsRatingExplanationOpen = true);
+            CloseRatingExplanationCommand = new RelayCommand(_ => IsRatingExplanationOpen = false);
 
             InitializeStats();
             InitializeCards();
         }
+
+        private bool _isRatingExplanationOpen;
+
+        public bool IsRatingExplanationOpen
+        {
+            get => _isRatingExplanationOpen;
+            set { _isRatingExplanationOpen = value; OnPropertyChanged(); }
+        }
+
+        public ICommand OpenRatingExplanationCommand { get; }
+        public ICommand CloseRatingExplanationCommand { get; }
 
         public bool IsExporting
         {

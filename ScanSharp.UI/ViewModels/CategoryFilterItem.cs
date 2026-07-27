@@ -1,3 +1,4 @@
+using System;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
@@ -17,10 +18,20 @@ namespace ScanSharp.UI.ViewModels
             set { _categoryName = value; OnPropertyChanged(); }
         }
 
+        public Action OnSelectionChanged { get; set; }
+
         public bool IsSelected
         {
             get => _isSelected;
-            set { _isSelected = value; OnPropertyChanged(); }
+            set
+            {
+                if (_isSelected != value)
+                {
+                    _isSelected = value;
+                    OnPropertyChanged();
+                    OnSelectionChanged?.Invoke();
+                }
+            }
         }
 
         public CategoryFilterItem()

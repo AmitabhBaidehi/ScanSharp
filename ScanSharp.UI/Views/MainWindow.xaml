@@ -232,8 +232,7 @@
                                       IsChecked="{Binding EnableDuplicateDetection}" 
                                       Foreground="#4B5563" 
                                       FontSize="13" Margin="0,15,0,0"/>
-
-                            <!-- CODE SCAN RULE CATEGORY SELECTION -->
+                             <!-- CODE SCAN RULE CATEGORY SELECTION -->
                             <Border Background="#F8FAFC" CornerRadius="8" BorderBrush="#E2E8F0" BorderThickness="1" Padding="12" Margin="0,15,0,0">
                                 <StackPanel>
                                     <DockPanel Margin="0,0,0,8">
@@ -265,12 +264,30 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- START SCAN BUTTON -->
-                    <Button x:Name="StartScanBtn" Grid.Row="1" Style="{StaticResource PrimaryButton}" 
-                            Command="{Binding StartScanCommand}" 
-                            Height="60" FontSize="20" FontWeight="Bold"
-                            Content="START SCAN" Margin="0,0,0,0"
-                            Visibility="{Binding IsScanning, Converter={StaticResource InverseBoolToVis}}"/>
+                    <!-- PRE-SCAN NOTIFICATION & START SCAN CONTAINER -->
+                    <StackPanel Grid.Row="1" Visibility="{Binding IsScanning, Converter={StaticResource InverseBoolToVis}}">
+                        <!-- PRE-SCAN MODE BANNER -->
+                        <Border Background="#F0F9FF" CornerRadius="8" BorderBrush="#BAE6FD" BorderThickness="1" Padding="14,10" Margin="0,0,0,15">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Left" Background="#0284C7" CornerRadius="6" Width="32" Height="32" Margin="0,0,12,0">
+                                    <TextBlock Text="ℹ️" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="White"/>
+                                </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Pre-Scan Mode &amp; Rating Criteria: " FontWeight="SemiBold" FontSize="12" Foreground="#0369A1"/>
+                                        <TextBlock Text="{Binding ActiveScanModeTitle}" FontWeight="Bold" FontSize="12" Foreground="#0284C7"/>
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding ActiveScanModeDescription}" FontSize="11" Foreground="#075985" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+
+                        <!-- START SCAN BUTTON -->
+                        <Button x:Name="StartScanBtn" Style="{StaticResource PrimaryButton}" 
+                                Command="{Binding StartScanCommand}" 
+                                Height="55" FontSize="18" FontWeight="Bold"
+                                Content="START SCAN"/>
+                    </StackPanel>
 
                     <!-- STATE 3: Active Scanning Dashboard -->
                     <Border Grid.Row="0" Grid.RowSpan="2" Style="{StaticResource GlassCard}" Background="{DynamicResource BrushSurface}" Padding="35" HorizontalAlignment="Stretch" VerticalAlignment="Top"

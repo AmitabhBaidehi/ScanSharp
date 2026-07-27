@@ -248,11 +248,68 @@ namespace ScanSharp.UI.ViewModels
             LoadCodeCategoryFilters();
         }
 
+        private string _activeScanModeTitle = "⚡ Full Enterprise Comprehensive Mode";
+        private string _activeScanModeDescription = "Evaluating Security (50%), Performance (30%), & Standards (20%). All active rule categories enabled.";
+
+        public string ActiveScanModeTitle
+        {
+            get => _activeScanModeTitle;
+            set { _activeScanModeTitle = value; OnPropertyChanged(); }
+        }
+
+        public string ActiveScanModeDescription
+        {
+            get => _activeScanModeDescription;
+            set { _activeScanModeDescription = value; OnPropertyChanged(); }
+        }
+
         private void SetAllCodeCategories(bool isSelected)
         {
             foreach (var item in CodeCategoryFilters)
             {
                 item.IsSelected = isSelected;
+            }
+            UpdateScanModeNotification();
+        }
+
+        private void UpdateScanModeNotification()
+        {
+            var selectedCats = CodeCategoryFilters.Where(c => c.IsSelected).Select(c => c.CategoryName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            int total = CodeCategoryFilters.Count;
+            int count = selectedCats.Count;
+
+            if (count == 0)
+            {
+                ActiveScanModeTitle = "⚠️ No Categories Selected";
+                ActiveScanModeDescription = "Please check at least one rule category to enable code analysis.";
+                return;
+            }
+
+            var standardsCats = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Naming", "Documentation", "Complexity", "Style", "Formatting" };
+            var securityPerfCats = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Security", "Performance", "DeadCode", "AspNet", "SharePoint", "Config", "JavaScript", "Css" };
+
+            bool hasStandards = selectedCats.Any(c => standardsCats.Contains(c));
+            bool hasSecurityPerf = selectedCats.Any(c => securityPerfCats.Contains(c));
+
+            if (count == total || (hasStandards && hasSecurityPerf))
+            {
+                ActiveScanModeTitle = "⚡ Full Enterprise Comprehensive Mode";
+                ActiveScanModeDescription = $"All {count} active categories selected. Grade rule: Weighted Security (50%), Performance (30%), & Standards (20%). Strict balanced rating.";
+            }
+            else if (hasStandards && !hasSecurityPerf)
+            {
+                ActiveScanModeTitle = "📏 Coding Standards & Style Mode";
+                ActiveScanModeDescription = $"Selected {count} standards categories ({string.Join(", ", selectedCats)}). Grade rule: Forgiving maintainability rating (0.2 penalty/issue). Focuses on code readability.";
+            }
+            else if (!hasStandards && hasSecurityPerf)
+            {
+                ActiveScanModeTitle = "🛡️ Security & Performance Optimization Mode";
+                ActiveScanModeDescription = $"Selected {count} security/perf categories ({string.Join(", ", selectedCats)}). Grade rule: Strict vulnerability rating (Critical 5.0, High 2.5 penalty). Focuses on security risks & leaks.";
+            }
+            else
+            {
+                ActiveScanModeTitle = $"⚙️ Custom Category Filter Mode ({count} selected)";
+                ActiveScanModeDescription = $"Active categories: {string.Join(", ", selectedCats)}. Rating rule dynamically scaled for the {count} selected categories.";
             }
         }
 
@@ -287,8 +344,14 @@ namespace ScanSharp.UI.ViewModels
 
             foreach (var cat in categories.OrderBy(c => c))
             {
-                CodeCategoryFilters.Add(new CategoryFilterItem(cat, true));
+                var filterItem = new CategoryFilterItem(cat, true)
+                {
+                    OnSelectionChanged = UpdateScanModeNotification
+                };
+                CodeCategoryFilters.Add(filterItem);
             }
+
+            UpdateScanModeNotification();
         }
 
         public event PropertyChangedEventHandler PropertyChanged;
@@ -296,6 +359,7 @@ namespace ScanSharp.UI.ViewModels
         private void OpenRuleSettings()
         {
             new Views.RuleSettingsWindow().ShowDialog();
+            LoadCodeCategoryFilters(); // Reload categories after closing Rule Settings in case rules/categories were edited
         }
 
         private void OpenDatabaseAnalyzer()
