@@ -58,7 +58,7 @@ namespace ScanSharp.Tests.Report
                 // Import back and verify diff & merge logic
                 var result = RuleInventoryExcelService.ImportRulesFromExcel(tempExcelFile, initialRules);
 
-                Assert.Equal(3, result.TotalImported);
+                Assert.Equal(2, result.TotalImported);
                 Assert.Equal(1, result.UpdatedCount);
                 Assert.Equal(1, result.AddedCount);
                 Assert.Equal(1, result.RemovedOrDisabledCount); // CR002 marked disabled
@@ -73,9 +73,8 @@ namespace ScanSharp.Tests.Report
                 Assert.NotNull(newCR105);
                 Assert.Equal("CloudSecurity", newCR105.Category);
 
-                var disabledCR002 = result.FinalRules.FirstOrDefault(r => r.RuleId == "CR002");
-                Assert.NotNull(disabledCR002);
-                Assert.False(disabledCR002.IsEnabled);
+                var deletedCR002 = result.FinalRules.FirstOrDefault(r => r.RuleId == "CR002");
+                Assert.Null(deletedCR002);
             }
             finally
             {

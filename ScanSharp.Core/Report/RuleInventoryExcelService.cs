@@ -277,10 +277,7 @@ namespace ScanSharp.Core.Report
                     if (!importedRuleIds.Contains(kvp.Key))
                     {
                         result.RemovedOrDisabledCount++;
-                        // Built-in / existing rules missing in Excel are preserved in final inventory but marked Disabled
-                        var disabledItem = kvp.Value;
-                        disabledItem.IsEnabled = false;
-                        importedItems.Add(disabledItem);
+                        // Rule was removed from Excel spreadsheet by user -> delete it from active rule inventory
                     }
                 }
 

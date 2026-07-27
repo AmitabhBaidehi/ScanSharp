@@ -199,7 +199,7 @@ namespace ScanSharp.UI.ViewModels
             AddRuleCommand = new RelayCommand(_ => AddNewRule());
             RemoveRuleCommand = new RelayCommand(
                 _ => RemoveSelectedRule(),
-                _ => SelectedRule != null && !_compiledRuleIds.Contains(SelectedRule.RuleId));
+                _ => SelectedRule != null);
 
             ExportExcelCommand = new RelayCommand(_ => ExportExcel());
             ImportExcelCommand = new RelayCommand(_ => ImportExcel());
@@ -601,8 +601,38 @@ namespace ScanSharp.UI.ViewModels
 
         private void ResetToDefault()
         {
-            foreach (var rule in _rules)
-                rule.IsEnabled = true;
+            var res = MessageBox.Show(
+                "Are you sure you want to reset all rules to factory defaults?\n\nThis will restore all default C# and SQL rules and enable them.",
+                "Reset to Defaults",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question);
+
+            if (res == MessageBoxResult.Yes)
+            {
+                try
+                {
+                    string baseCsharpPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "resources", "rules.json");
+                    string appDataCsharpPath = ScannerFactory.GetRulesJsonPath();
+                    if (File.Exists(baseCsharpPath) && !baseCsharpPath.Equals(appDataCsharpPath, StringComparison.OrdinalIgnoreCase))
+                    {
+                        File.Copy(baseCsharpPath, appDataCsharpPath, true);
+                    }
+
+                    string baseSqlPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "resources", "sql-rules.json");
+                    string appDataSqlPath = ScannerFactory.GetSqlRulesJsonPath();
+                    if (File.Exists(baseSqlPath) && !baseSqlPath.Equals(appDataSqlPath, StringComparison.OrdinalIgnoreCase))
+                    {
+                        File.Copy(baseSqlPath, appDataSqlPath, true);
+                    }
+
+                    LoadRules();
+                    MessageBox.Show("All rules have been reset to factory defaults.", "Reset Complete", MessageBoxButton.OK, MessageBoxImage.Information);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Failed to reset rules to defaults: " + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+            }
         }
 
         private void Save()
@@ -818,32 +848,23 @@ namespace ScanSharp.UI.ViewModels
 
         private void RemoveSelectedRule()
         {
-            if (SelectedRule != null)
+            if (SelectedRule == null) return;
+
+            string nameOrDesc = !string.IsNullOrWhiteSpace(SelectedRule.Name) ? SelectedRule.Name : SelectedRule.Description;
+            var res = MessageBox.Show(
+                $"Are you sure you want to delete rule '{SelectedRule.RuleId}' ({nameOrDesc})?\n\nThis rule will be permanently removed from the active rules inventory.",
+                "Confirm Rule Deletion",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning);
+
+            if (res == MessageBoxResult.Yes)
             {
-                if (_compiledRuleIds.Contains(SelectedRule.RuleId))
-                {
-                    MessageBox.Show(
-                        "Built-in rule '" + SelectedRule.RuleId + "' cannot be deleted. You can disable it by unchecking the 'IsEnabled' checkbox.",
-                        "Delete Blocked",
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Warning);
-                    return;
-                }
-
-                var res = MessageBox.Show(
-                    "Are you sure you want to remove rule " + SelectedRule.RuleId + "?",
-                    "Confirm Delete",
-                    MessageBoxButton.YesNo,
-                    MessageBoxImage.Warning);
-
-                if (res == MessageBoxResult.Yes)
-                {
-                    SelectedRule.PropertyChanged -= Rule_PropertyChanged;
-                    _rules.Remove(SelectedRule);
-                    _isDirty = true;
-                    SelectedRule = null;
-                    _rulesView.Refresh();
-                }
+                SelectedRule.PropertyChanged -= Rule_PropertyChanged;
+                _rules.Remove(SelectedRule);
+                _isDirty = true;
+                SelectedRule = null;
+                _rulesView.Refresh();
+                Save(); // Permanently save removal to rules.json / sql-rules.json immediately!
             }
         }
 
