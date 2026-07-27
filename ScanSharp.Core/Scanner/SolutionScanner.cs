@@ -642,8 +642,8 @@ namespace ScanSharp.Core.Scanner
                 };
             }
 
-            var standardsCats = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Naming", "Documentation", "Complexity", "Style", "Formatting" };
-            var securityPerfCats = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Security", "Performance", "DeadCode", "AspNet", "SharePoint", "Config", "JavaScript", "Css" };
+            var standardsCats = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Naming", "Documentation", "Complexity", "Style", "Formatting", "CodeQuality" };
+            var securityPerfCats = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Security", "Performance", "DeadCode", "AspNet", "SharePoint", "Config", "JavaScript", "Css", "Reliability" };
 
             var presentCategories = activeIssues.Select(i => i.IssueType).Where(c => !string.IsNullOrEmpty(c)).ToHashSet(StringComparer.OrdinalIgnoreCase);
 

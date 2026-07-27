@@ -316,8 +316,8 @@ namespace ScanSharp.UI.ViewModels
                 return;
             }
 
-            var standardsCats = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Naming", "Documentation", "Complexity", "Style", "Formatting" };
-            var securityPerfCats = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Security", "Performance", "DeadCode", "AspNet", "SharePoint", "Config", "JavaScript", "Css" };
+            var standardsCats = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Naming", "Documentation", "Complexity", "Style", "Formatting", "CodeQuality" };
+            var securityPerfCats = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Security", "Performance", "DeadCode", "AspNet", "SharePoint", "Config", "JavaScript", "Css", "Reliability" };
 
             bool hasStandards = selectedCats.Any(c => standardsCats.Contains(c));
             bool hasSecurityPerf = selectedCats.Any(c => securityPerfCats.Contains(c));
@@ -349,7 +349,7 @@ namespace ScanSharp.UI.ViewModels
             CodeCategoryFilters.Clear();
             var categoryMap = new Dictionary<string, List<CategoryRuleSummary>>(StringComparer.OrdinalIgnoreCase);
 
-            var defaultCategories = new[] { "Security", "Performance", "Complexity", "Naming", "DeadCode", "Documentation", "AspNet", "SharePoint", "JavaScript", "Css", "Config" };
+            var defaultCategories = new[] { "Security", "Performance", "Complexity", "Naming", "DeadCode", "Documentation", "AspNet", "SharePoint", "JavaScript", "Css", "Config", "CodeQuality", "Reliability" };
             foreach (var cat in defaultCategories)
             {
                 categoryMap[cat] = new List<CategoryRuleSummary>();

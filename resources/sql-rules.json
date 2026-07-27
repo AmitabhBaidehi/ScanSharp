@@ -115,5 +115,158 @@
     "Description": "Call to dangerous extended procedure or ad-hoc query (xp_cmdshell, sp_OACreate, sp_OAMethod, OPENROWSET) detected.",
     "Recommendation": "Avoid calling OS shell/COM extended stored procedures (xp_cmdshell, sp_OA*) or ad-hoc OPENROWSET queries. Use CLR assemblies or secure API integrations.",
     "FixExample": "-- Remove xp_cmdshell calls and use SQL Server Agent jobs or secure external integration service."
+  },
+  {
+    "RuleId": "SR014",
+    "Name": "Non-Sargable Function in WHERE",
+    "Category": "Performance",
+    "Severity": "High",
+    "Description": "Function call on indexed column in WHERE clause prevents index seek (e.g. WHERE YEAR(CreatedDate) = 2026).",
+    "Recommendation": "Rephrase condition to compare range dates (e.g., WHERE CreatedDate >= '2026-01-01' AND CreatedDate < '2027-01-01').",
+    "FixExample": "-- Instead of:\nSELECT * FROM Orders WHERE YEAR(OrderDate) = 2026;\n\n-- Use:\nSELECT * FROM Orders WHERE OrderDate >= '2026-01-01' AND OrderDate < '2027-01-01';"
+  },
+  {
+    "RuleId": "SR015",
+    "Name": "WHERE IN Subquery Optimization",
+    "Category": "Performance",
+    "Severity": "Medium",
+    "Description": "Subquery in WHERE IN clause can cause expensive nested loops.",
+    "Recommendation": "Replace WHERE IN (SELECT ...) with EXISTS or INNER JOIN for better query plan optimization.",
+    "FixExample": "-- Instead of:\nSELECT * FROM Customers WHERE CustomerID IN (SELECT CustomerID FROM Orders);\n\n-- Use:\nSELECT c.* FROM Customers c WHERE EXISTS (SELECT 1 FROM Orders o WHERE o.CustomerID = c.CustomerID);"
+  },
+  {
+    "RuleId": "SR016",
+    "Name": "Unnecessary DISTINCT Usage",
+    "Category": "Performance",
+    "Severity": "Low",
+    "Description": "Unnecessary DISTINCT keyword in queries with unique primary keys or GROUP BY.",
+    "Recommendation": "Remove DISTINCT when joining on unique key constraints to avoid redundant sorting overhead.",
+    "FixExample": "-- Instead of:\nSELECT DISTINCT CustomerID, Email FROM Customers WHERE IsActive = 1;\n\n-- Use:\nSELECT CustomerID, Email FROM Customers WHERE IsActive = 1;"
+  },
+  {
+    "RuleId": "SR017",
+    "Name": "NVARCHAR to VARCHAR Implicit Scan",
+    "Category": "Performance",
+    "Severity": "High",
+    "Description": "Heavy Table Scan risk from NVARCHAR parameter passed to VARCHAR indexed column.",
+    "Recommendation": "Ensure parameter type matches the table column data type (VARCHAR vs NVARCHAR).",
+    "FixExample": "-- Instead of matching NVARCHAR parameter @Name against VARCHAR column:\nWHERE CustomerName = @Name -- (forces CONVERT_IMPLICIT scan)\n\n-- Declare parameter as VARCHAR(100) matching column."
+  },
+  {
+    "RuleId": "SR018",
+    "Name": "Missing Temp Table Primary Key",
+    "Category": "Performance",
+    "Severity": "Medium",
+    "Description": "Temporary Table #TempTable missing primary key or index for large data joins.",
+    "Recommendation": "Create a Primary Key or Clustered Index on #TempTable when joining with large tables.",
+    "FixExample": "CREATE TABLE #TempOrders (OrderID INT PRIMARY KEY, OrderDate DATETIME);\n-- Or create index:\nCREATE CLUSTERED INDEX IX_Temp_OrderID ON #TempOrders(OrderID);"
+  },
+  {
+    "RuleId": "SR019",
+    "Name": "Multi-Statement TVF Penalty",
+    "Category": "Performance",
+    "Severity": "High",
+    "Description": "Multi-statement Table-Valued Function (MSTVF) performance penalty (forces serial execution plan).",
+    "Recommendation": "Refactor Multi-Statement TVF into an Inline Table-Valued Function (ITVF) to allow parallel execution.",
+    "FixExample": "-- Instead of multi-statement function with DECLARE @Result TABLE:\nCREATE FUNCTION dbo.fn_GetActiveCustomers()\nRETURNS TABLE AS RETURN (SELECT CustomerID, Name FROM Customers WHERE IsActive = 1);"
+  },
+  {
+    "RuleId": "SR020",
+    "Name": "ORDER BY in Subquery/View",
+    "Category": "Performance",
+    "Severity": "Low",
+    "Description": "Avoid ORDER BY in subqueries or view definitions.",
+    "Recommendation": "Apply ORDER BY only in the outermost query consuming the view or subquery result.",
+    "FixExample": "-- Remove ORDER BY inside view/subquery definition; apply ORDER BY in outer SELECT statement."
+  },
+  {
+    "RuleId": "SR021",
+    "Name": "Table Variable Large Dataset Penalty",
+    "Category": "Performance",
+    "Severity": "Medium",
+    "Description": "Table Variable @TableVar used for large datasets (> 100 rows) instead of #TempTable.",
+    "Recommendation": "Use #TempTable instead of @TableVar for datasets larger than 100 rows to benefit from statistics and parallel plans.",
+    "FixExample": "CREATE TABLE #LargeData (ID INT, Val NVARCHAR(100)); -- Supports auto-statistics"
+  },
+  {
+    "RuleId": "SR022",
+    "Name": "Missing Schema Prefix",
+    "Category": "SQL Safety",
+    "Severity": "Low",
+    "Description": "Stored Procedure or Table reference missing explicit schema prefix (dbo.ProcedureName).",
+    "Recommendation": "Always qualify database object references with schema name (e.g. dbo.TableName).",
+    "FixExample": "-- Instead of:\nSELECT * FROM Customers;\n\n-- Use:\nSELECT * FROM dbo.Customers;"
+  },
+  {
+    "RuleId": "SR023",
+    "Name": "Keywords Uppercase Standard",
+    "Category": "SQL Safety",
+    "Severity": "Low",
+    "Description": "SQL Keywords should be UPPERCASE (SELECT, FROM, WHERE, JOIN).",
+    "Recommendation": "Format SQL keywords in UPPERCASE to maintain enterprise SQL style guide consistency.",
+    "FixExample": "-- Instead of: select name from customers where id = 1;\n-- Use: SELECT name FROM dbo.customers WHERE id = 1;"
+  },
+  {
+    "RuleId": "SR024",
+    "Name": "Column Alias Missing AS",
+    "Category": "SQL Safety",
+    "Severity": "Low",
+    "Description": "Column aliases missing explicit AS keyword.",
+    "Recommendation": "Use explicit AS keyword when aliasing columns (e.g. SELECT CustomerName AS Name).",
+    "FixExample": "-- Instead of:\nSELECT CustomerName Name FROM Customers;\n\n-- Use:\nSELECT CustomerName AS Name FROM dbo.Customers;"
+  },
+  {
+    "RuleId": "SR025",
+    "Name": "Avoid sp_ Procedure Prefix",
+    "Category": "SQL Safety",
+    "Severity": "Medium",
+    "Description": "Avoid sp_ prefix for user stored procedures (avoids master DB lookup penalty).",
+    "Recommendation": "Prefix user stored procedures with usp_ or app_ instead of sp_ to avoid master database lookup overhead.",
+    "FixExample": "CREATE PROCEDURE dbo.usp_GetCustomerDetails @Id INT AS ..."
+  },
+  {
+    "RuleId": "SR026",
+    "Name": "Missing Transaction Management",
+    "Category": "Reliability",
+    "Severity": "High",
+    "Description": "Missing transaction management (BEGIN TRANSACTION, COMMIT, ROLLBACK) around multi-table updates.",
+    "Recommendation": "Wrap multi-table DML statements in explicit transactions with TRY/CATCH rollback error handling.",
+    "FixExample": "BEGIN TRANSACTION;\nBEGIN TRY\n    UPDATE Accounts SET Balance = Balance - 100 WHERE AccountID = @FromId;\n    UPDATE Accounts SET Balance = Balance + 100 WHERE AccountID = @ToId;\n    COMMIT TRANSACTION;\nEND TRY\nBEGIN CATCH\n    ROLLBACK TRANSACTION;\n    THROW;\nEND CATCH;"
+  },
+  {
+    "RuleId": "SR027",
+    "Name": "ISNULL vs COALESCE Hazard",
+    "Category": "SQL Safety",
+    "Severity": "Low",
+    "Description": "ISNULL vs COALESCE portability and type precedence hazard.",
+    "Recommendation": "Use COALESCE for ANSI standard compatibility and multiple fallback values.",
+    "FixExample": "SELECT COALESCE(WorkPhone, MobilePhone, HomePhone, 'N/A') AS ContactPhone FROM dbo.Employees;"
+  },
+  {
+    "RuleId": "SR028",
+    "Name": "Missing NOLOCK on Reporting Query",
+    "Category": "Performance",
+    "Severity": "Low",
+    "Description": "Missing NOLOCK / Read Uncommitted on high-throughput reporting queries where dirty reads are permissible.",
+    "Recommendation": "Add WITH (NOLOCK) hint or SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED on heavy read-only reporting procedures.",
+    "FixExample": "SELECT * FROM dbo.OrderAuditHistory WITH (NOLOCK) WHERE LogDate >= @StartDate;"
+  },
+  {
+    "RuleId": "SR029",
+    "Name": "Hardcoded Database/Server Name",
+    "Category": "SQL Safety",
+    "Severity": "Medium",
+    "Description": "Hardcoded database or server names in multi-environment scripts.",
+    "Recommendation": "Avoid hardcoded 3-part or 4-part names (e.g. ProductionDB.dbo.Table); use synonym or dynamic configuration.",
+    "FixExample": "CREATE SYNONYM dbo.RemoteCustomers FOR SecondaryDB.dbo.Customers;"
+  },
+  {
+    "RuleId": "SR030",
+    "Name": "TRUNCATE TABLE Without Audit",
+    "Category": "Reliability",
+    "Severity": "Critical",
+    "Description": "TRUNCATE TABLE without permission check or audit logging.",
+    "Recommendation": "Ensure TRUNCATE TABLE is wrapped in strict permission checks and audit log entries before execution.",
+    "FixExample": "IF IS_MEMBER('db_owner') = 1\n    TRUNCATE TABLE dbo.StagingBuffer;\nELSE\n    THROW 50000, 'Unauthorized truncate attempt', 1;"
   }
 ]

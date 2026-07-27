@@ -3,7 +3,7 @@
     {
       "RuleId": "CR001",
       "Category": "Documentation",
-      "Severity": "Medium",
+      "Severity": "Low",
       "Description": "Public methods must contain XML summary comments",
       "Recommendation": "Add /// <summary> XML documentation above every public method signature.",
       "Enabled": true,
@@ -12,7 +12,7 @@
     {
       "RuleId": "CR002",
       "Category": "Documentation",
-      "Severity": "Medium",
+      "Severity": "Low",
       "Description": "Public method parameters must be documented with <param> tags",
       "Recommendation": "Add a /// <param name=\"paramName\"> tag for each parameter in the XML doc block.",
       "Enabled": true,
@@ -30,7 +30,7 @@
     {
       "RuleId": "CR004",
       "Category": "Documentation",
-      "Severity": "Medium",
+      "Severity": "Low",
       "Description": "Classes must contain XML summary comments",
       "Recommendation": "Add /// <summary> XML documentation above every class declaration.",
       "Enabled": true,
@@ -39,7 +39,7 @@
     {
       "RuleId": "CR005",
       "Category": "Documentation",
-      "Severity": "Medium",
+      "Severity": "Low",
       "Description": "Interfaces must contain XML summary comments",
       "Recommendation": "Add /// <summary> XML documentation above every interface declaration.",
       "Enabled": true,
@@ -57,7 +57,7 @@
     {
       "RuleId": "CR007",
       "Category": "Documentation",
-      "Severity": "Medium",
+      "Severity": "Low",
       "Description": "Service and Repository classes must contain XML documentation",
       "Recommendation": "Classes ending in 'Service' or 'Repository' must have class-level /// <summary> documentation.",
       "Enabled": true,
@@ -202,7 +202,7 @@
       "RuleId": "CR023",
       "Category": "Security",
       "Severity": "Critical",
-      "Description": "SQL queries must use parameterized queries — SQL injection risk detected",
+      "Description": "SQL queries must use parameterized queries \u2014 SQL injection risk detected",
       "Recommendation": "Replace string-concatenated SQL with parameterized queries using SqlCommand.Parameters.Add().",
       "Enabled": true,
       "FixExample": "Fix: Replace string concatenation in queries with SqlCommand.Parameters.AddWithValue(\"@param\", value);"
@@ -373,7 +373,7 @@
       "RuleId": "CR042",
       "Category": "SharePoint",
       "Severity": "High",
-      "Description": "Raw SQL queries detected in SharePoint context — use SharePoint APIs instead",
+      "Description": "Raw SQL queries detected in SharePoint context \u2014 use SharePoint APIs instead",
       "Recommendation": "Replace SELECT/INSERT/UPDATE/DELETE SQL with CAML via SPQuery or LINQ to SharePoint.",
       "Enabled": true,
       "FixExample": "Fix: Replace SELECT/INSERT/UPDATE/DELETE SQL with CAML via SPQuery or LINQ to SharePoint."
@@ -517,7 +517,7 @@
       "RuleId": "CR058",
       "Category": "Config",
       "Severity": "High",
-      "Description": "Debug mode is enabled in compilation settings — must be disabled for production",
+      "Description": "Debug mode is enabled in compilation settings \u2014 must be disabled for production",
       "Recommendation": "Set debug=\"false\" in <compilation> in web.config for all production deployments.",
       "Enabled": true,
       "FixExample": "Fix: Set debug=\"false\" in <compilation> in web.config for all production deployments."
@@ -526,7 +526,7 @@
       "RuleId": "CR059",
       "Category": "Config",
       "Severity": "High",
-      "Description": "Custom error handling is disabled — stack traces may be exposed to users",
+      "Description": "Custom error handling is disabled \u2014 stack traces may be exposed to users",
       "Recommendation": "Set <customErrors mode=\"RemoteOnly\"> or \"On\" and configure a friendly error page.",
       "Enabled": true,
       "FixExample": "Fix: Set <customErrors mode=\"RemoteOnly\"> or \"On\" and configure a friendly error page."
@@ -536,9 +536,9 @@
       "Category": "Config",
       "Severity": "Critical",
       "Description": "Hardcoded machine keys or secret values in config create security vulnerabilities",
-      "Recommendation": "Remove hardcoded machineKey validationKey/decryptionKey — generate unique keys per environment.",
+      "Recommendation": "Remove hardcoded machineKey validationKey/decryptionKey \u2014 generate unique keys per environment.",
       "Enabled": true,
-      "FixExample": "Fix: Remove hardcoded machineKey validationKey/decryptionKey — generate unique keys per environment."
+      "FixExample": "Fix: Remove hardcoded machineKey validationKey/decryptionKey \u2014 generate unique keys per environment."
     },
     {
       "RuleId": "CR061",
@@ -625,7 +625,7 @@
       "RuleId": "CR070",
       "Category": "CodeQuality",
       "Severity": "High",
-      "Description": "Do not use 'throw ex' — use 'throw' to preserve stack trace",
+      "Description": "Do not use 'throw ex' \u2014 use 'throw' to preserve stack trace",
       "Recommendation": "Replace 'throw ex;' with 'throw;' to preserve the original stack trace.",
       "Enabled": true,
       "FixExample": "Fix: Replace 'throw ex;' with 'throw;' to preserve the original stack trace."
@@ -677,7 +677,7 @@
     },
     {
       "RuleId": "CR076",
-      "Category": "Performance",
+      "Category": "Complexity",
       "Description": "Direct Dependency: constructor-instantiation of services hinders DI",
       "Severity": "Medium",
       "Recommendation": "Inject the service via constructor instead of using 'new'.",
@@ -704,7 +704,7 @@
     },
     {
       "RuleId": "CR079",
-      "Category": "Performance",
+      "Category": "Reliability",
       "Severity": "Critical",
       "Description": "'async void' usage outside of event handlers is dangerous",
       "Recommendation": "Always return 'Task' or 'Task<T>' instead of 'void' in async methods.",
@@ -722,7 +722,7 @@
     },
     {
       "RuleId": "CR081",
-      "Category": "Performance",
+      "Category": "Reliability",
       "Severity": "Critical",
       "Description": "Blocking async call detected (.Result or .Wait())",
       "Recommendation": "Use 'await' instead of synchronously blocking on a task.",
@@ -785,7 +785,7 @@
     },
     {
       "RuleId": "CR088",
-      "Category": "Documentation",
+      "Category": "CodeQuality",
       "Severity": "Low",
       "Description": "Prefer 'using' over manual try/finally for disposal",
       "Recommendation": "Use the more idiomatic 'using' statement.",
@@ -793,17 +793,8 @@
       "FixExample": "Fix: Use the more idiomatic 'using' statement."
     },
     {
-      "RuleId": "CR089",
-      "Category": "Documentation",
-      "Severity": "Critical",
-      "Description": "Swallowed exception: empty catch block detected",
-      "Recommendation": "Log or re-throw the exception instead of swallowing it.",
-      "Enabled": true,
-      "FixExample": "Fix: Log or re-throw the exception instead of swallowing it."
-    },
-    {
       "RuleId": "CR090",
-      "Category": "Documentation",
+      "Category": "CodeQuality",
       "Severity": "Critical",
       "Description": "Code throws from a 'finally' block: masks original exception",
       "Recommendation": "Avoid throwing from finally blocks to preserve error state.",
@@ -821,7 +812,7 @@
     },
     {
       "RuleId": "CR092",
-      "Category": "Documentation",
+      "Category": "CodeQuality",
       "Severity": "Medium",
       "Description": "'throw new Exception' with empty or missing message",
       "Recommendation": "Provide a meaningful error message when throwing.",
@@ -830,7 +821,7 @@
     },
     {
       "RuleId": "CR093",
-      "Category": "Documentation",
+      "Category": "CodeQuality",
       "Severity": "Low",
       "Description": "Log and re-throw anti-pattern detected",
       "Recommendation": "Either log and handle, or just re-throw; avoid redundant logging.",
@@ -908,6 +899,204 @@
       "Recommendation": "Declare a static or singleton HttpClient instance (e.g. 'private static readonly HttpClient _client = new HttpClient();') and reuse it across requests.",
       "Enabled": true,
       "FixExample": "Fix: Declare 'private static readonly HttpClient _client = new HttpClient();' at class level and reuse _client instead of 'using (var client = new HttpClient())'."
+    },
+    {
+      "RuleId": "CR104",
+      "Category": "Performance",
+      "Severity": "Medium",
+      "Description": "Read-only LINQ query missing .AsNoTracking() in Entity Framework Core.",
+      "Recommendation": "Append .AsNoTracking() to read-only queries to disable change tracking overhead.",
+      "Enabled": true,
+      "FixExample": "Fix: Use dbContext.Customers.AsNoTracking().Where(c => c.IsActive).ToList();"
+    },
+    {
+      "RuleId": "CR105",
+      "Category": "Performance",
+      "Severity": "Low",
+      "Description": "Use .Any() instead of .Count() > 0 on IEnumerable<T>.",
+      "Recommendation": "Replace .Count() > 0 with .Any() to avoid evaluating the entire collection.",
+      "Enabled": true,
+      "FixExample": "Fix: Replace if (list.Count() > 0) with if (list.Any())."
+    },
+    {
+      "RuleId": "CR106",
+      "Category": "Performance",
+      "Severity": "Low",
+      "Description": "String slicing in hot loops should use ReadOnlySpan<char> or Memory<T>.",
+      "Recommendation": "Use string.AsSpan().Slice() to eliminate heap string allocations.",
+      "Enabled": true,
+      "FixExample": "Fix: Use ReadOnlySpan<char> span = text.AsSpan(0, 10); instead of text.Substring(0, 10);"
+    },
+    {
+      "RuleId": "CR107",
+      "Category": "Performance",
+      "Severity": "Medium",
+      "Description": "Avoid boxing value types when passing parameters to generic methods.",
+      "Recommendation": "Pass value types using generic type parameters T to prevent boxing on the managed heap.",
+      "Enabled": true,
+      "FixExample": "Fix: Use ProcessItem<int>(val) instead of ProcessItem(object val)."
+    },
+    {
+      "RuleId": "CR108",
+      "Category": "Performance",
+      "Severity": "Medium",
+      "Description": "Regex instantiated repeatedly inside loops.",
+      "Recommendation": "Declare a static Regex instance with RegexOptions.Compiled or use source generator [GeneratedRegex].",
+      "Enabled": true,
+      "FixExample": "Fix: Use static readonly Regex _regex = new Regex(@\" pattern \", RegexOptions.Compiled);"
+    },
+    {
+      "RuleId": "CR109",
+      "Category": "Performance",
+      "Severity": "Low",
+      "Description": "Prefer Dictionary.TryGetValue() over ContainsKey() followed by indexer.",
+      "Recommendation": "Use TryGetValue() to perform a single hash lookup instead of two.",
+      "Enabled": true,
+      "FixExample": "Fix: Use if (dict.TryGetValue(key, out var val)) instead of checking ContainsKey() then dict[key]."
+    },
+    {
+      "RuleId": "CR110",
+      "Category": "Performance",
+      "Severity": "Low",
+      "Description": "Avoid .Concat().ToList() for list merging; use .AddRange().",
+      "Recommendation": "Use List.AddRange() to pre-allocate capacity instead of creating intermediate LINQ enumerators.",
+      "Enabled": true,
+      "FixExample": "Fix: Use list1.AddRange(list2); instead of list1 = list1.Concat(list2).ToList();"
+    },
+    {
+      "RuleId": "CR111",
+      "Category": "CodeQuality",
+      "Severity": "Low",
+      "Description": "Avoid magic numbers in conditional statements; use named constants or enums.",
+      "Recommendation": "Replace literal numbers (e.g. 86400, 30) with descriptive constant declarations.",
+      "Enabled": true,
+      "FixExample": "Fix: Declare const int MaxRetryLimit = 5; instead of using 5 directly in code."
+    },
+    {
+      "RuleId": "CR112",
+      "Category": "CodeQuality",
+      "Severity": "Medium",
+      "Description": "Switch statement missing default clause.",
+      "Recommendation": "Always provide a default clause in switch statements to handle unexpected values safely.",
+      "Enabled": true,
+      "FixExample": "Fix: Add default: throw new InvalidOperationException(\"Unexpected value\"); to switch block."
+    },
+    {
+      "RuleId": "CR113",
+      "Category": "Naming",
+      "Severity": "Low",
+      "Description": "Parameter name matches enclosing type name.",
+      "Recommendation": "Rename parameter to avoid shadowing or scope ambiguity.",
+      "Enabled": true,
+      "FixExample": "Fix: Rename method parameter from 'Customer' to 'customer' or 'customerModel'."
+    },
+    {
+      "RuleId": "CR114",
+      "Category": "CodeQuality",
+      "Severity": "Low",
+      "Description": "Prefer 'is' pattern matching over 'as' cast with null check.",
+      "Recommendation": "Use 'if (obj is TargetType target)' syntax for cleaner, single-instruction casting.",
+      "Enabled": true,
+      "FixExample": "Fix: Use if (item is Customer customer) { ... } instead of var c = item as Customer; if (c != null)."
+    },
+    {
+      "RuleId": "CR115",
+      "Category": "Complexity",
+      "Severity": "Medium",
+      "Description": "Nested ternary operators (? :) reduce code readability.",
+      "Recommendation": "Replace nested ternary expressions with clear if-else blocks or switch expressions.",
+      "Enabled": true,
+      "FixExample": "Fix: Convert var x = a ? (b ? 1 : 2) : 3; into an explicit if-else block."
+    },
+    {
+      "RuleId": "CR116",
+      "Category": "Naming",
+      "Severity": "Low",
+      "Description": "Enum zero value should be named 'None' or 'Unknown'.",
+      "Recommendation": "Name the default 0 value of an enum 'None' or 'Unknown' to clarify uninitialized state.",
+      "Enabled": true,
+      "FixExample": "Fix: Define public enum Status { None = 0, Active = 1, Suspended = 2 }"
+    },
+    {
+      "RuleId": "CR117",
+      "Category": "CodeQuality",
+      "Severity": "Low",
+      "Description": "Prefer nameof() operator over hardcoded string literals for member names.",
+      "Recommendation": "Use nameof(Member) so refactoring tools update string references automatically.",
+      "Enabled": true,
+      "FixExample": "Fix: Use throw new ArgumentNullException(nameof(paramName)); instead of \"paramName\"."
+    },
+    {
+      "RuleId": "CR118",
+      "Category": "Security",
+      "Severity": "High",
+      "Description": "Non-thread-safe collection mutated across async or parallel tasks.",
+      "Recommendation": "Use ConcurrentDictionary<TKey, TValue> or locking mechanisms when mutating shared state across tasks.",
+      "Enabled": true,
+      "FixExample": "Fix: Use ConcurrentDictionary<string, string> instead of Dictionary<string, string> for multi-threaded access."
+    },
+    {
+      "RuleId": "CR119",
+      "Category": "Security",
+      "Severity": "Critical",
+      "Description": "Path Traversal hazard: Path.Combine with unvalidated user input.",
+      "Recommendation": "Validate user-supplied filename inputs using Path.GetFileName() to prevent Directory Traversal attacks.",
+      "Enabled": true,
+      "FixExample": "Fix: string safePath = Path.Combine(baseDir, Path.GetFileName(userInput));"
+    },
+    {
+      "RuleId": "CR120",
+      "Category": "Security",
+      "Severity": "High",
+      "Description": "Insecure CORS policy (Access-Control-Allow-Origin: *) in Web API.",
+      "Recommendation": "Restrict CORS allowed origins to trusted domains in production environments.",
+      "Enabled": true,
+      "FixExample": "Fix: Configure explicit origins: builder.WithOrigins(\"https://app.example.com\"); instead of AllowAnyOrigin()."
+    },
+    {
+      "RuleId": "CR121",
+      "Category": "Security",
+      "Severity": "High",
+      "Description": "Missing Anti-Forgery Token ([ValidateAntiForgeryToken]) on POST/PUT actions.",
+      "Recommendation": "Add [ValidateAntiForgeryToken] or [AutoValidateAntiforgeryToken] to prevent CSRF attacks.",
+      "Enabled": true,
+      "FixExample": "Fix: Decorate POST controller methods with [HttpPost, ValidateAntiForgeryToken]."
+    },
+    {
+      "RuleId": "CR122",
+      "Category": "Security",
+      "Severity": "Medium",
+      "Description": "Hardcoded internal IP addresses or test URLs in source code.",
+      "Recommendation": "Move IP addresses and API endpoints to configuration files or environment settings.",
+      "Enabled": true,
+      "FixExample": "Fix: Read endpoint from appsettings.json: Configuration[\"ApiSettings:EndpointUrl\"]"
+    },
+    {
+      "RuleId": "CR123",
+      "Category": "Security",
+      "Severity": "Critical",
+      "Description": "Insecure JWT Token validation (Disabled signature or issuer validation).",
+      "Recommendation": "Ensure ValidateIssuer, ValidateAudience, and ValidateIssuerSigningKey are all set to true.",
+      "Enabled": true,
+      "FixExample": "Fix: TokenValidationParameters = new TokenValidationParameters { ValidateIssuer = true, ValidateAudience = true, ValidateIssuerSigningKey = true };"
+    },
+    {
+      "RuleId": "CR124",
+      "Category": "Reliability",
+      "Severity": "High",
+      "Description": "Unhandled Task Exception: Task.Run executed without await or exception handler.",
+      "Recommendation": "Always await tasks or attach a ContinueWith exception logger to avoid unhandled task failures.",
+      "Enabled": true,
+      "FixExample": "Fix: await Task.Run(...) or handle exceptions inside the task action block."
+    },
+    {
+      "RuleId": "CR125",
+      "Category": "Security",
+      "Severity": "High",
+      "Description": "Deprecated API usage (Assembly.LoadWithPartialName, HashAlgorithm.Create(\"MD5\")).",
+      "Recommendation": "Replace deprecated APIs with secure modern standard equivalents.",
+      "Enabled": true,
+      "FixExample": "Fix: Use SHA256.Create() instead of MD5.Create() or Assembly.Load()."
     }
   ]
 }
