@@ -45,21 +45,18 @@ namespace ScanSharp.Core.Scanner
                 Directory.CreateDirectory(dir);
             }
             string rulesPath = Path.Combine(dir, "rules.json");
+            string defaultPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "resources", "rules.json");
 
-            if (!File.Exists(rulesPath))
+            if (File.Exists(defaultPath))
             {
-                string defaultPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "resources", "rules.json");
-                if (File.Exists(defaultPath))
+                if (!File.Exists(rulesPath) || new FileInfo(defaultPath).Length > new FileInfo(rulesPath).Length)
                 {
-                    File.Copy(defaultPath, rulesPath);
+                    try { File.Copy(defaultPath, rulesPath, true); } catch { }
                 }
             }
-            return rulesPath;
+            return File.Exists(rulesPath) ? rulesPath : defaultPath;
         }
 
-        /// <summary>
-        /// Gets the path to the user's AppData directory for sql-rules.json, copying default if not present.
-        /// </summary>
         public static string GetSqlRulesJsonPath()
         {
             string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
@@ -69,22 +66,18 @@ namespace ScanSharp.Core.Scanner
                 Directory.CreateDirectory(dir);
             }
             string sqlRulesPath = Path.Combine(dir, "sql-rules.json");
+            string defaultPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "resources", "sql-rules.json");
 
-            if (!File.Exists(sqlRulesPath))
+            if (File.Exists(defaultPath))
             {
-                string defaultPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "resources", "sql-rules.json");
-                if (File.Exists(defaultPath))
+                if (!File.Exists(sqlRulesPath) || new FileInfo(defaultPath).Length > new FileInfo(sqlRulesPath).Length)
                 {
-                    File.Copy(defaultPath, sqlRulesPath);
+                    try { File.Copy(defaultPath, sqlRulesPath, true); } catch { }
                 }
             }
-            return sqlRulesPath;
+            return File.Exists(sqlRulesPath) ? sqlRulesPath : defaultPath;
         }
 
-        /// <summary>
-        /// Creates a SolutionScanner configured with rules loaded from rules.json and
-        /// any active profile filters applied.
-        /// </summary>
         public static SolutionScanner CreateDefault(string customRulesPath = null)
         {
             var ruleLoader = new RuleLoader();
@@ -146,47 +139,80 @@ namespace ScanSharp.Core.Scanner
                     Directory.CreateDirectory(profilesDir);
                 }
 
-                string spPath = Path.Combine(profilesDir, "SharePoint Focus.json");
-                string secPath = Path.Combine(profilesDir, "Security Focus.json");
+                // Load all C# rules
+                var ruleLoader = new RuleLoader();
+                var csharpRules = File.Exists(rulesPath) ? ruleLoader.LoadAll(rulesPath) : new List<ScanSharp.Core.Rules.ICodeReviewRule>();
 
-                if (!File.Exists(spPath) || !File.Exists(secPath))
+                // Load all SQL rules
+                var sqlRuleIds = new List<string>();
+                string sqlRulesPath = GetSqlRulesJsonPath();
+                if (File.Exists(sqlRulesPath))
                 {
-                    var ruleLoader = new RuleLoader();
-                    var rules = ruleLoader.LoadAll(rulesPath);
-
-                    if (!File.Exists(spPath))
+                    try
                     {
-                        var spRuleIds = new HashSet<string>(
-                            rules.Where(r => string.Equals(r.Category, "SharePoint", StringComparison.OrdinalIgnoreCase))
-                                 .Select(r => r.RuleId), StringComparer.OrdinalIgnoreCase);
-                        var spProfile = new ProfileModel
+                        string json = File.ReadAllText(sqlRulesPath);
+                        var sqlList = Newtonsoft.Json.JsonConvert.DeserializeObject<List<SqlRuleConfigItem>>(json);
+                        if (sqlList != null)
                         {
-                            ProfileName = "SharePoint Focus",
-                            EnabledRuleIds = spRuleIds,
-                            CreatedDate = DateTime.UtcNow
-                        };
-                        File.WriteAllText(spPath, Newtonsoft.Json.JsonConvert.SerializeObject(spProfile, Newtonsoft.Json.Formatting.Indented));
+                            sqlRuleIds.AddRange(sqlList.Select(s => s.RuleId));
+                        }
                     }
+                    catch { }
+                }
 
-                    if (!File.Exists(secPath))
+                var allRuleIds = csharpRules.Select(r => r.RuleId).Concat(sqlRuleIds).ToList();
+
+                void CreateProfileIfMissing(string name, IEnumerable<string> ruleIds)
+                {
+                    string filePath = Path.Combine(profilesDir, name + ".json");
+                    if (!File.Exists(filePath))
                     {
-                        var secRuleIds = new HashSet<string>(
-                            rules.Where(r => string.Equals(r.Category, "Security", StringComparison.OrdinalIgnoreCase))
-                                 .Select(r => r.RuleId), StringComparer.OrdinalIgnoreCase);
-                        var secProfile = new ProfileModel
+                        var profile = new ProfileModel
                         {
-                            ProfileName = "Security Focus",
-                            EnabledRuleIds = secRuleIds,
+                            ProfileName = name,
+                            EnabledRuleIds = new HashSet<string>(ruleIds, StringComparer.OrdinalIgnoreCase),
                             CreatedDate = DateTime.UtcNow
                         };
-                        File.WriteAllText(secPath, Newtonsoft.Json.JsonConvert.SerializeObject(secProfile, Newtonsoft.Json.Formatting.Indented));
+                        File.WriteAllText(filePath, Newtonsoft.Json.JsonConvert.SerializeObject(profile, Newtonsoft.Json.Formatting.Indented));
                     }
                 }
+
+                // 1. Database & SQL Review Profile
+                var dbRuleIds = sqlRuleIds.Concat(csharpRules.Where(r => r.Category == "Security" || r.RuleId == "CR023" || r.RuleId == "CR024" || r.RuleId == "CR057").Select(r => r.RuleId));
+                CreateProfileIfMissing("Database & SQL Review", dbRuleIds);
+
+                // 2. SharePoint Enterprise Profile
+                var spRuleIds = csharpRules.Where(r => r.Category == "SharePoint" || r.Category == "AspNet" || r.Category == "Config").Select(r => r.RuleId);
+                CreateProfileIfMissing("SharePoint Enterprise", spRuleIds);
+
+                // 3. Security & Vulnerability Audit Profile
+                var secRuleIds = csharpRules.Where(r => r.Category == "Security" || r.Category == "Config" || r.Category == "Reliability").Select(r => r.RuleId).Concat(sqlRuleIds.Where(id => id.StartsWith("SR", StringComparison.OrdinalIgnoreCase)));
+                CreateProfileIfMissing("Security & Vulnerability Audit", secRuleIds);
+
+                // 4. Performance & Memory Optimization Profile
+                var perfRuleIds = csharpRules.Where(r => r.Category == "Performance" || r.Category == "AspNet" || r.Category == "CodeQuality").Select(r => r.RuleId).Concat(sqlRuleIds.Where(id => id == "SR001" || id == "SR003" || id == "SR007" || id == "SR008" || id == "SR009" || id == "SR011" || id == "SR012" || id == "SR014" || id == "SR015" || id == "SR017" || id == "SR018" || id == "SR019"));
+                CreateProfileIfMissing("Performance & Memory Optimization", perfRuleIds);
+
+                // 5. Code Optimization Profile
+                var optRuleIds = csharpRules.Where(r => r.Category == "Performance" || r.Category == "Complexity" || r.Category == "CodeQuality").Select(r => r.RuleId);
+                CreateProfileIfMissing("Code Optimization", optRuleIds);
+
+                // 6. Coding Standards & Clean Code Profile
+                var stdRuleIds = csharpRules.Where(r => r.Category == "Naming" || r.Category == "Complexity" || r.Category == "Documentation" || r.Category == "CodeQuality" || r.Category == "DeadCode").Select(r => r.RuleId);
+                CreateProfileIfMissing("Coding Standards & Clean Code", stdRuleIds);
+
+                // 7. Full Enterprise Audit Profile
+                CreateProfileIfMissing("Full Enterprise Audit", allRuleIds);
             }
             catch
             {
                 // Fail-safe
             }
+        }
+
+        private class SqlRuleConfigItem
+        {
+            public string RuleId { get; set; }
         }
     }
 }
