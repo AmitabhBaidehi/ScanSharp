@@ -365,18 +365,32 @@ namespace ScanSharp.UI.ViewModels
 
             if (dialog.ShowDialog() == true)
             {
-                try
+                IsExporting = true;
+                ExportProgress = 0;
+
+                System.Threading.Tasks.Task.Run(() =>
                 {
-                    new ExcelReportGenerator().ExportToExcel(_scanResult, dialog.FileName);
-                    if (System.Windows.MessageBox.Show("Report exported successfully. Open file?", "Export Success", System.Windows.MessageBoxButton.YesNo) == System.Windows.MessageBoxResult.Yes)
+                    try
                     {
-                        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(dialog.FileName) { UseShellExecute = true });
+                        new ExcelReportGenerator().ExportToExcel(_scanResult, dialog.FileName);
+                        System.Windows.Application.Current.Dispatcher.Invoke(() =>
+                        {
+                            IsExporting = false;
+                            if (System.Windows.MessageBox.Show("Report exported successfully. Open file?", "Export Success", System.Windows.MessageBoxButton.YesNo) == System.Windows.MessageBoxResult.Yes)
+                            {
+                                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(dialog.FileName) { UseShellExecute = true });
+                            }
+                        });
                     }
-                }
-                catch (Exception ex)
-                {
-                    System.Windows.MessageBox.Show("Failed to export Excel: " + ex.Message, "Error", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
-                }
+                    catch (Exception ex)
+                    {
+                        System.Windows.Application.Current.Dispatcher.Invoke(() =>
+                        {
+                            IsExporting = false;
+                            System.Windows.MessageBox.Show("Failed to export Excel: " + ex.Message, "Error", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                        });
+                    }
+                });
             }
         }
 

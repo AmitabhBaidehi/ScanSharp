@@ -44,29 +44,20 @@
             </DockPanel>
         </Border>
 
-        <!-- EXPORT OVERLAY -->
-        <Border Grid.RowSpan="2" Background="#901E1B4B" Visibility="{Binding IsExporting, Converter={StaticResource ValToVis}}" Panel.ZIndex="100">
-            <Border Background="White" CornerRadius="16" Padding="40" HorizontalAlignment="Center" VerticalAlignment="Center" Width="420">
-                <Border.Effect>
-                    <DropShadowEffect BlurRadius="25" ShadowDepth="0" Opacity="0.2"/>
-                </Border.Effect>
-                <StackPanel>
-                    <TextBlock Text="Generating Report" FontSize="20" FontWeight="Bold" Foreground="#1E1B4B" HorizontalAlignment="Center" Margin="0,0,0,8"/>
-                    <TextBlock Text="Building your detailed document..." Foreground="#6B7280" HorizontalAlignment="Center" Margin="0,0,0,32"/>
-                    
-                    <Grid Margin="0,0,0,12">
-                        <ProgressBar Height="24" Value="{Binding ExportProgress}" Minimum="0" Maximum="100" 
-                                     Foreground="#F97316" Background="#F3F4F6" BorderThickness="0"/>
-                        <TextBlock Text="{Binding ExportProgress, StringFormat='{}{0}%'}" 
-                                   VerticalAlignment="Center" HorizontalAlignment="Center" 
-                                   FontWeight="Bold" Foreground="#1E1B4B" FontSize="12"/>
-                    </Grid>
-                    
-                    <TextBlock Text="This process may take a few moments." 
-                               FontSize="11" Foreground="#9CA3AF" HorizontalAlignment="Center"/>
-                </StackPanel>
+        <!-- EXPORT POPUP MODAL OVERLAY -->
+        <Grid Grid.RowSpan="2" Panel.ZIndex="999" Visibility="{Binding IsExporting, Converter={StaticResource ValToVis}}">
+            <Border Background="#A00F172A">
+                <Border Style="{StaticResource GlassCard}" Background="{DynamicResource BrushSurface}"
+                        Width="450" Padding="35" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <StackPanel HorizontalAlignment="Center">
+                        <ProgressBar IsIndeterminate="True" Height="8" Width="320" Background="#E5E7EB" Foreground="#F97316" BorderThickness="0" Margin="0,0,0,25"/>
+                        <TextBlock Text="⚡ Exporting Analysis Report" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource BrushTextPrimary}" HorizontalAlignment="Center" Margin="0,0,0,10"/>
+                        <TextBlock Text="Formatting security violation tables &amp; generating output document..." FontSize="13" Foreground="{DynamicResource BrushTextSecondary}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,15"/>
+                        <TextBlock Text="This process may take a few seconds." FontSize="11" Foreground="#9CA3AF" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
             </Border>
-        </Border>
+        </Grid>
 
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>

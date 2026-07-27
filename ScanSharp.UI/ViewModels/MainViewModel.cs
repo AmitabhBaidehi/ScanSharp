@@ -51,8 +51,15 @@ namespace ScanSharp.UI.ViewModels
         private string _elapsedTime = "00:00:00";
         private string _estimatedRemainingTime = "Calculating...";
         private string _currentScanningFile = string.Empty;
+        private bool _isLoadingProject;
         private System.Windows.Threading.DispatcherTimer _uiTimer;
         private Stopwatch _scanStopwatch;
+
+        public bool IsLoadingProject
+        {
+            get => _isLoadingProject;
+            set { _isLoadingProject = value; OnPropertyChanged(); }
+        }
 
         public int ScannedFiles
         {
@@ -268,17 +275,18 @@ namespace ScanSharp.UI.ViewModels
                 return;
             }
 
+            IsLoadingProject = true;
             TargetPath = path;
             ProjectTree.Clear();
             HasSolution = false;
             IsScanReady = false;
-            CurrentStatus = "Grooming folder structure...";
+            CurrentStatus = "Indexing solution files...";
 
             try
             {
                 LogPipeline("Folder load started for '" + path + "'.");
                 var scanner = ScannerFactory.CreateDefault();
-                _loadedSolution = await scanner.ScanFolderAsync(path);
+                _loadedSolution = await Task.Run(() => scanner.ScanFolderAsync(path));
 
                 PopulateTree(_loadedSolution);
                 CalculateSummary(_loadedSolution);
@@ -297,6 +305,10 @@ namespace ScanSharp.UI.ViewModels
                     "ScanSharp Error",
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
+            }
+            finally
+            {
+                IsLoadingProject = false;
             }
         }
 

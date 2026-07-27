@@ -364,5 +364,23 @@
                 </Border>
             </Canvas>
         </Grid>
+
+        <!-- PROJECT LOADING POPUP MODAL -->
+        <Grid Grid.Row="0" Grid.RowSpan="2" Panel.ZIndex="999"
+              Visibility="{Binding IsLoadingProject, Converter={StaticResource BoolToVis}}">
+            <Border Background="#A00F172A">
+                <Border Style="{StaticResource GlassCard}" Background="{DynamicResource BrushSurface}"
+                        Width="460" Padding="35" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <StackPanel HorizontalAlignment="Center">
+                        <!-- Progress Bar / Spinner -->
+                        <ProgressBar IsIndeterminate="True" Height="8" Width="320" Background="#E5E7EB" Foreground="#F97316" BorderThickness="0" Margin="0,0,0,25"/>
+                        
+                        <TextBlock Text="⚡ Loading Project Context" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource BrushTextPrimary}" HorizontalAlignment="Center" Margin="0,0,0,10"/>
+                        <TextBlock Text="Scanning solution directory, analyzing project structures &amp; counting files..." FontSize="13" Foreground="{DynamicResource BrushTextSecondary}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,15"/>
+                        <TextBlock Text="Please wait a moment while ScanSharp indexes your project files." FontSize="11" Foreground="#9CA3AF" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+            </Border>
+        </Grid>
     </Grid>
 </Window>
