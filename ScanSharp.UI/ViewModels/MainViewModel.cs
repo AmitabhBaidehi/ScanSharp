@@ -294,22 +294,22 @@ namespace ScanSharp.UI.ViewModels
             if (count == total || (hasStandards && hasSecurityPerf))
             {
                 ActiveScanModeTitle = "⚡ Full Enterprise Comprehensive Mode";
-                ActiveScanModeDescription = $"All {count} active categories selected. Grade rule: Calculated exclusively from Critical & High severity issues (Medium/Low ignored for score).";
+                ActiveScanModeDescription = $"All {count} active categories selected. Rating rule: Security & Performance weighted on Critical/High, Standards weighted on Medium/Low.";
             }
             else if (hasStandards && !hasSecurityPerf)
             {
                 ActiveScanModeTitle = "📏 Coding Standards & Style Mode";
-                ActiveScanModeDescription = $"Selected {count} standards categories ({string.Join(", ", selectedCats)}). Grade rule: Evaluates Critical/High violations in coding standards.";
+                ActiveScanModeDescription = $"Selected {count} standards categories ({string.Join(", ", selectedCats)}). Rating rule: Evaluates Documentation, Naming Conventions, & Maintainability (Medium/Low active).";
             }
             else if (!hasStandards && hasSecurityPerf)
             {
                 ActiveScanModeTitle = "🛡️ Security & Performance Optimization Mode";
-                ActiveScanModeDescription = $"Selected {count} security/perf categories ({string.Join(", ", selectedCats)}). Grade rule: Evaluates Critical & High security vulnerabilities & performance leaks.";
+                ActiveScanModeDescription = $"Selected {count} security/perf categories ({string.Join(", ", selectedCats)}). Rating rule: Documentation & Naming issues carry ZERO penalty. Rated purely on Critical & High risks.";
             }
             else
             {
                 ActiveScanModeTitle = $"⚙️ Custom Category Filter Mode ({count} selected)";
-                ActiveScanModeDescription = $"Active categories: {string.Join(", ", selectedCats)}. Rating rule: Evaluates Critical & High issues in selected categories.";
+                ActiveScanModeDescription = $"Active categories: {string.Join(", ", selectedCats)}. Rating rule dynamically scaled for active category type.";
             }
         }
 

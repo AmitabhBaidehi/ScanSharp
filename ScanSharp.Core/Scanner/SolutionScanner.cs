@@ -631,10 +631,9 @@ namespace ScanSharp.Core.Scanner
         private static QualityScore CalculateScore(SolutionModel solution, List<CodeIssue> issues)
         {
             var totalFiles = Math.Max(solution.TotalFileCount, 1);
-            // Rating is calculated exclusively from Critical and High severity issues
-            var criticalAndHighIssues = issues.Where(i => !i.IsSuppressed && (i.Severity == Severity.Critical || i.Severity == Severity.High)).ToList();
+            var activeIssues = issues.Where(i => !i.IsSuppressed).ToList();
 
-            if (criticalAndHighIssues.Count == 0)
+            if (activeIssues.Count == 0)
             {
                 return new QualityScore
                 {
@@ -643,24 +642,38 @@ namespace ScanSharp.Core.Scanner
                 };
             }
 
-            var totalPenalty = criticalAndHighIssues.Sum(i => SeverityWeight(i.Severity));
+            var standardsCats = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Naming", "Documentation", "Complexity", "Style", "Formatting" };
+            var securityPerfCats = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Security", "Performance", "DeadCode", "AspNet", "SharePoint", "Config", "JavaScript", "Css" };
+
+            var presentCategories = activeIssues.Select(i => i.IssueType).Where(c => !string.IsNullOrEmpty(c)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            bool isStandardsOnly = presentCategories.Count > 0 && presentCategories.All(c => standardsCats.Contains(c));
+            bool isSecurityPerfOnly = presentCategories.Count > 0 && presentCategories.All(c => securityPerfCats.Contains(c));
+
+            // In Code Optimization & Security mode, exclude Medium and Low style issues (like documentation & naming) from rating
+            if (isSecurityPerfOnly)
+            {
+                activeIssues = activeIssues.Where(i => i.Severity == Severity.Critical || i.Severity == Severity.High).ToList();
+            }
+
+            var totalPenalty = activeIssues.Sum(i => SeverityWeight(i.Severity, isStandardsOnly));
             var penaltyPerFile = totalPenalty / totalFiles;
-            var overall = Math.Max(0, Math.Min(100, 100 - (penaltyPerFile * 10.0)));
+            var overall = Math.Max(0, Math.Min(100, 100 - (penaltyPerFile * 8.0)));
 
             var projectScores = new Dictionary<string, double>();
             foreach (var project in solution.Projects)
             {
                 var projectFiles = Math.Max(project.Files.Count, 1);
-                var projectIssues = criticalAndHighIssues.Where(i => i.ProjectName == project.ProjectName).ToList();
+                var projectIssues = activeIssues.Where(i => i.ProjectName == project.ProjectName).ToList();
                 if (projectIssues.Count == 0)
                 {
                     projectScores[project.ProjectName] = 100.0;
                 }
                 else
                 {
-                    var projectPenalty = projectIssues.Sum(i => SeverityWeight(i.Severity));
+                    var projectPenalty = projectIssues.Sum(i => SeverityWeight(i.Severity, isStandardsOnly));
                     var projectPenaltyPerFile = projectPenalty / projectFiles;
-                    projectScores[project.ProjectName] = Math.Round(Math.Max(0, Math.Min(100, 100 - (projectPenaltyPerFile * 10.0))), 1);
+                    projectScores[project.ProjectName] = Math.Round(Math.Max(0, Math.Min(100, 100 - (projectPenaltyPerFile * 8.0))), 1);
                 }
             }
 
@@ -671,16 +684,20 @@ namespace ScanSharp.Core.Scanner
             };
         }
 
-        private static double SeverityWeight(Severity severity)
+        private static double SeverityWeight(Severity severity, bool isStandardsOnly)
         {
             switch (severity)
             {
                 case Severity.Critical:
-                    return 5.0; // 5 penalty points per Critical issue
+                    return 5.0;
                 case Severity.High:
-                    return 2.5; // 2.5 penalty points per High issue
+                    return 2.5;
+                case Severity.Medium:
+                    return isStandardsOnly ? 1.0 : 0.4;
+                case Severity.Low:
+                    return isStandardsOnly ? 0.3 : 0.1;
                 default:
-                    return 0.0; // Medium & Low are excluded from quality rating calculation
+                    return 0.0;
             }
         }
 

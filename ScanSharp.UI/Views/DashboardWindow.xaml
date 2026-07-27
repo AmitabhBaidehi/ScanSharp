@@ -292,11 +292,16 @@
 
                                 <Border Background="#F0F9FF" CornerRadius="8" Padding="14" Margin="0,0,0,12" BorderBrush="#BAE6FD" BorderThickness="1">
                                     <StackPanel>
-                                        <TextBlock Text="⚡ Critical &amp; High Severity Rating Rules" FontWeight="Bold" FontSize="13" Foreground="#0369A1" Margin="0,0,0,6"/>
-                                        <TextBlock Text="• Exclusive Focus: Score is calculated ONLY from Critical &amp; High severity issues." FontSize="11" Foreground="#075985" FontWeight="SemiBold" Margin="0,2"/>
-                                        <TextBlock Text="• Critical Issue Penalty: 5.0 pts per file (Security vulnerabilities, crash risks)." FontSize="11" Foreground="#075985" Margin="0,2"/>
-                                        <TextBlock Text="• High Issue Penalty: 2.5 pts per file (Memory leaks, major bugs)." FontSize="11" Foreground="#075985" Margin="0,2"/>
-                                        <TextBlock Text="• Medium &amp; Low Issues: Zero impact on overall health score &amp; letter grade." FontSize="11" Foreground="#075985" FontWeight="Bold" Margin="0,4,0,0"/>
+                                        <TextBlock Text="⚡ Scan Mode Rating Rules" FontWeight="Bold" FontSize="13" Foreground="#0369A1" Margin="0,0,0,6"/>
+                                        <TextBlock Text="1. Code Optimization / Security Mode:" FontWeight="Bold" FontSize="11" Foreground="#0284C7"/>
+                                        <TextBlock Text="   • Documentation, Naming, &amp; Formatting (Medium/Low) carry ZERO penalty points." FontSize="11" Foreground="#075985"/>
+                                        <TextBlock Text="   • Score is rated purely on Critical &amp; High vulnerabilities &amp; leaks." FontSize="11" Foreground="#075985" Margin="0,0,0,6"/>
+
+                                        <TextBlock Text="2. Coding Standards Mode:" FontWeight="Bold" FontSize="11" Foreground="#0284C7"/>
+                                        <TextBlock Text="   • Documentation, Naming Conventions, &amp; Complexity ARE included in rating score." FontSize="11" Foreground="#075985" Margin="0,0,0,6"/>
+
+                                        <TextBlock Text="3. Full Enterprise Scan Mode:" FontWeight="Bold" FontSize="11" Foreground="#0284C7"/>
+                                        <TextBlock Text="   • Balanced weighting across Security (Critical/High) and Standards (Medium/Low)." FontSize="11" Foreground="#075985"/>
                                     </StackPanel>
                                 </Border>
 
