@@ -1,4 +1,6 @@
 using Newtonsoft.Json;
+using ScanSharp.Core.Report;
+using ScanSharp.Core.Scanner;
 using ScanSharp.UI.ViewModels;
 using System;
 using System.Collections.Generic;
@@ -8,26 +10,33 @@ using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Windows;
-using System.Windows.Input;
 using System.Windows.Data;
+using System.Windows.Input;
 
 namespace ScanSharp.UI.ViewModels
 {
     public class RuleSettingItem : INotifyPropertyChanged
     {
-        private bool _isEnabled;
+        private bool _isEnabled = true;
         private string _ruleId = string.Empty;
-        private string _category = string.Empty;
-        private string _severity = string.Empty;
+        private string _ruleType = "Code"; // "Code" or "SQL"
+        private string _category = "General";
+        private string _severity = "Medium";
+        private string _name = string.Empty;
         private string _description = string.Empty;
         private string _recommendation = string.Empty;
-
         private string _pattern = string.Empty;
 
         public string RuleId
         {
             get => _ruleId;
             set { _ruleId = value; OnPropertyChanged(); }
+        }
+
+        public string RuleType
+        {
+            get => _ruleType;
+            set { _ruleType = value; OnPropertyChanged(); }
         }
 
         public string Category
@@ -40,6 +49,12 @@ namespace ScanSharp.UI.ViewModels
         {
             get => _severity;
             set { _severity = value; OnPropertyChanged(); }
+        }
+
+        public string Name
+        {
+            get => _name;
+            set { _name = value; OnPropertyChanged(); }
         }
 
         public string Description
@@ -132,16 +147,26 @@ namespace ScanSharp.UI.ViewModels
 
         private HashSet<string> _compiledRuleIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        public List<string> Categories { get; } = new List<string>
+        public ObservableCollection<string> Categories { get; } = new ObservableCollection<string>
         {
             "All", "Documentation", "DeadCode", "Naming", "Complexity",
-            "Security", "Performance", "AspNet", "SharePoint", "JavaScript", "Css", "Config"
+            "Security", "Performance", "AspNet", "SharePoint", "JavaScript", "Css", "Config", "SQL Safety", "Reliability"
         };
 
-        public List<string> RuleCategories { get; } = new List<string>
+        public ObservableCollection<string> RuleCategories { get; } = new ObservableCollection<string>
         {
             "Documentation", "DeadCode", "Naming", "Complexity",
-            "Security", "Performance", "AspNet", "SharePoint", "JavaScript", "Css", "Config"
+            "Security", "Performance", "AspNet", "SharePoint", "JavaScript", "Css", "Config", "SQL Safety", "Reliability"
+        };
+
+        public List<string> Severities { get; } = new List<string>
+        {
+            "Critical", "High", "Medium", "Low", "Info", "Warning"
+        };
+
+        public List<string> RuleTypes { get; } = new List<string>
+        {
+            "Code", "SQL"
         };
 
         public ICommand SaveCommand { get; }
@@ -156,26 +181,33 @@ namespace ScanSharp.UI.ViewModels
         public ICommand SaveProfileCommand { get; }
         public ICommand DeleteProfileCommand { get; }
 
+        public ICommand ExportExcelCommand { get; }
+        public ICommand ImportExcelCommand { get; }
+
         public RuleSettingsViewModel()
         {
-            _rulesView        = CollectionViewSource.GetDefaultView(_rules);
+            _rulesView = CollectionViewSource.GetDefaultView(_rules);
             _rulesView.Filter = FilterRules;
 
             LoadRules();
-            SaveCommand         = new RelayCommand(_ => Save());
-            CancelCommand       = new RelayCommand(_ => Cancel());
-            EnableAllCommand    = new RelayCommand(_ => ToggleAll(true));
-            DisableAllCommand   = new RelayCommand(_ => ToggleAll(false));
+
+            SaveCommand = new RelayCommand(_ => Save());
+            CancelCommand = new RelayCommand(_ => Cancel());
+            EnableAllCommand = new RelayCommand(_ => ToggleAll(true));
+            DisableAllCommand = new RelayCommand(_ => ToggleAll(false));
             ResetDefaultCommand = new RelayCommand(_ => ResetToDefault());
-            AddRuleCommand      = new RelayCommand(_ => AddNewRule());
-            RemoveRuleCommand   = new RelayCommand(
+            AddRuleCommand = new RelayCommand(_ => AddNewRule());
+            RemoveRuleCommand = new RelayCommand(
                 _ => RemoveSelectedRule(),
                 _ => SelectedRule != null && !_compiledRuleIds.Contains(SelectedRule.RuleId));
 
-            // Seed example profiles on window open in case they haven't been seeded yet
-            string rulesPath = Core.Scanner.ScannerFactory.GetRulesJsonPath();
-            string profilesDir = Core.Scanner.ScannerFactory.GetProfilesDirectory();
-            Core.Scanner.ScannerFactory.SeedExampleProfiles(profilesDir, rulesPath);
+            ExportExcelCommand = new RelayCommand(_ => ExportExcel());
+            ImportExcelCommand = new RelayCommand(_ => ImportExcel());
+
+            // Seed example profiles on window open
+            string rulesPath = ScannerFactory.GetRulesJsonPath();
+            string profilesDir = ScannerFactory.GetProfilesDirectory();
+            ScannerFactory.SeedExampleProfiles(profilesDir, rulesPath);
 
             // Populate compiled rules list
             var ruleLoader = new ScanSharp.Core.Rules.RuleLoader();
@@ -189,7 +221,6 @@ namespace ScanSharp.UI.ViewModels
             }
             catch
             {
-                // Fail-safe
             }
 
             // Load profiles
@@ -208,7 +239,7 @@ namespace ScanSharp.UI.ViewModels
                 _profiles.Clear();
                 _profiles.Add("All Rules");
 
-                string profilesDir = Core.Scanner.ScannerFactory.GetProfilesDirectory();
+                string profilesDir = ScannerFactory.GetProfilesDirectory();
                 if (Directory.Exists(profilesDir))
                 {
                     foreach (var file in Directory.GetFiles(profilesDir, "*.json"))
@@ -224,14 +255,13 @@ namespace ScanSharp.UI.ViewModels
                         }
                         catch
                         {
-                            // Ignore
                         }
                     }
                 }
 
-                if (Core.Scanner.ScannerFactory.ActiveProfile != null)
+                if (ScannerFactory.ActiveProfile != null)
                 {
-                    SelectedProfileName = Core.Scanner.ScannerFactory.ActiveProfile.ProfileName;
+                    SelectedProfileName = ScannerFactory.ActiveProfile.ProfileName;
                 }
                 else
                 {
@@ -248,7 +278,7 @@ namespace ScanSharp.UI.ViewModels
         {
             if (!_isLoadingProfile && _isDirty)
             {
-                var result = System.Windows.MessageBox.Show(
+                var result = MessageBox.Show(
                     "You have unsaved changes. Do you want to discard them and switch profile?",
                     "Unsaved Changes",
                     MessageBoxButton.YesNo,
@@ -258,8 +288,8 @@ namespace ScanSharp.UI.ViewModels
                     _isLoadingProfile = true;
                     try
                     {
-                        if (Core.Scanner.ScannerFactory.ActiveProfile != null)
-                            SelectedProfileName = Core.Scanner.ScannerFactory.ActiveProfile.ProfileName;
+                        if (ScannerFactory.ActiveProfile != null)
+                            SelectedProfileName = ScannerFactory.ActiveProfile.ProfileName;
                         else
                             SelectedProfileName = "All Rules";
                     }
@@ -275,7 +305,7 @@ namespace ScanSharp.UI.ViewModels
 
             if (string.IsNullOrEmpty(SelectedProfileName) || SelectedProfileName == "All Rules")
             {
-                Core.Scanner.ScannerFactory.ActiveProfile = null;
+                ScannerFactory.ActiveProfile = null;
                 _isLoadingProfile = true;
                 try
                 {
@@ -291,12 +321,12 @@ namespace ScanSharp.UI.ViewModels
                 _rulesView.Refresh();
                 if (showMessage)
                 {
-                    System.Windows.MessageBox.Show("Profile 'All Rules' loaded. Session-level filters cleared.", "Profile Loaded", MessageBoxButton.OK, MessageBoxImage.Information);
+                    MessageBox.Show("Profile 'All Rules' loaded. Session-level filters cleared.", "Profile Loaded", MessageBoxButton.OK, MessageBoxImage.Information);
                 }
                 return;
             }
 
-            string profilesDir = Core.Scanner.ScannerFactory.GetProfilesDirectory();
+            string profilesDir = ScannerFactory.GetProfilesDirectory();
             string profilePath = Path.Combine(profilesDir, SelectedProfileName + ".json");
             if (File.Exists(profilePath))
             {
@@ -306,7 +336,7 @@ namespace ScanSharp.UI.ViewModels
                     var profile = JsonConvert.DeserializeObject<Core.Models.ProfileModel>(json);
                     if (profile != null)
                     {
-                        Core.Scanner.ScannerFactory.ActiveProfile = profile;
+                        ScannerFactory.ActiveProfile = profile;
                         _isLoadingProfile = true;
                         try
                         {
@@ -322,13 +352,13 @@ namespace ScanSharp.UI.ViewModels
                         _rulesView.Refresh();
                         if (showMessage)
                         {
-                            System.Windows.MessageBox.Show($"Profile '{profile.ProfileName}' loaded successfully for this session.", "Profile Loaded", MessageBoxButton.OK, MessageBoxImage.Information);
+                            MessageBox.Show($"Profile '{profile.ProfileName}' loaded successfully for this session.", "Profile Loaded", MessageBoxButton.OK, MessageBoxImage.Information);
                         }
                     }
                 }
                 catch (Exception ex)
                 {
-                    System.Windows.MessageBox.Show("Failed to load profile: " + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    MessageBox.Show("Failed to load profile: " + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
                 }
             }
         }
@@ -341,7 +371,7 @@ namespace ScanSharp.UI.ViewModels
             profileName = profileName.Trim();
             if (profileName.Equals("All Rules", StringComparison.OrdinalIgnoreCase))
             {
-                System.Windows.MessageBox.Show("Cannot overwrite standard 'All Rules' profile.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show("Cannot overwrite standard 'All Rules' profile.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
                 return;
             }
 
@@ -359,7 +389,7 @@ namespace ScanSharp.UI.ViewModels
 
             try
             {
-                string profilesDir = Core.Scanner.ScannerFactory.GetProfilesDirectory();
+                string profilesDir = ScannerFactory.GetProfilesDirectory();
                 string filePath = Path.Combine(profilesDir, profileName + ".json");
                 string json = JsonConvert.SerializeObject(profile, Formatting.Indented);
                 File.WriteAllText(filePath, json);
@@ -367,11 +397,11 @@ namespace ScanSharp.UI.ViewModels
                 LoadProfilesList();
                 SelectedProfileName = profileName;
 
-                System.Windows.MessageBox.Show($"Profile '{profileName}' saved successfully.", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show($"Profile '{profileName}' saved successfully.", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex)
             {
-                System.Windows.MessageBox.Show("Failed to save profile: " + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show("Failed to save profile: " + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -379,11 +409,11 @@ namespace ScanSharp.UI.ViewModels
         {
             if (string.IsNullOrEmpty(SelectedProfileName) || SelectedProfileName == "All Rules")
             {
-                System.Windows.MessageBox.Show("Cannot delete the default 'All Rules' profile.", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show("Cannot delete the default 'All Rules' profile.", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
-            var result = System.Windows.MessageBox.Show(
+            var result = MessageBox.Show(
                 $"Are you sure you want to delete profile '{SelectedProfileName}'?",
                 "Confirm Delete",
                 MessageBoxButton.YesNo,
@@ -394,24 +424,24 @@ namespace ScanSharp.UI.ViewModels
             {
                 try
                 {
-                    string profilesDir = Core.Scanner.ScannerFactory.GetProfilesDirectory();
+                    string profilesDir = ScannerFactory.GetProfilesDirectory();
                     string filePath = Path.Combine(profilesDir, SelectedProfileName + ".json");
                     if (File.Exists(filePath))
                     {
                         File.Delete(filePath);
                     }
 
-                    if (Core.Scanner.ScannerFactory.ActiveProfile != null && Core.Scanner.ScannerFactory.ActiveProfile.ProfileName == SelectedProfileName)
+                    if (ScannerFactory.ActiveProfile != null && ScannerFactory.ActiveProfile.ProfileName == SelectedProfileName)
                     {
-                        Core.Scanner.ScannerFactory.ActiveProfile = null;
+                        ScannerFactory.ActiveProfile = null;
                     }
 
                     LoadProfilesList();
-                    System.Windows.MessageBox.Show("Profile deleted successfully.", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+                    MessageBox.Show("Profile deleted successfully.", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
                 }
                 catch (Exception ex)
                 {
-                    System.Windows.MessageBox.Show("Failed to delete profile: " + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    MessageBox.Show("Failed to delete profile: " + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
                 }
             }
         }
@@ -475,31 +505,86 @@ namespace ScanSharp.UI.ViewModels
 
         private void LoadRules()
         {
-            string path = Core.Scanner.ScannerFactory.GetRulesJsonPath();
-            if (File.Exists(path))
+            _isLoadingProfile = true;
+            try
             {
-                var json   = File.ReadAllText(path);
-                var config = JsonConvert.DeserializeObject<RulesRoot>(json);
-                if (config != null)
-                {
-                    _rules.Clear();
-                    foreach (var rule in config.Rules)
-                    {
-                        rule.PropertyChanged += Rule_PropertyChanged;
-                        _rules.Add(rule);
-                    }
+                _rules.Clear();
 
-                    if (Core.Scanner.ScannerFactory.ActiveProfile != null)
+                // 1. Load C# Code Rules
+                string csharpPath = ScannerFactory.GetRulesJsonPath();
+                if (File.Exists(csharpPath))
+                {
+                    var json = File.ReadAllText(csharpPath);
+                    var config = JsonConvert.DeserializeObject<RulesRoot>(json);
+                    if (config != null && config.Rules != null)
                     {
-                        foreach (var rule in _rules)
+                        foreach (var rule in config.Rules)
                         {
-                            rule.IsEnabled = Core.Scanner.ScannerFactory.ActiveProfile.EnabledRuleIds.Contains(rule.RuleId);
+                            rule.RuleType = "Code";
+                            rule.PropertyChanged += Rule_PropertyChanged;
+                            _rules.Add(rule);
+                            EnsureCategoryRegistered(rule.Category);
                         }
                     }
-
-                    _rulesView.Refresh();
-                    _isDirty = false;
                 }
+
+                // 2. Load SQL Rules
+                string sqlPath = ScannerFactory.GetSqlRulesJsonPath();
+                if (File.Exists(sqlPath))
+                {
+                    var json = File.ReadAllText(sqlPath);
+                    var sqlList = JsonConvert.DeserializeObject<List<SqlRuleConfigItem>>(json);
+                    if (sqlList != null)
+                    {
+                        foreach (var sRule in sqlList)
+                        {
+                            var ruleItem = new RuleSettingItem
+                            {
+                                RuleId = sRule.RuleId,
+                                RuleType = "SQL",
+                                Category = string.IsNullOrWhiteSpace(sRule.Category) ? "SQL Safety" : sRule.Category,
+                                Severity = string.IsNullOrWhiteSpace(sRule.Severity) ? "Warning" : sRule.Severity,
+                                IsEnabled = sRule.IsEnabled,
+                                Name = sRule.Name ?? "",
+                                Description = sRule.Description ?? "",
+                                Recommendation = sRule.Recommendation ?? "",
+                                Pattern = sRule.FixExample ?? ""
+                            };
+                            ruleItem.PropertyChanged += Rule_PropertyChanged;
+                            _rules.Add(ruleItem);
+                            EnsureCategoryRegistered(ruleItem.Category);
+                        }
+                    }
+                }
+
+                if (ScannerFactory.ActiveProfile != null)
+                {
+                    foreach (var rule in _rules)
+                    {
+                        rule.IsEnabled = ScannerFactory.ActiveProfile.EnabledRuleIds.Contains(rule.RuleId);
+                    }
+                }
+
+                _rulesView.Refresh();
+                _isDirty = false;
+            }
+            finally
+            {
+                _isLoadingProfile = false;
+            }
+        }
+
+        private void EnsureCategoryRegistered(string category)
+        {
+            if (string.IsNullOrWhiteSpace(category)) return;
+
+            if (!Categories.Contains(category, StringComparer.OrdinalIgnoreCase))
+            {
+                Categories.Add(category);
+            }
+            if (!RuleCategories.Contains(category, StringComparer.OrdinalIgnoreCase))
+            {
+                RuleCategories.Add(category);
             }
         }
 
@@ -522,14 +607,183 @@ namespace ScanSharp.UI.ViewModels
 
         private void Save()
         {
-            string path = Core.Scanner.ScannerFactory.GetRulesJsonPath();
-            var config  = new RulesRoot { Rules = _rules.ToList() };
-            var json    = JsonConvert.SerializeObject(config, Formatting.Indented);
-            File.WriteAllText(path, json);
-            _isDirty = false;
+            try
+            {
+                // 1. Save C# Code Rules
+                string csharpPath = ScannerFactory.GetRulesJsonPath();
+                var csharpRules = _rules.Where(r => r.RuleType == "Code" || r.RuleId.StartsWith("CR", StringComparison.OrdinalIgnoreCase) || (!r.RuleId.StartsWith("SR", StringComparison.OrdinalIgnoreCase) && r.RuleType != "SQL")).ToList();
+                var config = new RulesRoot { Rules = csharpRules };
+                var csharpJson = JsonConvert.SerializeObject(config, Formatting.Indented);
+                File.WriteAllText(csharpPath, csharpJson);
 
-            System.Windows.MessageBox.Show("Settings saved successfully.", "Success",
-                MessageBoxButton.OK, MessageBoxImage.Information);
+                // Also sync to base directory resources if present
+                string baseResourceCsharpPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "resources", "rules.json");
+                if (File.Exists(baseResourceCsharpPath) && !baseResourceCsharpPath.Equals(csharpPath, StringComparison.OrdinalIgnoreCase))
+                {
+                    try { File.WriteAllText(baseResourceCsharpPath, csharpJson); } catch { }
+                }
+
+                // 2. Save SQL Rules
+                string sqlPath = ScannerFactory.GetSqlRulesJsonPath();
+                var sqlRules = _rules.Where(r => r.RuleType == "SQL" || r.RuleId.StartsWith("SR", StringComparison.OrdinalIgnoreCase)).Select(r => new SqlRuleConfigItem
+                {
+                    RuleId = r.RuleId,
+                    Name = string.IsNullOrWhiteSpace(r.Name) ? r.Description : r.Name,
+                    Category = r.Category,
+                    Severity = r.Severity,
+                    Description = r.Description,
+                    Recommendation = r.Recommendation,
+                    FixExample = r.Pattern,
+                    IsEnabled = r.IsEnabled
+                }).ToList();
+
+                var sqlJson = JsonConvert.SerializeObject(sqlRules, Formatting.Indented);
+                File.WriteAllText(sqlPath, sqlJson);
+
+                string baseResourceSqlPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "resources", "sql-rules.json");
+                if (File.Exists(baseResourceSqlPath) && !baseResourceSqlPath.Equals(sqlPath, StringComparison.OrdinalIgnoreCase))
+                {
+                    try { File.WriteAllText(baseResourceSqlPath, sqlJson); } catch { }
+                }
+
+                _isDirty = false;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Failed to save rules to disk:\n" + ex.Message, "Error Saving Rules", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void ExportExcel()
+        {
+            try
+            {
+                var dialog = new Microsoft.Win32.SaveFileDialog
+                {
+                    Title = "Export Rule Inventory to Excel",
+                    Filter = "Excel Workbook (*.xlsx)|*.xlsx",
+                    FileName = "ScanSharp_Rules_Inventory.xlsx"
+                };
+
+                if (dialog.ShowDialog() == true)
+                {
+                    var inventoryItems = _rules.Select(r => new RuleInventoryItem
+                    {
+                        RuleId = r.RuleId,
+                        RuleType = r.RuleType,
+                        Category = r.Category,
+                        Severity = r.Severity,
+                        IsEnabled = r.IsEnabled,
+                        Name = r.Name,
+                        Description = r.Description,
+                        Recommendation = r.Recommendation,
+                        PatternOrFixExample = r.Pattern
+                    });
+
+                    RuleInventoryExcelService.ExportRulesToExcel(dialog.FileName, inventoryItems);
+
+                    var res = MessageBox.Show(
+                        "Rules inventory exported successfully to:\n" + dialog.FileName + "\n\nWould you like to open the folder containing the file?",
+                        "Export Successful",
+                        MessageBoxButton.YesNo,
+                        MessageBoxImage.Information);
+
+                    if (res == MessageBoxResult.Yes)
+                    {
+                        System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + dialog.FileName + "\"");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Failed to export rules to Excel:\n" + ex.Message, "Export Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void ImportExcel()
+        {
+            try
+            {
+                var dialog = new Microsoft.Win32.OpenFileDialog
+                {
+                    Title = "Import Rule Inventory from Excel",
+                    Filter = "Excel Workbook (*.xlsx)|*.xlsx"
+                };
+
+                if (dialog.ShowDialog() == true)
+                {
+                    var currentInventory = _rules.Select(r => new RuleInventoryItem
+                    {
+                        RuleId = r.RuleId,
+                        RuleType = r.RuleType,
+                        Category = r.Category,
+                        Severity = r.Severity,
+                        IsEnabled = r.IsEnabled,
+                        Name = r.Name,
+                        Description = r.Description,
+                        Recommendation = r.Recommendation,
+                        PatternOrFixExample = r.Pattern
+                    }).ToList();
+
+                    var result = RuleInventoryExcelService.ImportRulesFromExcel(dialog.FileName, currentInventory);
+
+                    _isLoadingProfile = true;
+                    try
+                    {
+                        _rules.Clear();
+                        foreach (var item in result.FinalRules)
+                        {
+                            var ruleItem = new RuleSettingItem
+                            {
+                                RuleId = item.RuleId,
+                                RuleType = string.IsNullOrWhiteSpace(item.RuleType) ? (item.RuleId.StartsWith("SR", StringComparison.OrdinalIgnoreCase) ? "SQL" : "Code") : item.RuleType,
+                                Category = item.Category,
+                                Severity = item.Severity,
+                                IsEnabled = item.IsEnabled,
+                                Name = item.Name,
+                                Description = item.Description,
+                                Recommendation = item.Recommendation,
+                                Pattern = item.PatternOrFixExample
+                            };
+                            ruleItem.PropertyChanged += Rule_PropertyChanged;
+                            _rules.Add(ruleItem);
+                            EnsureCategoryRegistered(ruleItem.Category);
+                        }
+
+                        foreach (var newCat in result.NewCategories)
+                        {
+                            EnsureCategoryRegistered(newCat);
+                        }
+                    }
+                    finally
+                    {
+                        _isLoadingProfile = false;
+                    }
+
+                    _rulesView.Refresh();
+                    Save(); // Save changes and new categories to disk immediately
+
+                    string newCatMsg = result.NewCategories.Count > 0
+                        ? "\n• New Categories Discovered: " + string.Join(", ", result.NewCategories)
+                        : "";
+
+                    MessageBox.Show(
+                        "📊 Rules Inventory Import Complete!\n\n" +
+                        "• Total Rules Processed: " + result.TotalImported + "\n" +
+                        "• Rules Updated: " + result.UpdatedCount + "\n" +
+                        "• New Rules Added: " + result.AddedCount + "\n" +
+                        "• Rules Removed / Disabled: " + result.RemovedOrDisabledCount +
+                        newCatMsg + "\n\n" +
+                        "All changes and new category definitions have been saved and applied across ScanSharp.",
+                        "Import Successful",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Information);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Failed to import rules from Excel:\n" + ex.Message, "Import Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
 
         private void Cancel()
@@ -539,18 +793,24 @@ namespace ScanSharp.UI.ViewModels
 
         private void AddNewRule()
         {
+            string defaultType = SelectedCategory == "SQL Safety" ? "SQL" : "Code";
+            string defaultPrefix = defaultType == "SQL" ? "SR_CUSTOM_" : "CR_CUSTOM_";
+
             var newRule = new RuleSettingItem
             {
-                RuleId         = "NEW_" + (_rules.Count + 1),
-                Category       = SelectedCategory == "All" ? "Security" : SelectedCategory,
-                Severity       = "Medium",
-                Description    = "New rule description",
+                RuleId = defaultPrefix + (_rules.Count + 1),
+                RuleType = defaultType,
+                Category = SelectedCategory == "All" ? "Security" : SelectedCategory,
+                Severity = "Medium",
+                Name = "New Rule Title",
+                Description = "Description of the rule",
                 Recommendation = "Recommendation logic",
-                Pattern        = "TODO: regex pattern",
-                IsEnabled      = true
+                Pattern = "Fix / pattern details",
+                IsEnabled = true
             };
             newRule.PropertyChanged += Rule_PropertyChanged;
             _rules.Add(newRule);
+            EnsureCategoryRegistered(newRule.Category);
             _isDirty = true;
             SelectedRule = newRule;
             _rulesView.Refresh();
@@ -562,7 +822,7 @@ namespace ScanSharp.UI.ViewModels
             {
                 if (_compiledRuleIds.Contains(SelectedRule.RuleId))
                 {
-                    System.Windows.MessageBox.Show(
+                    MessageBox.Show(
                         "Built-in rule '" + SelectedRule.RuleId + "' cannot be deleted. You can disable it by unchecking the 'IsEnabled' checkbox.",
                         "Delete Blocked",
                         MessageBoxButton.OK,
@@ -570,7 +830,7 @@ namespace ScanSharp.UI.ViewModels
                     return;
                 }
 
-                var res = System.Windows.MessageBox.Show(
+                var res = MessageBox.Show(
                     "Are you sure you want to remove rule " + SelectedRule.RuleId + "?",
                     "Confirm Delete",
                     MessageBoxButton.YesNo,
@@ -590,6 +850,18 @@ namespace ScanSharp.UI.ViewModels
         private class RulesRoot
         {
             public List<RuleSettingItem> Rules { get; set; } = new List<RuleSettingItem>();
+        }
+
+        private class SqlRuleConfigItem
+        {
+            public string RuleId { get; set; }
+            public string Name { get; set; }
+            public string Category { get; set; }
+            public string Severity { get; set; }
+            public string Description { get; set; }
+            public string Recommendation { get; set; }
+            public string FixExample { get; set; }
+            public bool IsEnabled { get; set; } = true;
         }
 
         private void Rule_PropertyChanged(object sender, PropertyChangedEventArgs e)

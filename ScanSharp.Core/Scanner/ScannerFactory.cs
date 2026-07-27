@@ -58,6 +58,30 @@ namespace ScanSharp.Core.Scanner
         }
 
         /// <summary>
+        /// Gets the path to the user's AppData directory for sql-rules.json, copying default if not present.
+        /// </summary>
+        public static string GetSqlRulesJsonPath()
+        {
+            string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+            string dir = Path.Combine(appData, "ScanSharp");
+            if (!Directory.Exists(dir))
+            {
+                Directory.CreateDirectory(dir);
+            }
+            string sqlRulesPath = Path.Combine(dir, "sql-rules.json");
+
+            if (!File.Exists(sqlRulesPath))
+            {
+                string defaultPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "resources", "sql-rules.json");
+                if (File.Exists(defaultPath))
+                {
+                    File.Copy(defaultPath, sqlRulesPath);
+                }
+            }
+            return sqlRulesPath;
+        }
+
+        /// <summary>
         /// Creates a SolutionScanner configured with rules loaded from rules.json and
         /// any active profile filters applied.
         /// </summary>
