@@ -1,7 +1,9 @@
 using ScanSharp.Core.Models;
 using ScanSharp.Core.Scanner;
 using ScanSharp.Core.Services;
+using Newtonsoft.Json;
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -217,6 +219,8 @@ namespace ScanSharp.UI.ViewModels
             set { _enableDuplicateDetection = value; OnPropertyChanged(); }
         }
 
+        public ObservableCollection<CategoryFilterItem> CodeCategoryFilters { get; } = new ObservableCollection<CategoryFilterItem>();
+
         public ICommand BrowseCommand { get; }
         public ICommand StartScanCommand { get; }
         public ICommand DroppedFolderCommand { get; }
@@ -225,6 +229,8 @@ namespace ScanSharp.UI.ViewModels
         public ICommand DatabaseAnalyzerCommand { get; }
         public ICommand HelpCommand { get; }
         public ICommand ToggleThemeCommand { get; }
+        public ICommand SelectAllCodeCategoriesCommand { get; }
+        public ICommand DeselectAllCodeCategoriesCommand { get; }
 
         public MainViewModel()
         {
@@ -236,6 +242,53 @@ namespace ScanSharp.UI.ViewModels
             DatabaseAnalyzerCommand = new RelayCommand(_ => OpenDatabaseAnalyzer());
             HelpCommand = new RelayCommand(_ => OpenHelp());
             ToggleThemeCommand = new RelayCommand(_ => ScanSharp.UI.Services.ThemeService.Instance.ToggleTheme());
+            SelectAllCodeCategoriesCommand = new RelayCommand(_ => SetAllCodeCategories(true));
+            DeselectAllCodeCategoriesCommand = new RelayCommand(_ => SetAllCodeCategories(false));
+
+            LoadCodeCategoryFilters();
+        }
+
+        private void SetAllCodeCategories(bool isSelected)
+        {
+            foreach (var item in CodeCategoryFilters)
+            {
+                item.IsSelected = isSelected;
+            }
+        }
+
+        private void LoadCodeCategoryFilters()
+        {
+            CodeCategoryFilters.Clear();
+            var categories = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                "Security", "Performance", "Complexity", "Naming", "DeadCode", "Documentation", "AspNet", "SharePoint", "JavaScript", "Css", "Config"
+            };
+
+            try
+            {
+                string csharpPath = ScannerFactory.GetRulesJsonPath();
+                if (File.Exists(csharpPath))
+                {
+                    string json = File.ReadAllText(csharpPath);
+                    var config = JsonConvert.DeserializeObject<RulesRootConfig>(json);
+                    if (config?.Rules != null)
+                    {
+                        foreach (var item in config.Rules)
+                        {
+                            if (!string.IsNullOrWhiteSpace(item.Category))
+                            {
+                                categories.Add(item.Category);
+                            }
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            foreach (var cat in categories.OrderBy(c => c))
+            {
+                CodeCategoryFilters.Add(new CategoryFilterItem(cat, true));
+            }
         }
 
         public event PropertyChangedEventHandler PropertyChanged;
@@ -570,6 +623,38 @@ namespace ScanSharp.UI.ViewModels
                 return;
             }
 
+            // Configure active profile based on selected Code Categories
+            var selectedCategories = CodeCategoryFilters
+                .Where(c => c.IsSelected)
+                .Select(c => c.CategoryName)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            string csharpPath = ScannerFactory.GetRulesJsonPath();
+            if (File.Exists(csharpPath))
+            {
+                try
+                {
+                    string json = File.ReadAllText(csharpPath);
+                    var config = JsonConvert.DeserializeObject<RulesRootConfig>(json);
+                    if (config?.Rules != null)
+                    {
+                        var activeRuleIds = new HashSet<string>(
+                            config.Rules
+                                .Where(r => r.Enabled && selectedCategories.Contains(r.Category))
+                                .Select(r => r.RuleId),
+                            StringComparer.OrdinalIgnoreCase
+                        );
+
+                        ScannerFactory.ActiveProfile = new Core.Models.ProfileModel
+                        {
+                            ProfileName = "Selected Categories",
+                            EnabledRuleIds = activeRuleIds
+                        };
+                    }
+                }
+                catch { }
+            }
+
             IsScanning = true;
             ProgressValue = 0;
             CurrentStatus = "Preparing scan pipeline...";
@@ -771,6 +856,18 @@ namespace ScanSharp.UI.ViewModels
         public ScanResult ScanResult { get; set; }
         public SolutionDesignModel DesignModel { get; set; }
         public CodebaseInsightsModel InsightsModel { get; set; }
+    }
+
+    internal class RulesRootConfig
+    {
+        public System.Collections.Generic.List<RuleConfigItem> Rules { get; set; } = new System.Collections.Generic.List<RuleConfigItem>();
+    }
+
+    internal class RuleConfigItem
+    {
+        public string RuleId { get; set; }
+        public string Category { get; set; }
+        public bool Enabled { get; set; }
     }
 
     public class RelayCommand : ICommand

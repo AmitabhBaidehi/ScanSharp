@@ -233,6 +233,35 @@
                                       Foreground="#4B5563" 
                                       FontSize="13" Margin="0,15,0,0"/>
 
+                            <!-- CODE SCAN RULE CATEGORY SELECTION -->
+                            <Border Background="#F8FAFC" CornerRadius="8" BorderBrush="#E2E8F0" BorderThickness="1" Padding="12" Margin="0,15,0,0">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,8">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="⚙️ Rule Categories to Scan" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource BrushTextPrimary}"/>
+                                            <TextBlock Text="(Only checked categories will be scanned)" FontSize="11" Foreground="#64748B" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                                            <Button Content="Select All" Command="{Binding SelectAllCodeCategoriesCommand}" Style="{StaticResource SidebarButton}" FontSize="10" Padding="6,2" Margin="0,0,4,0"/>
+                                            <Button Content="Deselect All" Command="{Binding DeselectAllCodeCategoriesCommand}" Style="{StaticResource SidebarButton}" FontSize="10" Padding="6,2"/>
+                                        </StackPanel>
+                                    </DockPanel>
+
+                                    <ItemsControl ItemsSource="{Binding CodeCategoryFilters}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel Orientation="Horizontal"/>
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <CheckBox Content="{Binding CategoryName}" IsChecked="{Binding IsSelected}" Margin="0,4,14,4" FontSize="12" Foreground="{DynamicResource BrushTextPrimary}" FontWeight="Medium"/>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+
                         </StackPanel>
                     </Border>
 

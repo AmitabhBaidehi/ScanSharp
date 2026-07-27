@@ -2,6 +2,7 @@ using ScanSharp.Core.Database;
 using ScanSharp.Core.Models.Database;
 using ScanSharp.Core.Report;
 using ScanSharp.Core.SqlRules;
+using ScanSharp.Core.Scanner;
 using ScanSharp.Core.Models;
 using Microsoft.Win32;
 using System;
@@ -53,25 +54,7 @@ namespace ScanSharp.UI.ViewModels
         // Flat relationship list filter
         private string _foreignKeyFilterText = string.Empty;
 
-        /// <summary>
-        /// Instantiates a new DatabaseConnectionViewModel and hooks commands.
-        /// </summary>
-        public DatabaseConnectionViewModel()
-        {
-            _sqlService = new SqlConnectionService();
-            _profileService = new ConnectionProfileService();
-            _relationService = new TableRelationshipService();
-
-            _profiles = new ObservableCollection<DatabaseProfile>();
-            _databases = new ObservableCollection<string>();
-
-            ConnectCommand = new RelayCommand(ExecuteConnect);
-            SaveProfileCommand = new RelayCommand(ExecuteSaveProfile);
-            DeleteProfileCommand = new RelayCommand(ExecuteDeleteProfile);
-            ExportReportCommand = new RelayCommand(ExecuteExportReport, CanExportReport);
-
-            LoadProfiles();
-        }
+        public ObservableCollection<CategoryFilterItem> SqlCategoryFilters { get; } = new ObservableCollection<CategoryFilterItem>();
 
         /// <summary>
         /// Command to initiate server connection and listing of databases.
@@ -92,6 +75,82 @@ namespace ScanSharp.UI.ViewModels
         /// Command to export database analysis report.
         /// </summary>
         public ICommand ExportReportCommand { get; }
+
+        public ICommand SelectAllSqlCategoriesCommand { get; }
+        public ICommand DeselectAllSqlCategoriesCommand { get; }
+
+        /// <summary>
+        /// Instantiates a new DatabaseConnectionViewModel and hooks commands.
+        /// </summary>
+        public DatabaseConnectionViewModel()
+        {
+            _sqlService = new SqlConnectionService();
+            _profileService = new ConnectionProfileService();
+            _relationService = new TableRelationshipService();
+
+            _profiles = new ObservableCollection<DatabaseProfile>();
+            _databases = new ObservableCollection<string>();
+
+            ConnectCommand = new RelayCommand(ExecuteConnect);
+            SaveProfileCommand = new RelayCommand(ExecuteSaveProfile);
+            DeleteProfileCommand = new RelayCommand(ExecuteDeleteProfile);
+            ExportReportCommand = new RelayCommand(ExecuteExportReport, CanExportReport);
+            SelectAllSqlCategoriesCommand = new RelayCommand(_ => SetAllSqlCategories(true));
+            DeselectAllSqlCategoriesCommand = new RelayCommand(_ => SetAllSqlCategories(false));
+
+            LoadProfiles();
+            LoadSqlCategoryFilters();
+        }
+
+        private void SetAllSqlCategories(bool isSelected)
+        {
+            foreach (var item in SqlCategoryFilters)
+            {
+                item.IsSelected = isSelected;
+            }
+        }
+
+        private void LoadSqlCategoryFilters()
+        {
+            SqlCategoryFilters.Clear();
+            var categories = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                "SQL Safety", "Security", "Performance", "Reliability"
+            };
+
+            try
+            {
+                string sqlPath = ScannerFactory.GetSqlRulesJsonPath();
+                if (System.IO.File.Exists(sqlPath))
+                {
+                    string json = System.IO.File.ReadAllText(sqlPath);
+                    var items = Newtonsoft.Json.JsonConvert.DeserializeObject<List<SqlRuleConfigItem>>(json);
+                    if (items != null)
+                    {
+                        foreach (var item in items)
+                        {
+                            if (!string.IsNullOrWhiteSpace(item.Category))
+                            {
+                                categories.Add(item.Category);
+                            }
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            foreach (var cat in categories.OrderBy(c => c))
+            {
+                SqlCategoryFilters.Add(new CategoryFilterItem(cat, true));
+            }
+        }
+
+        private class SqlRuleConfigItem
+        {
+            public string RuleId { get; set; }
+            public string Category { get; set; }
+            public bool IsEnabled { get; set; }
+        }
 
         /// <summary>
         /// Collection of saved database connection profiles.
@@ -485,6 +544,11 @@ namespace ScanSharp.UI.ViewModels
                 StatusMessage = "Analyzing routines and generating report...";
                 IsStatusError = false;
 
+                var selectedSqlCategories = SqlCategoryFilters
+                    .Where(c => c.IsSelected)
+                    .Select(c => c.CategoryName)
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
                 var sqlEngine = new SqlRuleEngine();
                 var parser = TSqlParserFactory.CreateParser(LoadedSchema.ServerVersion, out _);
                 var allIssues = new List<CodeIssue>();
@@ -539,7 +603,7 @@ namespace ScanSharp.UI.ViewModels
                         continue;
                     }
 
-                    var routineIssues = sqlEngine.AnalyzeSql(definition, routine.FullName, parser, LoadedSchema);
+                    var routineIssues = sqlEngine.AnalyzeSql(definition, routine.FullName, parser, LoadedSchema, selectedSqlCategories);
                     if (routineIssues != null)
                     {
                         allIssues.AddRange(routineIssues);

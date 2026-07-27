@@ -103,6 +103,32 @@
                             <TextBlock Text="{Binding ServerVersion}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource BrushTextPrimary}" TextWrapping="Wrap"/>
                         </StackPanel>
 
+                        <!-- SQL RULE CATEGORY SELECTION -->
+                        <Border Background="#F8FAFC" CornerRadius="8" BorderBrush="#E2E8F0" BorderThickness="1" Padding="10" Margin="0,15,0,0" Visibility="{Binding IsConnected, Converter={StaticResource ValToVis}}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,6">
+                                    <TextBlock Text="🛡️ SQL Rule Categories" FontWeight="Bold" FontSize="12" Foreground="{DynamicResource BrushTextPrimary}" VerticalAlignment="Center"/>
+                                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                                        <Button Content="All" Command="{Binding SelectAllSqlCategoriesCommand}" Style="{StaticResource SidebarButton}" FontSize="10" Padding="4,2" Margin="0,0,4,0"/>
+                                        <Button Content="None" Command="{Binding DeselectAllSqlCategoriesCommand}" Style="{StaticResource SidebarButton}" FontSize="10" Padding="4,2"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <ItemsControl ItemsSource="{Binding SqlCategoryFilters}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel Orientation="Horizontal"/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <CheckBox Content="{Binding CategoryName}" IsChecked="{Binding IsSelected}" Margin="0,3,10,3" FontSize="11" Foreground="{DynamicResource BrushTextPrimary}"/>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
                     </StackPanel>
                 </ScrollViewer>
 

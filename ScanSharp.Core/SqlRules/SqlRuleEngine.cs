@@ -38,7 +38,7 @@ namespace ScanSharp.Core.SqlRules
         /// <summary>
         /// Parses raw SQL text and executes all active rules against the AST.
         /// </summary>
-        public List<CodeIssue> AnalyzeSql(string sqlText, string objectName, TSqlParser parser, ScanSharp.Core.Models.Database.DatabaseModel dbModel = null)
+        public List<CodeIssue> AnalyzeSql(string sqlText, string objectName, TSqlParser parser, ScanSharp.Core.Models.Database.DatabaseModel dbModel = null, HashSet<string> enabledCategories = null)
         {
             var issues = new List<CodeIssue>();
             if (string.IsNullOrWhiteSpace(sqlText)) return issues;
@@ -70,7 +70,13 @@ namespace ScanSharp.Core.SqlRules
                     return issues;
                 }
 
-                foreach (var rule in _rules.Where(r => r.IsEnabled))
+                var activeRules = _rules.Where(r => r.IsEnabled);
+                if (enabledCategories != null && enabledCategories.Count > 0)
+                {
+                    activeRules = activeRules.Where(r => enabledCategories.Contains(r.Category));
+                }
+
+                foreach (var rule in activeRules)
                 {
                     try
                     {
