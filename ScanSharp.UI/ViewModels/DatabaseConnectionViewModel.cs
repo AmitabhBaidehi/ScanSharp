@@ -12,6 +12,7 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using System.Data.SqlClient;
+using System.Threading.Tasks;
 
 namespace ScanSharp.UI.ViewModels
 {
@@ -344,18 +345,21 @@ namespace ScanSharp.UI.ViewModels
             SaveProfileChecked = true;
         }
 
-        private void ExecuteConnect(object obj)
+        private async void ExecuteConnect(object obj)
         {
             string password = obj as string ?? string.Empty;
-            StatusMessage = "Connecting...";
+            StatusMessage = "Connecting to SQL Server...";
             IsStatusError = false;
+            IsLoadingSchema = true;
 
             try
             {
                 _sessionConnectionString = _sqlService.GetConnectionString(Server, UseWindowsAuth, Username, password);
-                ServerVersion = _sqlService.TestConnectionAndGetVersion(_sessionConnectionString);
+                var connStr = _sessionConnectionString;
                 
-                var dbs = _sqlService.ListDatabases(_sessionConnectionString);
+                ServerVersion = await Task.Run(() => _sqlService.TestConnectionAndGetVersion(connStr));
+                var dbs = await Task.Run(() => _sqlService.ListDatabases(connStr));
+                
                 Databases.Clear();
                 foreach (var db in dbs)
                 {
@@ -376,6 +380,10 @@ namespace ScanSharp.UI.ViewModels
                 IsStatusError = true;
                 StatusMessage = ex.Message;
                 _sessionConnectionString = string.Empty;
+            }
+            finally
+            {
+                IsLoadingSchema = false;
             }
         }
 
@@ -422,15 +430,16 @@ namespace ScanSharp.UI.ViewModels
             IsStatusError = false;
         }
 
-        private void LoadDatabaseSchema(string dbName)
+        private async void LoadDatabaseSchema(string dbName)
         {
             IsLoadingSchema = true;
-            StatusMessage = $"Loading metadata for '{dbName}'...";
+            StatusMessage = $"Analyzing metadata & ScriptDom T-SQL rules for '{dbName}'...";
             IsStatusError = false;
 
             try
             {
-                LoadedSchema = _sqlService.LoadSchema(_sessionConnectionString, dbName);
+                var connStr = _sessionConnectionString;
+                LoadedSchema = await Task.Run(() => _sqlService.LoadSchema(connStr, dbName));
                 StatusMessage = $"Successfully loaded metadata for database '{dbName}'.";
             }
             catch (Exception ex)

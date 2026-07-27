@@ -301,5 +301,23 @@
                 </Grid>
             </Grid>
         </Border>
+
+        <!-- DATABASE ANALYSIS LOADING OVERLAY MODAL -->
+        <Grid Grid.Column="0" Grid.ColumnSpan="2" Panel.ZIndex="999"
+              Visibility="{Binding IsLoadingSchema, Converter={StaticResource ValToVis}}">
+            <Border Background="#A00F172A" CornerRadius="8">
+                <Border Style="{StaticResource GlassCard}" Background="{DynamicResource BrushSurface}"
+                        Width="480" Padding="35" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <StackPanel HorizontalAlignment="Center">
+                        <!-- Loading Spinner / Indeterminate Bar -->
+                        <ProgressBar IsIndeterminate="True" Height="8" Width="340" Background="#E5E7EB" Foreground="#F97316" BorderThickness="0" Margin="0,0,0,25"/>
+                        
+                        <TextBlock Text="⚡ Database Analysis in Progress" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource BrushTextPrimary}" HorizontalAlignment="Center" Margin="0,0,0,12"/>
+                        <TextBlock Text="{Binding StatusMessage}" FontSize="13" Foreground="{DynamicResource BrushTextSecondary}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,15"/>
+                        <TextBlock Text="Querying catalog views, tables, stored procedures &amp; running ScriptDom T-SQL safety rules..." FontSize="11" Foreground="#9CA3AF" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+            </Border>
+        </Grid>
     </Grid>
 </Window>

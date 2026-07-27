@@ -44,6 +44,58 @@ namespace ScanSharp.UI.ViewModels
         private SolutionModel _loadedSolution;
         private CancellationTokenSource _scanCancellationTokenSource;
 
+        private int _scannedFiles;
+        private int _totalScanFiles;
+        private int _remainingFiles;
+        private int _issuesDetectedCount;
+        private string _elapsedTime = "00:00:00";
+        private string _estimatedRemainingTime = "Calculating...";
+        private string _currentScanningFile = string.Empty;
+        private System.Windows.Threading.DispatcherTimer _uiTimer;
+        private Stopwatch _scanStopwatch;
+
+        public int ScannedFiles
+        {
+            get => _scannedFiles;
+            set { _scannedFiles = value; OnPropertyChanged(); }
+        }
+
+        public int TotalScanFiles
+        {
+            get => _totalScanFiles;
+            set { _totalScanFiles = value; OnPropertyChanged(); }
+        }
+
+        public int RemainingFiles
+        {
+            get => _remainingFiles;
+            set { _remainingFiles = value; OnPropertyChanged(); }
+        }
+
+        public int IssuesDetectedCount
+        {
+            get => _issuesDetectedCount;
+            set { _issuesDetectedCount = value; OnPropertyChanged(); }
+        }
+
+        public string ElapsedTime
+        {
+            get => _elapsedTime;
+            set { _elapsedTime = value; OnPropertyChanged(); }
+        }
+
+        public string EstimatedRemainingTime
+        {
+            get => _estimatedRemainingTime;
+            set { _estimatedRemainingTime = value; OnPropertyChanged(); }
+        }
+
+        public string CurrentScanningFile
+        {
+            get => _currentScanningFile;
+            set { _currentScanningFile = value; OnPropertyChanged(); }
+        }
+
         public string TargetPath
         {
             get => _targetPath;
@@ -378,6 +430,50 @@ namespace ScanSharp.UI.ViewModels
             EstimatedScanTime = (int)Math.Ceiling(TotalFiles / 100.0) + " minutes";
         }
 
+        private void StartScanTimer()
+        {
+            _scanStopwatch = Stopwatch.StartNew();
+            ElapsedTime = "00:00:00";
+            EstimatedRemainingTime = "Calculating...";
+            ScannedFiles = 0;
+            TotalScanFiles = TotalFiles;
+            RemainingFiles = TotalFiles;
+            IssuesDetectedCount = 0;
+            CurrentScanningFile = string.Empty;
+
+            _uiTimer = new System.Windows.Threading.DispatcherTimer
+            {
+                Interval = TimeSpan.FromSeconds(1)
+            };
+            _uiTimer.Tick += (s, e) =>
+            {
+                if (_scanStopwatch == null) return;
+                var elapsed = _scanStopwatch.Elapsed;
+                ElapsedTime = string.Format("{0:D2}:{1:D2}:{2:D2}", (int)elapsed.TotalHours, elapsed.Minutes, elapsed.Seconds);
+
+                if (ScannedFiles > 0 && TotalScanFiles > 0 && RemainingFiles > 0)
+                {
+                    double avgMsPerFile = elapsed.TotalMilliseconds / ScannedFiles;
+                    double remainingMs = avgMsPerFile * RemainingFiles;
+                    var remainingTs = TimeSpan.FromMilliseconds(remainingMs);
+                    EstimatedRemainingTime = string.Format("{0:D2}:{1:D2}:{2:D2}", (int)remainingTs.TotalHours, remainingTs.Minutes, remainingTs.Seconds);
+                }
+                else if (RemainingFiles == 0 && ScannedFiles > 0)
+                {
+                    EstimatedRemainingTime = "00:00:00";
+                }
+            };
+            _uiTimer.Start();
+        }
+
+        private void StopScanTimer()
+        {
+            _uiTimer?.Stop();
+            _uiTimer = null;
+            _scanStopwatch?.Stop();
+            _scanStopwatch = null;
+        }
+
         private async Task StartScanAsync()
         {
             if (_loadedSolution == null || IsScanning)
@@ -388,6 +484,7 @@ namespace ScanSharp.UI.ViewModels
             IsScanning = true;
             ProgressValue = 0;
             CurrentStatus = "Preparing scan pipeline...";
+            StartScanTimer();
 
             using (var timeoutCts = new CancellationTokenSource(TimeSpan.FromMinutes(PipelineTimeoutMinutes)))
             using (var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(timeoutCts.Token))
@@ -447,6 +544,7 @@ namespace ScanSharp.UI.ViewModels
                 finally
                 {
                     pipelineStopwatch.Stop();
+                    StopScanTimer();
                     IsScanning = false;
                     _scanCancellationTokenSource = null;
                 }
@@ -474,6 +572,13 @@ namespace ScanSharp.UI.ViewModels
             {
                 var fileProgress = report.TotalFiles > 0 ? (double)report.FilesScanned / report.TotalFiles : 0d;
                 var stageProgress = 6d + (fileProgress * 54d);
+
+                ScannedFiles = report.FilesScanned;
+                TotalScanFiles = report.TotalFiles;
+                RemainingFiles = Math.Max(0, report.TotalFiles - report.FilesScanned);
+                IssuesDetectedCount = report.IssuesDetected;
+                CurrentScanningFile = report.CurrentFile;
+
                 ReportPipeline(
                     progress,
                     stageProgress,
