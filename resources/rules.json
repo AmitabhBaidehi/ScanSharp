@@ -1102,10 +1102,11 @@
       "RuleId": "CR126",
       "Category": "JavaScript",
       "Severity": "High",
-      "Description": "Vulnerable legacy jQuery (< 3.5.0) or Bootstrap version detected in script references (XSS CVE risk).",
-      "Recommendation": "Upgrade jQuery to v3.6.0+ or latest stable version to remediate known DOM-based XSS vulnerabilities.",
+      "Description": "Vulnerable or EOL third-party JavaScript library version detected (jQuery < 3.5, Bootstrap < 4.6, Highcharts < 8.0, DataTables < 1.10, SumoSelect < 3.0, CanvasJS, Moment.js, Select2 < 4.0).",
+      "Recommendation": "Upgrade third-party vendor libraries to modern supported versions or replace deprecated libraries (e.g. Moment.js -> Luxon/date-fns) to eliminate XSS, prototype pollution, and execution vulnerabilities.",
       "Enabled": true,
-      "FixExample": "Fix: Replace <script src=\"jquery-1.12.4.js\"></script> with <script src=\"jquery-3.6.0.min.js\"></script>"
+      "FixExample": "Fix: Replace legacy vendor script reference (<script src=\"highcharts-4.0.js\"></script>) with updated CDN/npm package.",
+      "Pattern": "(?i)(jquery[.-]?(1\\.|2\\.|3\\.[0-4]\\.)|bootstrap[.-]?[1-3]\\.|highcharts[.-]?[1-7]\\.|datatables[.-]?1\\.[0-9]\\.|sumoselect[.-]?[1-2]\\.|moment[.-]?2\\.[0-9]\\.)"
     },
     {
       "RuleId": "CR127",
@@ -1304,6 +1305,26 @@
       "Recommendation": "Include Trace.CorrelationManager.ActivityId or log scope correlation ID when logging errors.",
       "Enabled": true,
       "FixExample": "Fix: Include correlationId in log context: _logger.LogError(ex, \"Error processing request {CorrelationId}\", correlationId);"
+    },
+    {
+      "RuleId": "CR149",
+      "Category": "JavaScript",
+      "Severity": "High",
+      "Description": "Deprecated or unmaintained third-party frontend plugin detected (SumoSelect, Buttons.js, CanvasJS, FancyBox v1/v2, OwlCarousel v1).",
+      "Recommendation": "Audit and replace unmaintained or abandoned legacy UI plugins with active open-source alternatives or modern native web components.",
+      "Enabled": true,
+      "FixExample": "Fix: Replace abandoned plugin script reference (e.g. jquery.sumoselect.js) with modern active component (e.g. SlimSelect, Choices.js).",
+      "Pattern": "(?i)(sumoselect|buttons\\.js|canvasjs|fancybox[.-]?[12]\\.|owl\\.carousel[.-]?1\\.)"
+    },
+    {
+      "RuleId": "CR150",
+      "Category": "JavaScript",
+      "Severity": "Medium",
+      "Description": "Unpinned or HTTP-hosted third-party vendor script reference missing Subresource Integrity (SRI) hash.",
+      "Recommendation": "Add integrity=\"sha384-...\" and crossorigin=\"anonymous\" attributes to external third-party script tags to prevent CDN supply chain tampering.",
+      "Enabled": true,
+      "FixExample": "Fix: Add SRI hash: <script src=\"https://cdn.example.com/lib.js\" integrity=\"sha384-xxxx\" crossorigin=\"anonymous\"></script>",
+      "Pattern": "<script\\b[^>]*src=[\\\"'](http:|https:|\\/\\/)[^\\\"']*[\\\"'](?![\\s\\S]*\\bintegrity=)[^>]*>"
     }
   ]
 }
