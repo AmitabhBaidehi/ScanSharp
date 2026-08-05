@@ -268,5 +268,95 @@
     "Description": "TRUNCATE TABLE without permission check or audit logging.",
     "Recommendation": "Ensure TRUNCATE TABLE is wrapped in strict permission checks and audit log entries before execution.",
     "FixExample": "IF IS_MEMBER('db_owner') = 1\n    TRUNCATE TABLE dbo.StagingBuffer;\nELSE\n    THROW 50000, 'Unauthorized truncate attempt', 1;"
+  },
+  {
+    "RuleId": "SR031",
+    "Name": "Deprecated T-SQL Data Types",
+    "Category": "SQL Safety",
+    "Severity": "High",
+    "Description": "Usage of deprecated T-SQL data types (TEXT, NTEXT, IMAGE).",
+    "Recommendation": "Replace TEXT with VARCHAR(MAX), NTEXT with NVARCHAR(MAX), and IMAGE with VARBINARY(MAX).",
+    "FixExample": "-- Instead of:\nCREATE TABLE Logs (LogText TEXT, LogImage IMAGE);\n\n-- Use:\nCREATE TABLE Logs (LogText NVARCHAR(MAX), LogImage VARBINARY(MAX));"
+  },
+  {
+    "RuleId": "SR032",
+    "Name": "Deprecated ANSI-89 Outer Join Syntax",
+    "Category": "SQL Safety",
+    "Severity": "High",
+    "Description": "Deprecated ANSI-89 outer join syntax (*=, =*) in query WHERE clauses.",
+    "Recommendation": "Replace old-style *= or =* joins with explicit ANSI-92 LEFT OUTER JOIN or RIGHT OUTER JOIN.",
+    "FixExample": "-- Instead of:\nSELECT * FROM Customers c, Orders o WHERE c.CustomerID *= o.CustomerID;\n\n-- Use:\nSELECT * FROM Customers c LEFT OUTER JOIN Orders o ON c.CustomerID = o.CustomerID;"
+  },
+  {
+    "RuleId": "SR033",
+    "Name": "Implicit String Truncation Hazard",
+    "Category": "Performance",
+    "Severity": "Medium",
+    "Description": "Assigning larger string variable (e.g. NVARCHAR(4000)) to smaller table column without LENGTH check risks silent truncation.",
+    "Recommendation": "Check string parameter length or match variable data type length with target table column.",
+    "FixExample": "IF LEN(@InputText) > 50 THROW 50000, 'Parameter exceeds max length', 1;"
+  },
+  {
+    "RuleId": "SR034",
+    "Name": "Missing SET XACT_ABORT ON",
+    "Category": "Reliability",
+    "Severity": "Medium",
+    "Description": "Stored procedure with explicit transaction lacks SET XACT_ABORT ON, risking orphaned transactions on runtime errors.",
+    "Recommendation": "Add SET XACT_ABORT ON at the start of stored procedures containing explicit transactions.",
+    "FixExample": "CREATE PROCEDURE dbo.usp_ProcessOrder AS\nBEGIN\n    SET NOCOUNT ON;\n    SET XACT_ABORT ON;\n    BEGIN TRANSACTION;\n    ...\n    COMMIT TRANSACTION;\nEND;"
+  },
+  {
+    "RuleId": "SR035",
+    "Name": "Missing Index Statistics Maintenance",
+    "Category": "Performance",
+    "Severity": "Low",
+    "Description": "Table query operating on tables missing updated index statistics.",
+    "Recommendation": "Ensure UPDATE STATISTICS or index maintenance jobs run regularly on target tables.",
+    "FixExample": "UPDATE STATISTICS dbo.Customers WITH FULLSCAN;"
+  },
+  {
+    "RuleId": "SR036",
+    "Name": "Deprecated System Table Direct Query",
+    "Category": "SQL Safety",
+    "Severity": "Medium",
+    "Description": "Direct query against legacy system tables (sys.sysobjects, sys.sysprocesses).",
+    "Recommendation": "Query modern catalog views (sys.objects, sys.dm_exec_sessions) instead of legacy sys.sys* tables.",
+    "FixExample": "-- Instead of SELECT * FROM sys.sysobjects; -- Use SELECT * FROM sys.objects;"
+  },
+  {
+    "RuleId": "SR037",
+    "Name": "Hardcoded Credentials in T-SQL Script",
+    "Category": "Security",
+    "Severity": "High",
+    "Description": "Hardcoded passwords or connection credentials in stored procedure or script comments/headers.",
+    "Recommendation": "Remove hardcoded credentials from SQL scripts; manage credentials via SQL logins or Key Vault.",
+    "FixExample": "-- Remove plaintext password comments from stored procedure scripts."
+  },
+  {
+    "RuleId": "SR038",
+    "Name": "Duplicate Index Heuristic",
+    "Category": "Performance",
+    "Severity": "Low",
+    "Description": "Duplicate or overlapping non-clustered index definitions on the same table columns.",
+    "Recommendation": "Consolidate duplicate non-clustered indexes to reduce insert/update DML overhead.",
+    "FixExample": "DROP INDEX IX_Customers_Email_Old ON dbo.Customers;"
+  },
+  {
+    "RuleId": "SR039",
+    "Name": "DDL Missing Existence Guard",
+    "Category": "Reliability",
+    "Severity": "Medium",
+    "Description": "DDL statement (CREATE TABLE, ALTER TABLE, DROP TABLE) executed without conditional existence check.",
+    "Recommendation": "Use IF OBJECT_ID(...) IS NULL or DROP TABLE IF EXISTS guard clauses before executing DDL.",
+    "FixExample": "IF OBJECT_ID('dbo.TempStaging', 'U') IS NOT NULL DROP TABLE dbo.TempStaging;"
+  },
+  {
+    "RuleId": "SR040",
+    "Name": "Overly Permissive GRANT ALL Security Hazard",
+    "Category": "Security",
+    "Severity": "Critical",
+    "Description": "GRANT ALL or excessive database role assignment (db_owner) detected in permission scripts.",
+    "Recommendation": "Follow principle of least privilege: GRANT EXECUTE or SELECT on specific objects to specific database roles.",
+    "FixExample": "-- Instead of GRANT ALL ON dbo.Customers TO PUBLIC;\n-- Use: GRANT SELECT, UPDATE ON dbo.Customers TO [AppUserRole];"
   }
 ]

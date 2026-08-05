@@ -1097,6 +1097,213 @@
       "Recommendation": "Replace deprecated APIs with secure modern standard equivalents.",
       "Enabled": true,
       "FixExample": "Fix: Use SHA256.Create() instead of MD5.Create() or Assembly.Load()."
+    },
+    {
+      "RuleId": "CR126",
+      "Category": "JavaScript",
+      "Severity": "High",
+      "Description": "Vulnerable legacy jQuery (< 3.5.0) or Bootstrap version detected in script references (XSS CVE risk).",
+      "Recommendation": "Upgrade jQuery to v3.6.0+ or latest stable version to remediate known DOM-based XSS vulnerabilities.",
+      "Enabled": true,
+      "FixExample": "Fix: Replace <script src=\"jquery-1.12.4.js\"></script> with <script src=\"jquery-3.6.0.min.js\"></script>"
+    },
+    {
+      "RuleId": "CR127",
+      "Category": "JavaScript",
+      "Severity": "Critical",
+      "Description": "eval(), new Function(), or string-based setTimeout/setInterval code injection risk.",
+      "Recommendation": "Avoid eval() or dynamic code execution from strings; use JSON.parse() or typed function references.",
+      "Enabled": true,
+      "FixExample": "Fix: Use JSON.parse(jsonString) instead of eval('(' + jsonString + ')')."
+    },
+    {
+      "RuleId": "CR128",
+      "Category": "JavaScript",
+      "Severity": "Medium",
+      "Description": "Deprecated JavaScript API usage (document.write(), escape(), unescape()).",
+      "Recommendation": "Replace document.write() with DOM manipulation (element.appendChild) and escape() with encodeURIComponent().",
+      "Enabled": true,
+      "FixExample": "Fix: Use element.textContent = data; or encodeURIComponent(data) instead of escape(data)."
+    },
+    {
+      "RuleId": "CR129",
+      "Category": "JavaScript",
+      "Severity": "High",
+      "Description": "Storing sensitive authentication tokens or PII in localStorage or sessionStorage.",
+      "Recommendation": "Store session tokens in HttpOnly, Secure cookies instead of web storage to prevent XSS token theft.",
+      "Enabled": true,
+      "FixExample": "Fix: Use HttpOnly cookies for session tokens instead of localStorage.setItem('token', jwtToken)."
+    },
+    {
+      "RuleId": "CR130",
+      "Category": "JavaScript",
+      "Severity": "Medium",
+      "Description": "package.json contains unpinned or wild-carded frontend dependency versions.",
+      "Recommendation": "Pin dependency versions (e.g. \"1.2.3\" instead of \"^1.2.3\") or run npm audit to prevent supply-chain attacks.",
+      "Enabled": true,
+      "FixExample": "Fix: Set explicit version numbers in package.json and run 'npm audit fix'."
+    },
+    {
+      "RuleId": "CR131",
+      "Category": "CodeQuality",
+      "Severity": "Medium",
+      "Description": "WebClient or WebRequest usage \u2014 should use HttpClient or IHttpClientFactory.",
+      "Recommendation": "Replace deprecated WebClient / HttpWebRequest with a singleton or factory-managed HttpClient.",
+      "Enabled": true,
+      "FixExample": "Fix: Use await _httpClient.GetStringAsync(url) instead of new WebClient().DownloadString(url)."
+    },
+    {
+      "RuleId": "CR132",
+      "Category": "CodeQuality",
+      "Severity": "Medium",
+      "Description": "Legacy non-generic collections (ArrayList, Hashtable, SortedList) usage.",
+      "Recommendation": "Replace non-generic collections with type-safe List<T> or Dictionary<TKey, TValue>.",
+      "Enabled": true,
+      "FixExample": "Fix: Use List<string> list = new List<string>(); instead of ArrayList list = new ArrayList();"
+    },
+    {
+      "RuleId": "CR133",
+      "Category": "Reliability",
+      "Severity": "Critical",
+      "Description": "Thread.Abort() or Thread.Suspend() execution \u2014 dangerous thread termination pattern.",
+      "Recommendation": "Use CancellationTokenSource and cooperative thread cancellation instead of forced Thread.Abort().",
+      "Enabled": true,
+      "FixExample": "Fix: Pass CancellationToken to task worker loop instead of calling thread.Abort();"
+    },
+    {
+      "RuleId": "CR134",
+      "Category": "CodeQuality",
+      "Severity": "Medium",
+      "Description": "Usage of [Obsolete] marked framework API or type.",
+      "Recommendation": "Replace obsolete method calls with recommended modern replacement API specified in compiler warnings.",
+      "Enabled": true,
+      "FixExample": "Fix: Replace deprecated API with recommended modern overload."
+    },
+    {
+      "RuleId": "CR135",
+      "Category": "Config",
+      "Severity": "High",
+      "Description": "EOL target .NET Framework version configured (e.g. .NET 4.0 - 4.5.2) in web.config.",
+      "Recommendation": "Target targetFramework=\"4.8\" or higher in web.config to receive critical security patches.",
+      "Enabled": true,
+      "FixExample": "Fix: Set <httpRuntime targetFramework=\"4.8\" /> and <compilation targetFramework=\"4.8\" />"
+    },
+    {
+      "RuleId": "CR136",
+      "Category": "Security",
+      "Severity": "High",
+      "Description": "Missing HTTP Security Headers (HSTS, X-Frame-Options, X-Content-Type-Options, Content-Security-Policy).",
+      "Recommendation": "Configure customHeaders in web.config to emit Strict-Transport-Security, X-Frame-Options: SAMEORIGIN, and X-Content-Type-Options: nosniff.",
+      "Enabled": true,
+      "FixExample": "Fix: Add <add name=\"X-Frame-Options\" value=\"SAMEORIGIN\" /> and <add name=\"X-Content-Type-Options\" value=\"nosniff\" /> under <customHeaders>"
+    },
+    {
+      "RuleId": "CR137",
+      "Category": "Security",
+      "Severity": "High",
+      "Description": "Missing httpOnly or requireSSL flags on HTTP session cookies.",
+      "Recommendation": "Set <httpCookies httpOnlyCookies=\"true\" requireSSL=\"true\" /> in web.config.",
+      "Enabled": true,
+      "FixExample": "Fix: Set <httpCookies httpOnlyCookies=\"true\" requireSSL=\"true\" sameSite=\"Lax\" /> in system.web."
+    },
+    {
+      "RuleId": "CR138",
+      "Category": "Security",
+      "Severity": "Critical",
+      "Description": "Deprecated TLS protocols allowed (SSL 3.0, TLS 1.0, TLS 1.1) \u2014 enforce TLS 1.2 or TLS 1.3.",
+      "Recommendation": "Set ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12 | SecurityProtocolType.Tls13 at app initialization.",
+      "Enabled": true,
+      "FixExample": "Fix: ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;"
+    },
+    {
+      "RuleId": "CR139",
+      "Category": "Security",
+      "Severity": "Medium",
+      "Description": "Session timeout missing or set to excessive duration (> 20 mins) without sliding expiration.",
+      "Recommendation": "Set session timeout=\"20\" and enable slidingExpiration=\"true\" in authentication config.",
+      "Enabled": true,
+      "FixExample": "Fix: Set <forms timeout=\"20\" slidingExpiration=\"true\" /> in web.config."
+    },
+    {
+      "RuleId": "CR140",
+      "Category": "Security",
+      "Severity": "High",
+      "Description": "Vulnerable NuGet package version detected in packages.config or .csproj (e.g. Newtonsoft.Json < 13.0.1).",
+      "Recommendation": "Update NuGet package to non-vulnerable version (e.g. Newtonsoft.Json >= 13.0.1).",
+      "Enabled": true,
+      "FixExample": "Fix: Upgrade <package id=\"Newtonsoft.Json\" version=\"13.0.3\" /> in packages.config"
+    },
+    {
+      "RuleId": "CR141",
+      "Category": "Security",
+      "Severity": "Medium",
+      "Description": "Unpinned or floating wildcard NuGet package versions in project dependencies.",
+      "Recommendation": "Pin exact package versions to ensure reproducible and deterministic security builds.",
+      "Enabled": true,
+      "FixExample": "Fix: Specify explicit version=\"1.2.3\" instead of version=\"1.2.*\""
+    },
+    {
+      "RuleId": "CR142",
+      "Category": "AspNet",
+      "Severity": "Low",
+      "Description": "Missing alt text attribute on <img> or <asp:Image> tags in markup.",
+      "Recommendation": "Add descriptive alt=\"...\" text to all image tags for WCAG 2.1 screen reader accessibility.",
+      "Enabled": true,
+      "FixExample": "Fix: Add alt attribute: <asp:Image ID=\"imgLogo\" runat=\"server\" ImageUrl=\"...\" AlternateText=\"Company Logo\" />"
+    },
+    {
+      "RuleId": "CR143",
+      "Category": "AspNet",
+      "Severity": "Low",
+      "Description": "Form input element missing associated <label> tag or aria-label attribute.",
+      "Recommendation": "Associate form inputs with explicit <label for=\"inputId\"> or aria-label attributes.",
+      "Enabled": true,
+      "FixExample": "Fix: Add <label for=\"txtEmail\">Email Address</label> <asp:TextBox ID=\"txtEmail\" runat=\"server\" />"
+    },
+    {
+      "RuleId": "CR144",
+      "Category": "AspNet",
+      "Severity": "Low",
+      "Description": "Missing lang attribute on <html> root tag in WebForms / HTML pages.",
+      "Recommendation": "Add lang=\"en\" (or appropriate language code) to <html> tag.",
+      "Enabled": true,
+      "FixExample": "Fix: Use <html lang=\"en\"> at the top of your master pages or HTML documents."
+    },
+    {
+      "RuleId": "CR145",
+      "Category": "Reliability",
+      "Severity": "Low",
+      "Description": "Async method does not accept or propagate a CancellationToken parameter.",
+      "Recommendation": "Pass CancellationToken cancellationToken = default to async method signatures and forward to I/O calls.",
+      "Enabled": true,
+      "FixExample": "Fix: public async Task GetDataAsync(int id, CancellationToken cancellationToken = default)"
+    },
+    {
+      "RuleId": "CR146",
+      "Category": "CodeQuality",
+      "Severity": "Low",
+      "Description": "Missing #nullable enable context or nullable annotations in C# source files.",
+      "Recommendation": "Enable #nullable enable context at file top to catch compile-time NullReferenceExceptions.",
+      "Enabled": true,
+      "FixExample": "Fix: Add #nullable enable at the top of the .cs file."
+    },
+    {
+      "RuleId": "CR147",
+      "Category": "CodeQuality",
+      "Severity": "Low",
+      "Description": "String concatenation logging or Console.WriteLine used instead of structured message templates.",
+      "Recommendation": "Use structured message templates (e.g. _logger.LogInformation(\"Processing user {UserId}\", userId)) for log indexing.",
+      "Enabled": true,
+      "FixExample": "Fix: Use _logger.LogInformation(\"Order processed: {OrderId}\", orderId); instead of string concat."
+    },
+    {
+      "RuleId": "CR148",
+      "Category": "Reliability",
+      "Severity": "Medium",
+      "Description": "Exception logged without correlation ID or trace context tracking.",
+      "Recommendation": "Include Trace.CorrelationManager.ActivityId or log scope correlation ID when logging errors.",
+      "Enabled": true,
+      "FixExample": "Fix: Include correlationId in log context: _logger.LogError(ex, \"Error processing request {CorrelationId}\", correlationId);"
     }
   ]
 }
