@@ -57,13 +57,13 @@ namespace ScanSharp.Tests.Rules
             var config = JsonConvert.DeserializeObject<SPMigrationRulesConfiguration>(json);
             Assert.NotNull(config);
             Assert.NotNull(config.Rules);
-            Assert.Equal(80, config.Rules.Count);
+            Assert.Equal(81, config.Rules.Count);
 
             var ruleIds = config.Rules.Select(r => r.RuleId).ToList();
             var distinctRuleIds = new HashSet<string>(ruleIds, StringComparer.OrdinalIgnoreCase);
-            Assert.Equal(80, distinctRuleIds.Count);
+            Assert.Equal(81, distinctRuleIds.Count);
 
-            for (int i = 1; i <= 80; i++)
+            for (int i = 1; i <= 81; i++)
             {
                 string expectedId = $"SPM{i:D3}";
                 Assert.Contains(expectedId, distinctRuleIds);
@@ -82,7 +82,7 @@ namespace ScanSharp.Tests.Rules
                 .Where(r => r.RuleId.StartsWith("SPM", StringComparison.OrdinalIgnoreCase))
                 .ToList();
 
-            Assert.Equal(80, runtimeRules.Count);
+            Assert.Equal(81, runtimeRules.Count);
 
             foreach (var runtimeRule in runtimeRules)
             {
@@ -140,7 +140,7 @@ namespace ScanSharp.Tests.Rules
         {
             string rulesPath = ScannerFactory.GetSpRulesJsonPath();
             var canonicalRules = SPMigrationRuleService.LoadRules(rulesPath);
-            Assert.Equal(80, canonicalRules.Count);
+            Assert.Equal(81, canonicalRules.Count);
 
             string tempExcel = Path.Combine(Path.GetTempPath(), "SPM_Inventory_ContractTest_" + Guid.NewGuid().ToString("N") + ".xlsx");
             try
@@ -153,7 +153,7 @@ namespace ScanSharp.Tests.Rules
                 {
                     var ws = package.Workbook.Worksheets.FirstOrDefault();
                     Assert.NotNull(ws);
-                    Assert.Equal(81, ws.Dimension.Rows); // 1 header + 80 rule rows
+                    Assert.Equal(82, ws.Dimension.Rows); // 1 header + 81 rule rows
                 }
             }
             finally

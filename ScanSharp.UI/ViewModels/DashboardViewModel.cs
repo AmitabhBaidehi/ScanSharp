@@ -23,6 +23,15 @@ namespace ScanSharp.UI.ViewModels
         private bool _isInitialized;
         private bool _isExporting;
         private double _exportProgress;
+        private string _exportTitle = "Exporting Strategic Report";
+        private string _exportStatus = "Preparing data models...";
+        private string _exportElapsed = "⏱️ Elapsed: 00:00:00";
+        private bool _hasExportError;
+        private string _exportErrorSummary = string.Empty;
+        private string _exportErrorDetails = string.Empty;
+        private System.Windows.Threading.DispatcherTimer _elapsedTimer;
+        private System.Diagnostics.Stopwatch _elapsedStopwatch;
+        private System.Threading.CancellationTokenSource _exportCts;
 
         public DashboardViewModel(ScanResult result, SolutionDesignModel designModel = null, CodebaseInsightsModel insightsModel = null)
         {
@@ -37,6 +46,9 @@ namespace ScanSharp.UI.ViewModels
 
             ExportPdfCommand = new RelayCommand(_ => ExportPdf());
             ExportExcelCommand = new RelayCommand(_ => ExportExcel());
+            CancelExportCommand = new RelayCommand(_ => CancelExport());
+            CloseExportErrorCommand = new RelayCommand(_ => HasExportError = false);
+            CopyExportErrorCommand = new RelayCommand(_ => CopyExportError());
             OpenRatingExplanationCommand = new RelayCommand(_ => IsRatingExplanationOpen = true);
             CloseRatingExplanationCommand = new RelayCommand(_ => IsRatingExplanationOpen = false);
 
@@ -67,8 +79,47 @@ namespace ScanSharp.UI.ViewModels
             set { _exportProgress = value; OnPropertyChanged(); }
         }
 
+        public string ExportTitle
+        {
+            get => _exportTitle;
+            set { _exportTitle = value; OnPropertyChanged(); }
+        }
+
+        public string ExportStatus
+        {
+            get => _exportStatus;
+            set { _exportStatus = value; OnPropertyChanged(); }
+        }
+
+        public string ExportElapsed
+        {
+            get => _exportElapsed;
+            set { _exportElapsed = value; OnPropertyChanged(); }
+        }
+
+        public bool HasExportError
+        {
+            get => _hasExportError;
+            set { _hasExportError = value; OnPropertyChanged(); }
+        }
+
+        public string ExportErrorSummary
+        {
+            get => _exportErrorSummary;
+            set { _exportErrorSummary = value; OnPropertyChanged(); }
+        }
+
+        public string ExportErrorDetails
+        {
+            get => _exportErrorDetails;
+            set { _exportErrorDetails = value; OnPropertyChanged(); }
+        }
+
         public ICommand ExportPdfCommand { get; }
         public ICommand ExportExcelCommand { get; }
+        public ICommand CancelExportCommand { get; }
+        public ICommand CloseExportErrorCommand { get; }
+        public ICommand CopyExportErrorCommand { get; }
 
         public string SolutionName => _result.SolutionName;
         public string OverallGrade => _result.Summary.OverallGrade;
@@ -222,6 +273,100 @@ namespace ScanSharp.UI.ViewModels
             }).OrderByDescending(p => p.HealthScore).ToList();
         }
 
+        private void StartExportTracking(string title, string initialStatus)
+        {
+            ExportTitle = title;
+            ExportStatus = initialStatus;
+            ExportProgress = 0;
+            ExportElapsed = "⏱️ Elapsed: 00:00:00";
+            HasExportError = false;
+            IsExporting = true;
+
+            _exportCts = new System.Threading.CancellationTokenSource();
+            _elapsedStopwatch = System.Diagnostics.Stopwatch.StartNew();
+
+            if (_elapsedTimer == null)
+            {
+                _elapsedTimer = new System.Windows.Threading.DispatcherTimer
+                {
+                    Interval = TimeSpan.FromSeconds(1.0)
+                };
+                _elapsedTimer.Tick += (s, ev) =>
+                {
+                    if (_elapsedStopwatch != null && _elapsedStopwatch.IsRunning)
+                    {
+                        var ts = _elapsedStopwatch.Elapsed;
+                        ExportElapsed = string.Format("⏱️ Elapsed: {0:D2}:{1:D2}:{2:D2}", (int)ts.TotalHours, ts.Minutes, ts.Seconds);
+                    }
+                };
+            }
+            _elapsedTimer.Start();
+        }
+
+        private void StopExportTracking()
+        {
+            _elapsedTimer?.Stop();
+            _elapsedStopwatch?.Stop();
+            IsExporting = false;
+        }
+
+        private void CancelExport()
+        {
+            if (_exportCts != null && !_exportCts.IsCancellationRequested)
+            {
+                ExportStatus = "Canceling export operation...";
+                _exportCts.Cancel();
+            }
+        }
+
+        private void HandleExportError(string title, Exception ex)
+        {
+            StopExportTracking();
+
+            string userMessage;
+            if (ex is OperationCanceledException)
+            {
+                userMessage = "The report export operation was canceled by the user. Partial files have been safely cleaned up.";
+            }
+            else if (ex is UnauthorizedAccessException)
+            {
+                userMessage = "Access to the target file or directory was denied. Please verify folder permissions or save to a different directory (such as Documents or Desktop).";
+            }
+            else if (ex is System.IO.IOException ioEx && (ioEx.Message.IndexOf("being used by another process", StringComparison.OrdinalIgnoreCase) >= 0 || ioEx.HResult == -2147024864))
+            {
+                userMessage = "The export file is currently open and locked by another application (e.g. Adobe Acrobat Reader or Microsoft Excel). Please close the open document and try exporting again.";
+            }
+            else if (ex is OutOfMemoryException)
+            {
+                userMessage = "The system encountered low memory while formatting this massive report. Close other resource-intensive applications and retry.";
+            }
+            else
+            {
+                userMessage = $"Export could not complete: {ex.Message}";
+            }
+
+            ExportErrorSummary = userMessage;
+
+            string technicalDetails = $"Exception Type: {ex.GetType().FullName}\nMessage: {ex.Message}\n\nStack Trace:\n{ex.StackTrace}";
+            if (ex.InnerException != null)
+            {
+                technicalDetails += $"\n\nInner Exception: {ex.InnerException.GetType().FullName}\nMessage: {ex.InnerException.Message}\nStack Trace:\n{ex.InnerException.StackTrace}";
+            }
+
+            ExportErrorDetails = technicalDetails;
+            HasExportError = true;
+        }
+
+        private void CopyExportError()
+        {
+            try
+            {
+                string textToCopy = $"--- ScanSharp Export Error Report ---\nDate: {DateTime.Now:yyyy-MM-dd HH:mm:ss}\nSummary: {ExportErrorSummary}\n\n{ExportErrorDetails}";
+                System.Windows.Clipboard.SetText(textToCopy);
+            }
+            catch { }
+        }
+
         private void ExportPdf()
         {
             var dialog = new Microsoft.Win32.SaveFileDialog
@@ -233,9 +378,19 @@ namespace ScanSharp.UI.ViewModels
 
             if (dialog.ShowDialog() == true)
             {
-                IsExporting = true;
-                ExportProgress = 0;
-                var progressReporter = new Progress<int>(p => ExportProgress = p);
+                StartExportTracking("⚡ Exporting Strategic PDF Report", "Formatting security violation tables & scorecards...");
+                var progressReporter = new Progress<int>(p =>
+                {
+                    System.Windows.Application.Current.Dispatcher.InvokeAsync(() =>
+                    {
+                        ExportProgress = p;
+                        if (p < 25) ExportStatus = "Preparing cover page and solution summary...";
+                        else if (p < 55) ExportStatus = "Generating issue summary breakdown...";
+                        else if (p < 85) ExportStatus = "Rendering detailed code review violations & snippets...";
+                        else if (p < 98) ExportStatus = "Calculating quality scoring & final layout...";
+                        else ExportStatus = "Finalizing PDF file on disk...";
+                    });
+                });
 
                 System.Threading.Tasks.Task.Run(() =>
                 {
@@ -246,8 +401,8 @@ namespace ScanSharp.UI.ViewModels
 
                         System.Windows.Application.Current.Dispatcher.Invoke(() =>
                         {
-                            IsExporting = false;
-                            var res = System.Windows.MessageBox.Show("Report saved successfully. Open file?", "Export Success", System.Windows.MessageBoxButton.YesNo);
+                            StopExportTracking();
+                            var res = System.Windows.MessageBox.Show($"Report saved successfully to:\n{dialog.FileName}\n\nOpen file?", "Export Success", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Information);
                             if (res == System.Windows.MessageBoxResult.Yes)
                             {
                                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(dialog.FileName) { UseShellExecute = true });
@@ -258,11 +413,10 @@ namespace ScanSharp.UI.ViewModels
                     {
                         System.Windows.Application.Current.Dispatcher.Invoke(() =>
                         {
-                            IsExporting = false;
-                            System.Windows.MessageBox.Show("Failed to generate PDF: " + ex.Message, "Error", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                            HandleExportError("PDF Export Failed", ex);
                         });
                     }
-                });
+                }, _exportCts.Token);
             }
         }
 
@@ -271,23 +425,36 @@ namespace ScanSharp.UI.ViewModels
             var dialog = new Microsoft.Win32.SaveFileDialog
             {
                 Filter = "Excel Files (*.xlsx)|*.xlsx",
-                FileName = $"ScanReport_{SolutionName}_{DateTime.Now:yyyyMMdd}.xlsx"
+                FileName = $"ScanReport_{SolutionName}_{DateTime.Now:yyyyMMdd}.xlsx",
+                Title = "Export Scan Report to Excel"
             };
 
             if (dialog.ShowDialog() == true)
             {
-                IsExporting = true;
-                ExportProgress = 0;
+                StartExportTracking("📊 Exporting Strategic Excel Report", "Compiling workbook sheets...");
+                var progressReporter = new Progress<int>(p =>
+                {
+                    System.Windows.Application.Current.Dispatcher.InvokeAsync(() =>
+                    {
+                        ExportProgress = p;
+                        if (p < 25) ExportStatus = "Building summary matrix sheet...";
+                        else if (p < 55) ExportStatus = "Exporting comprehensive issues inventory...";
+                        else if (p < 80) ExportStatus = "Generating category & project breakdown sheets...";
+                        else if (p < 95) ExportStatus = "Extracting duplicate code blocks & rule statistics...";
+                        else ExportStatus = "Saving Excel package to disk...";
+                    });
+                });
 
                 System.Threading.Tasks.Task.Run(() =>
                 {
                     try
                     {
-                        new ScanSharp.Core.Report.ExcelReportGenerator().ExportToExcel(_result, dialog.FileName);
+                        new ScanSharp.Core.Report.ExcelReportGenerator().ExportToExcel(_result, dialog.FileName, progressReporter);
                         System.Windows.Application.Current.Dispatcher.Invoke(() =>
                         {
-                            IsExporting = false;
-                            if (System.Windows.MessageBox.Show("Report exported successfully. Open file?", "Export Success", System.Windows.MessageBoxButton.YesNo) == System.Windows.MessageBoxResult.Yes)
+                            StopExportTracking();
+                            var res = System.Windows.MessageBox.Show($"Report exported successfully to:\n{dialog.FileName}\n\nOpen file?", "Export Success", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Information);
+                            if (res == System.Windows.MessageBoxResult.Yes)
                             {
                                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(dialog.FileName) { UseShellExecute = true });
                             }
@@ -297,11 +464,10 @@ namespace ScanSharp.UI.ViewModels
                     {
                         System.Windows.Application.Current.Dispatcher.Invoke(() =>
                         {
-                            IsExporting = false;
-                            System.Windows.MessageBox.Show("Failed to export Excel: " + ex.Message, "Error", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                            HandleExportError("Excel Export Failed", ex);
                         });
                     }
-                });
+                }, _exportCts.Token);
             }
         }
 

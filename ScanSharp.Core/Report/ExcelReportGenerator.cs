@@ -10,10 +10,11 @@ namespace ScanSharp.Core.Report
 {
     public class ExcelReportGenerator
     {
-        public void ExportToExcel(ScanResult result, string outputPath)
+        public void ExportToExcel(ScanResult result, string outputPath, IProgress<int> progress = null)
         {
             if (result == null) throw new ArgumentNullException(nameof(result));
 
+            progress?.Report(5);
             var filteredIssues = result.Issues.Where(i => !i.IsSuppressed).ToList();
             var filteredResult = new ScanResult
             {
@@ -30,13 +31,16 @@ namespace ScanSharp.Core.Report
 
             using (var package = new ExcelPackage())
             {
+                progress?.Report(15);
                 // 1. Summary Sheet
                 var summarySheet = package.Workbook.Worksheets.Add("Summary");
                 CreateSummarySheet(summarySheet, result);
+                progress?.Report(30);
 
                 // 2. All Issues Sheet
                 var issuesSheet = package.Workbook.Worksheets.Add("All Issues");
                 CreateIssuesSheet(issuesSheet, result);
+                progress?.Report(55);
 
                 // 3. Dynamic Top Category Sheets
                 var topCategories = result.Issues
@@ -59,10 +63,12 @@ namespace ScanSharp.Core.Report
                     catSheet.TabColor = cat.Equals("Security", StringComparison.OrdinalIgnoreCase) || cat.Equals("Full-Trust", StringComparison.OrdinalIgnoreCase) ? Color.Red : Color.Orange;
                     CreateCategorySheet(catSheet, result, cat);
                 }
+                progress?.Report(75);
 
                 // 5. By Project
                 var projectSheet = package.Workbook.Worksheets.Add("By Project");
                 CreateByProjectSheet(projectSheet, result);
+                progress?.Report(85);
 
                 // 6. Rule Summary
                 var ruleSheet = package.Workbook.Worksheets.Add("Rule Summary");
@@ -71,11 +77,13 @@ namespace ScanSharp.Core.Report
                 // 7. Duplicate Code
                 var duplicateSheet = package.Workbook.Worksheets.Add("Duplicate Code");
                 CreateDuplicateSheet(duplicateSheet, result);
+                progress?.Report(95);
 
                 // Finalize and save
                 FileInfo fi = new FileInfo(outputPath);
                 if (fi.Exists) fi.Delete();
                 package.SaveAs(fi);
+                progress?.Report(100);
             }
         }
 
