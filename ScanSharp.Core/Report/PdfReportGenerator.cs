@@ -199,17 +199,35 @@ namespace ScanSharp.Core.Report
             }
 
             bool alternate = false;
-            AddBreakdownRowForCategory(table, "Security",      summary.SecurityIssues,      result, ref alternate);
-            AddBreakdownRowForCategory(table, "Performance",   summary.PerformanceIssues,   result, ref alternate);
-            AddBreakdownRowForCategory(table, "Documentation", summary.DocumentationIssues, result, ref alternate);
-            AddBreakdownRowForCategory(table, "Naming",        summary.NamingIssues,        result, ref alternate);
-            AddBreakdownRowForCategory(table, "Complexity",    summary.ComplexityIssues,    result, ref alternate);
-            AddBreakdownRowForCategory(table, "Dead Code",     summary.DeadCodeIssues,      result, ref alternate);
-            AddBreakdownRowForCategory(table, "ASP.NET",       summary.AspNetIssues,        result, ref alternate);
-            AddBreakdownRowForCategory(table, "SharePoint",    summary.SharePointIssues,    result, ref alternate);
-            AddBreakdownRowForCategory(table, "JavaScript",    summary.JavaScriptIssues,    result, ref alternate);
-            AddBreakdownRowForCategory(table, "CSS",           summary.CssIssues,           result, ref alternate);
-            AddBreakdownRowForCategory(table, "Config",        summary.ConfigIssues,        result, ref alternate);
+            var activeCategories = result.Issues
+                .Select(i => !string.IsNullOrWhiteSpace(i.IssueType) ? i.IssueType : "Other")
+                .Where(c => !string.IsNullOrWhiteSpace(c))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(c => c)
+                .ToList();
+
+            if (activeCategories.Count == 0)
+            {
+                activeCategories = new System.Collections.Generic.List<string> { 
+                    "Security", "Performance", "Documentation", "Naming", 
+                    "Complexity", "Dead Code", "ASP.NET", "SharePoint", 
+                    "JavaScript", "CSS", "Config" 
+                };
+            }
+
+            foreach (var categoryName in activeCategories)
+            {
+                var catIssues = result.Issues.Where(
+                    i => (i.IssueType ?? string.Empty).Equals(categoryName, StringComparison.OrdinalIgnoreCase)).ToList();
+
+                AddBreakdownRow(table, categoryName, catIssues.Count,
+                    catIssues.Count(i => i.Severity == Severity.Critical),
+                    catIssues.Count(i => i.Severity == Severity.High),
+                    catIssues.Count(i => i.Severity == Severity.Medium),
+                    catIssues.Count(i => i.Severity == Severity.Low),
+                    alternate ? ColorLightGrey : ColorWhite);
+                alternate = !alternate;
+            }
 
             doc.Add(table);
         }
@@ -379,11 +397,12 @@ namespace ScanSharp.Core.Report
             doc.Add(infoTable);
 
             // ── Description + Recommendation ──────────────────────────────────────
+            // ── Description + Recommendation + Suggested Fix ───────────────────────
             AddSubSection(doc, "DESCRIPTION",    issue.Description);
             AddSubSection(doc, "RECOMMENDATION", issue.Recommendation);
-            if (issue.HasSpecificSuggestedFix)
+            if (!string.IsNullOrWhiteSpace(issue.SuggestedFix) && !issue.SuggestedFix.Equals("Fix: Refer to rule guidelines.", StringComparison.OrdinalIgnoreCase))
             {
-                AddSubSection(doc, "SUGGESTED FIX",  issue.SuggestedFix);
+                AddSubSection(doc, "SUGGESTED FIX", issue.SuggestedFix);
             }
 
             // ── Code snippet (optional) ───────────────────────────────────────────
@@ -411,23 +430,44 @@ namespace ScanSharp.Core.Report
                 string lineNum     = (startLine + i).ToString().PadLeft(4);
                 string marker      = isHighlight ? ">" : " ";
 
-                // Truncate very long lines to prevent iTextSharp layout stalls
-                string lineContent = Truncate(issue.CodeSnippet[i], MaxSnippetLineLen);
+                // Wrap long lines gracefully to prevent text clipping past right margin
+                string rawLine = issue.CodeSnippet[i] ?? string.Empty;
+                string lineContent = FormatCodeSnippetLine(rawLine, 95);
                 string lineText    = lineNum + marker + " " + lineContent;
 
                 var lineFont = isHighlight
-                    ? new Font(Font.FontFamily.COURIER, 8f, Font.BOLD,   ColorDarkGrey)
-                    : new Font(Font.FontFamily.COURIER, 8f, Font.NORMAL, ColorCodeText);
+                    ? new Font(Font.FontFamily.COURIER, 7.5f, Font.BOLD,   ColorDarkGrey)
+                    : new Font(Font.FontFamily.COURIER, 7.5f, Font.NORMAL, ColorCodeText);
 
                 var cell = new PdfPCell(new Phrase(lineText, lineFont));
                 cell.BackgroundColor = isHighlight ? ColorOrange : ColorCodeBg;
-                cell.Padding          = 2f;
+                cell.Padding          = 2.5f;
                 cell.Border           = Rectangle.NO_BORDER;
-                cell.NoWrap           = true;   // Prevents costly word-wrap on code lines
+                cell.NoWrap           = false;   // Allow text wrapping inside cell bounds
                 codeTable.AddCell(cell);
             }
 
             doc.Add(codeTable);
+        }
+
+        private string FormatCodeSnippetLine(string text, int maxLineLen)
+        {
+            if (string.IsNullOrEmpty(text) || text.Length <= maxLineLen)
+                return text;
+
+            var sb = new System.Text.StringBuilder();
+            int index = 0;
+            while (index < text.Length)
+            {
+                if (index > 0)
+                {
+                    sb.Append("\n      ");
+                }
+                int chunkLen = Math.Min(maxLineLen, text.Length - index);
+                sb.Append(text.Substring(index, chunkLen));
+                index += chunkLen;
+            }
+            return sb.ToString();
         }
 
         // ── QUALITY SCORE ─────────────────────────────────────────────────────────

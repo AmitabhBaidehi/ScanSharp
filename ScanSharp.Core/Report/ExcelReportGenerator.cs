@@ -38,15 +38,27 @@ namespace ScanSharp.Core.Report
                 var issuesSheet = package.Workbook.Worksheets.Add("All Issues");
                 CreateIssuesSheet(issuesSheet, result);
 
-                // 3. Security Issues (Red Tab)
-                var securitySheet = package.Workbook.Worksheets.Add("Security Issues");
-                securitySheet.TabColor = Color.Red;
-                CreateCategorySheet(securitySheet, result, IssueTypeConstants.Security);
+                // 3. Dynamic Top Category Sheets
+                var topCategories = result.Issues
+                    .GroupBy(i => !string.IsNullOrWhiteSpace(i.IssueType) ? i.IssueType : "Other")
+                    .OrderByDescending(g => g.Count())
+                    .Take(4)
+                    .Select(g => g.Key)
+                    .ToList();
 
-                // 4. Performance Issues (Orange Tab)
-                var perfSheet = package.Workbook.Worksheets.Add("Performance Issues");
-                perfSheet.TabColor = Color.Orange;
-                CreateCategorySheet(perfSheet, result, IssueTypeConstants.Performance);
+                if (topCategories.Count == 0)
+                {
+                    topCategories = new System.Collections.Generic.List<string> { IssueTypeConstants.Security, IssueTypeConstants.Performance };
+                }
+
+                foreach (var cat in topCategories)
+                {
+                    string sheetName = $"{cat} Issues";
+                    if (sheetName.Length > 31) sheetName = sheetName.Substring(0, 31);
+                    var catSheet = package.Workbook.Worksheets.Add(sheetName);
+                    catSheet.TabColor = cat.Equals("Security", StringComparison.OrdinalIgnoreCase) || cat.Equals("Full-Trust", StringComparison.OrdinalIgnoreCase) ? Color.Red : Color.Orange;
+                    CreateCategorySheet(catSheet, result, cat);
+                }
 
                 // 5. By Project
                 var projectSheet = package.Workbook.Worksheets.Add("By Project");
@@ -138,24 +150,37 @@ namespace ScanSharp.Core.Report
             sheet.Cells["A7"].Style.Font.Bold = true;
             
             string[] severities = { "Critical", "High", "Medium", "Low" };
-            string[] categories = { 
-                IssueTypeConstants.Documentation, IssueTypeConstants.DeadCode, IssueTypeConstants.Naming,
-                IssueTypeConstants.Complexity, IssueTypeConstants.Security, IssueTypeConstants.Performance,
-                IssueTypeConstants.AspNet, IssueTypeConstants.SharePoint, IssueTypeConstants.JavaScript,
-                IssueTypeConstants.Css, IssueTypeConstants.Config, IssueTypeConstants.CodeQuality 
-            };
+            var categories = result.Issues
+                .Select(i => !string.IsNullOrWhiteSpace(i.IssueType) ? i.IssueType : "Other")
+                .Where(c => !string.IsNullOrWhiteSpace(c))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(c => c)
+                .ToList();
+
+            if (categories.Count == 0)
+            {
+                categories = new System.Collections.Generic.List<string> { 
+                    IssueTypeConstants.Documentation, IssueTypeConstants.DeadCode, IssueTypeConstants.Naming,
+                    IssueTypeConstants.Complexity, IssueTypeConstants.Security, IssueTypeConstants.Performance,
+                    IssueTypeConstants.AspNet, IssueTypeConstants.SharePoint, IssueTypeConstants.JavaScript,
+                    IssueTypeConstants.Css, IssueTypeConstants.Config, IssueTypeConstants.CodeQuality 
+                };
+            }
 
             // Headers
             for (int i = 0; i < severities.Length; i++)
                 sheet.Cells[8, i + 2].Value = severities[i];
 
             // Rows
-            for (int r = 0; r < categories.Length; r++)
+            for (int r = 0; r < categories.Count; r++)
             {
-                sheet.Cells[r + 9, 1].Value = categories[r];
+                string catName = categories[r];
+                sheet.Cells[r + 9, 1].Value = catName;
                 for (int c = 0; c < severities.Length; c++)
                 {
-                    int count = result.Issues.Count(i => i.IssueType == categories[r] && i.Severity.ToString() == severities[c]);
+                    int count = result.Issues.Count(i => 
+                        (i.IssueType ?? string.Empty).Equals(catName, StringComparison.OrdinalIgnoreCase) && 
+                        i.Severity.ToString().Equals(severities[c], StringComparison.OrdinalIgnoreCase));
                     sheet.Cells[r + 9, c + 2].Value = count;
                 }
             }
@@ -226,7 +251,7 @@ namespace ScanSharp.Core.Report
 
         private void CreateCategorySheet(ExcelWorksheet sheet, ScanResult result, string category)
         {
-            var categoryIssues = result.Issues.Where(x => x.IssueType == category).ToList();
+            var categoryIssues = result.Issues.Where(x => (x.IssueType ?? string.Empty).Equals(category, StringComparison.OrdinalIgnoreCase)).ToList();
             bool includeSuggestedFix = categoryIssues.Any(i => i.HasSpecificSuggestedFix);
             System.Collections.Generic.List<string> headersList = new System.Collections.Generic.List<string> 
             { 

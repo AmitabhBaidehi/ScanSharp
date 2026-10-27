@@ -34,6 +34,15 @@ namespace ScanSharp.Core.Rules
         }
 
         /// <summary>
+        /// Retrieves a rule by its unique RuleId.
+        /// </summary>
+        public ICodeReviewRule GetRule(string ruleId)
+        {
+            if (string.IsNullOrEmpty(ruleId)) return null;
+            return _rules.FirstOrDefault(r => string.Equals(r.RuleId, ruleId, StringComparison.OrdinalIgnoreCase));
+        }
+
+        /// <summary>
         /// Executes all enabled, applicable rules against the provided file context
         /// and returns the aggregate list of detected issues.
         /// </summary>
@@ -104,17 +113,38 @@ namespace ScanSharp.Core.Rules
 
             var issues = new List<CodeIssue>();
 
-            foreach (var rule in _rules.Where(r => r.IsEnabled && r.AppliesTo(context.FileType)))
+            foreach (var rule in _rules.Where(r => r.IsEnabled))
             {
                 if (ActiveProfileRuleIds != null && !ActiveProfileRuleIds.Contains(rule.RuleId))
                 {
                     continue;
                 }
+
+                var telemetry = GetOrCreateTelemetry(rule);
+
+                if (!rule.AppliesTo(context.FileType))
+                {
+                    lock (telemetry.UnsupportedFileTypes)
+                    {
+                        if (!telemetry.UnsupportedFileTypes.Contains(context.FileType))
+                        {
+                            telemetry.UnsupportedFileTypes.Add(context.FileType);
+                        }
+                    }
+                    continue;
+                }
+
+                System.Threading.Interlocked.Increment(ref telemetry._filesExamined);
+                telemetry.WasEvaluated = true;
+
                 try
                 {
                     var ruleIssues = rule.Analyze(context);
                     if (ruleIssues != null)
                     {
+                        int rawMatches = ruleIssues.Count;
+                        System.Threading.Interlocked.Add(ref telemetry._matchCount, rawMatches);
+
                         foreach (var issue in ruleIssues)
                         {
                             bool isSuppressed = context.SuppressedRules != null && context.SuppressedRules.Contains(issue.RuleId);
@@ -128,12 +158,18 @@ namespace ScanSharp.Core.Rules
                             }
 
                             issue.IsSuppressed = isSuppressed;
+                            if (!isSuppressed)
+                            {
+                                System.Threading.Interlocked.Increment(ref telemetry._findingCount);
+                            }
                             issues.Add(issue);
                         }
                     }
                 }
                 catch (Exception ex)
                 {
+                    System.Threading.Interlocked.Increment(ref telemetry._executionErrors);
+                    telemetry.ErrorMessage = ex.Message;
                     Debug.WriteLine(
                         $"[RuleEngine] Rule {rule.RuleId} threw on {context.FileName}: {ex.Message}");
                 }
@@ -238,5 +274,117 @@ namespace ScanSharp.Core.Rules
         /// Gets a read-only view of all rules registered with this engine.
         /// </summary>
         public IReadOnlyList<ICodeReviewRule> Rules => _rules.AsReadOnly();
+
+        /// <summary>
+        /// Computes a SHA256 hash representation of the active rule set
+        /// (RuleId, IsEnabled, Severity, Patterns, FileTypes, Effort estimates)
+        /// to auto-invalidate scan caches when any rule attribute changes.
+        /// </summary>
+        public string GetRulesHash()
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (var rule in _rules.OrderBy(r => r.RuleId))
+            {
+                sb.Append(rule.RuleId).Append(':');
+                sb.Append(rule.Title ?? string.Empty).Append(':');
+                sb.Append(rule.Description ?? string.Empty).Append(':');
+                sb.Append(rule.IsEnabled ? "1" : "0").Append(':');
+                sb.Append(rule.Severity.ToString()).Append(':');
+                if (rule is GenericRegexRule gr)
+                {
+                    sb.Append(gr.Pattern ?? string.Empty).Append(':');
+                    if (gr.TargetFileTypes != null)
+                    {
+                        sb.Append(string.Join(",", gr.TargetFileTypes)).Append(':');
+                    }
+                    sb.Append(gr.BaseEffortHours.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append(':');
+                    sb.Append(gr.EffortPerViolationHours.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append(':');
+                }
+            }
+
+                using (var sha256 = System.Security.Cryptography.SHA256.Create())
+            {
+                var bytes = System.Text.Encoding.UTF8.GetBytes(sb.ToString());
+                var hash = sha256.ComputeHash(bytes);
+                return BitConverter.ToString(hash).Replace("-", "").ToLowerInvariant();
+            }
+        }
+
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<string, TelemetryItem> _telemetry =
+            new System.Collections.Concurrent.ConcurrentDictionary<string, TelemetryItem>(StringComparer.OrdinalIgnoreCase);
+
+        private class TelemetryItem
+        {
+            public string RuleId;
+            public string Title;
+            public string Category;
+            public string Severity;
+            public string RuntimeClass;
+            public bool IsEnabled;
+            public bool WasEvaluated;
+            public int _filesExamined;
+            public int _matchCount;
+            public int _findingCount;
+            public int _executionErrors;
+            public string ErrorMessage = string.Empty;
+            public List<string> UnsupportedFileTypes = new List<string>();
+        }
+
+        private TelemetryItem GetOrCreateTelemetry(ICodeReviewRule rule)
+        {
+            return _telemetry.GetOrAdd(rule.RuleId, id =>
+            {
+                string title = (rule is GenericRegexRule gr && !string.IsNullOrEmpty(gr.Title))
+                    ? gr.Title
+                    : rule.Description;
+
+                return new TelemetryItem
+                {
+                    RuleId = rule.RuleId,
+                    Title = title,
+                    Category = rule.Category,
+                    Severity = rule.Severity.ToString(),
+                    RuntimeClass = rule.GetType().Name,
+                    IsEnabled = rule.IsEnabled
+                };
+            });
+        }
+
+        /// <summary>
+        /// Gets a list of RuleExecutionTelemetry objects representing the execution status of every rule.
+        /// </summary>
+        public List<RuleExecutionTelemetry> GetTelemetry()
+        {
+            var list = new List<RuleExecutionTelemetry>();
+            foreach (var rule in _rules)
+            {
+                var item = GetOrCreateTelemetry(rule);
+                list.Add(new RuleExecutionTelemetry
+                {
+                    RuleId = item.RuleId,
+                    RuleTitle = item.Title,
+                    Category = item.Category,
+                    Severity = item.Severity,
+                    RuntimeClass = item.RuntimeClass,
+                    IsEnabled = item.IsEnabled,
+                    WasEvaluated = item.WasEvaluated,
+                    FilesExamined = item._filesExamined,
+                    MatchCount = item._matchCount,
+                    FindingCount = item._findingCount,
+                    ExecutionErrors = item._executionErrors,
+                    ErrorMessage = item.ErrorMessage,
+                    UnsupportedFileTypes = new List<string>(item.UnsupportedFileTypes)
+                });
+            }
+            return list.OrderBy(t => t.RuleId).ToList();
+        }
+
+        /// <summary>
+        /// Resets rule execution telemetry counters for a new scan session.
+        /// </summary>
+        public void ResetTelemetry()
+        {
+            _telemetry.Clear();
+        }
     }
 }

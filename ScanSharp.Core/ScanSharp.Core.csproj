@@ -9,6 +9,8 @@
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);1591;1573</NoWarn>
+    <AcceptWixToolsetOSMF>true</AcceptWixToolsetOSMF>
   </PropertyGroup>
 
   <ItemGroup>
@@ -20,6 +22,7 @@
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     <PackageReference Include="Microsoft.Build.Locator" Version="1.4.1" />
     <PackageReference Include="EPPlus" Version="4.5.3.3" />
+    <PackageReference Include="WixToolset.Dtf.Compression.Cab" Version="5.0.2" />
     <Reference Include="System.Net.Http" />
     <Reference Include="System.Drawing" />
     <Reference Include="Microsoft.CSharp" />
@@ -32,6 +35,10 @@
     </None>
     <None Include="..\resources\sql-rules.json">
       <Link>resources\sql-rules.json</Link>
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Include="..\resources\sp2016-se-rules.json">
+      <Link>resources\sp2016-se-rules.json</Link>
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
   </ItemGroup>

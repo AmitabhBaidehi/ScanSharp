@@ -11,7 +11,18 @@
       "Pattern": "(?i)(Microsoft\\.SharePoint\\.Workflow|Workflow2010|SPWorkflowEngine)",
       "BaseEffortHours": 16.0,
       "EffortPerViolationHours": 2.0,
-      "FixExample": "// Migrate SharePoint 2010 Workflows to Power Automate cloud flows or SharePoint 2013 CSOM workflow calls."
+      "FixExample": "// Migrate SharePoint 2010 Workflows to Power Automate cloud flows or SharePoint 2013 CSOM workflow calls.",
+      "FileTypes": [
+        "cs",
+        "aspx"
+      ],
+      "Enabled": true,
+      "OfficialReference": "SharePoint 2010 Workflow retirement",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/dev/business-apps/power-automate/guidance/migrate-sharepoint-2010-workflows",
+      "PlatformStatus": "Removed",
+      "OperationalImpact": "Migration Blocker",
+      "DetectionLimitations": "Regex pattern matches namespace and class references.",
+      "EvidenceNotes": "SharePoint 2010 workflow engine is completely removed in SE."
     },
     {
       "RuleId": "SPM002",
@@ -23,7 +34,18 @@
       "Pattern": "(?i)(Microsoft\\.Office\\.InfoPath\\.Server|IPFS|InfoPathControlHost)",
       "BaseEffortHours": 12.0,
       "EffortPerViolationHours": 1.5,
-      "FixExample": "// Convert InfoPath .xsn templates to Power Apps forms or custom HTML5/SPFx components."
+      "FixExample": "// Convert InfoPath .xsn templates to Power Apps forms or custom HTML5/SPFx components.",
+      "FileTypes": [
+        "cs",
+        "aspx"
+      ],
+      "Enabled": true,
+      "OfficialReference": "InfoPath 2013 Lifecycle and Retirement",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/lifecycle/products/infopath-2013",
+      "PlatformStatus": "Deprecated",
+      "OperationalImpact": "High Risk",
+      "DetectionLimitations": "Matches assembly references and server forms tags.",
+      "EvidenceNotes": "InfoPath forms client/server forms are deprecated and unsupported in modern UI."
     },
     {
       "RuleId": "SPM003",
@@ -35,7 +57,18 @@
       "Pattern": "(?i)/_vti_bin/(Lists|Webs|SiteData|UserGroup|Versions)\\.asmx",
       "BaseEffortHours": 4.0,
       "EffortPerViolationHours": 0.5,
-      "FixExample": "// Replace SOAP http://site/_vti_bin/Lists.asmx call with REST endpoint GET http://site/_api/web/lists."
+      "FixExample": "// Replace SOAP http://site/_vti_bin/Lists.asmx call with REST endpoint GET http://site/_api/web/lists.",
+      "FileTypes": [
+        "xml",
+        "aspx"
+      ],
+      "Enabled": true,
+      "OfficialReference": "SharePoint REST API / Web Services",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/dev/sp-add-ins/get-to-know-the-sharepoint-rest-service",
+      "PlatformStatus": "Deprecated",
+      "OperationalImpact": "Runtime Compatibility",
+      "DetectionLimitations": "Matches /_vti_bin/*.asmx endpoints in code/config.",
+      "EvidenceNotes": "Legacy SOAP endpoints are deprecated in favor of REST /_api/web."
     },
     {
       "RuleId": "SPM004",
@@ -47,7 +80,18 @@
       "Pattern": "(?i)Microsoft\\.Office\\.Excel\\.Server",
       "BaseEffortHours": 8.0,
       "EffortPerViolationHours": 1.0,
-      "FixExample": "// Use Office Online Server (OASP) REST API or EPPlus / OpenXML SDK to read Excel workbooks."
+      "FixExample": "// Use Office Online Server (OASP) REST API or EPPlus / OpenXML SDK to read Excel workbooks.",
+      "FileTypes": [
+        "cs",
+        "aspx"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Excel Services in SharePoint Server",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/what-s-new/what-s-deprecated-or-removed-from-sharepoint-server-2016",
+      "PlatformStatus": "Removed",
+      "OperationalImpact": "Migration Blocker",
+      "DetectionLimitations": "Matches Microsoft.Office.Excel.Server assembly references.",
+      "EvidenceNotes": "Excel Services server assembly is removed in favor of Office Online Server."
     },
     {
       "RuleId": "SPM005",
@@ -59,7 +103,20 @@
       "Pattern": "(?i)(accesscontrol\\.windows\\.net|ACSAppOnly|TokenHelper\\.GetAppOnlyAccessToken)",
       "BaseEffortHours": 24.0,
       "EffortPerViolationHours": 3.0,
-      "FixExample": "// Replace ACS TokenHelper with Microsoft.Identity.Client (MSAL) Azure AD App-Only token generation."
+      "FixExample": "// Replace ACS TokenHelper with Microsoft.Identity.Client (MSAL) Azure AD App-Only token generation.",
+      "FileTypes": [
+        "config",
+        "cs",
+        "aspx",
+        "xml"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Azure Access Control Service (ACS) retirement",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/azure/active-directory/develop/reference-breaking-changes#acs-retirement",
+      "PlatformStatus": "Removed",
+      "OperationalImpact": "Migration Blocker",
+      "DetectionLimitations": "Matches ACSAppOnly and accesscontrol.windows.net tokens.",
+      "EvidenceNotes": "ACS token minting service is retired; requires Entra ID App-Only."
     },
     {
       "RuleId": "SPM006",
@@ -71,7 +128,18 @@
       "Pattern": "(?i)\\bstsadm(\\.exe)?\\b",
       "BaseEffortHours": 6.0,
       "EffortPerViolationHours": 0.5,
-      "FixExample": "# Replace: stsadm -o addsolution -filename sol.wsp\n# With: Add-SPSolution -LiteralPath 'C:\\sol.wsp'"
+      "FixExample": "# Replace: stsadm -o addsolution -filename sol.wsp\n# With: Add-SPSolution -LiteralPath 'C:\\sol.wsp'",
+      "FileTypes": [
+        "cs",
+        "aspx"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Stsadm command-line tool removal",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/administration/stsadm-to-powershell-mapping",
+      "PlatformStatus": "Removed",
+      "OperationalImpact": "Migration Blocker",
+      "DetectionLimitations": "Matches stsadm.exe calls in scripts.",
+      "EvidenceNotes": "stsadm.exe is completely removed from SharePoint SE hive."
     },
     {
       "RuleId": "SPM007",
@@ -83,7 +151,18 @@
       "Pattern": "(?i)(PerformancePoint|BIMonitoringService|PPS\\.WebParts)",
       "BaseEffortHours": 20.0,
       "EffortPerViolationHours": 2.5,
-      "FixExample": "// Rebuild PerformancePoint dashboard reports using Power BI Embedded or SSRS report parts."
+      "FixExample": "// Rebuild PerformancePoint dashboard reports using Power BI Embedded or SSRS report parts.",
+      "FileTypes": [
+        "cs",
+        "aspx"
+      ],
+      "Enabled": true,
+      "OfficialReference": "PerformancePoint Services in SharePoint Server",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/what-s-new/what-s-deprecated-or-removed-from-sharepoint-server-subscription-edition",
+      "PlatformStatus": "Removed",
+      "OperationalImpact": "Migration Blocker",
+      "DetectionLimitations": "Matches PerformancePoint service namespaces.",
+      "EvidenceNotes": "PerformancePoint service application is removed from SharePoint SE."
     },
     {
       "RuleId": "SPM008",
@@ -95,7 +174,18 @@
       "Pattern": "(?i)(AccessServices|AccessWebApp|Microsoft\\.Office\\.Access\\.Server)",
       "BaseEffortHours": 12.0,
       "EffortPerViolationHours": 1.5,
-      "FixExample": "// Export Access database tables to native SharePoint Lists."
+      "FixExample": "// Export Access database tables to native SharePoint Lists.",
+      "FileTypes": [
+        "cs",
+        "aspx"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Access Services in SharePoint Server",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/what-s-new/what-s-deprecated-or-removed-from-sharepoint-server-subscription-edition",
+      "PlatformStatus": "Removed",
+      "OperationalImpact": "High Risk",
+      "DetectionLimitations": "Matches AccessServices namespaces and web apps.",
+      "EvidenceNotes": "Access Services 2010/2013 is removed from SE."
     },
     {
       "RuleId": "SPM009",
@@ -107,19 +197,40 @@
       "Pattern": "(?i)(c2wts|ClaimsToWindowsTokenService)",
       "BaseEffortHours": 6.0,
       "EffortPerViolationHours": 1.0,
-      "FixExample": "// Reconfigure service application delegation to use OAuth 2.0 / Entra ID tokens."
+      "FixExample": "// Reconfigure service application delegation to use OAuth 2.0 / Entra ID tokens.",
+      "FileTypes": [
+        "config"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Claims to Windows Token Service (C2WTS)",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/security-for-sharepoint-server/c2wts-overview",
+      "PlatformStatus": "Deprecated",
+      "OperationalImpact": "Runtime Compatibility",
+      "DetectionLimitations": "Matches C2WTS service configuration.",
+      "EvidenceNotes": "C2WTS S4U delegation is legacy; transition to modern OIDC/OAuth."
     },
     {
       "RuleId": "SPM010",
       "Category": "Security",
       "Severity": "Critical",
-      "Title": "SPSecurity.RunWithElevatedPrivileges Misuse",
-      "Description": "RunWithElevatedPrivileges executes code under System Account, posing severe security & privilege escalation risks.",
-      "Recommendation": "Refactor code to operate under explicit user context or scoped CSOM app-only permissions.",
+      "Title": "SPSecurity.RunWithElevatedPrivileges Elevation of Privilege Pattern",
+      "Description": "Usage of SPSecurity.RunWithElevatedPrivileges executes code under the SHAREPOINT\\system account, which bypasses SharePoint security permissions and requires migration review.",
+      "Recommendation": "Review elevation context to ensure user authorization is verified; refactor to scoped App-Only CSOM or modern SharePoint delegated tokens.",
       "Pattern": "(?i)SPSecurity\\.RunWithElevatedPrivileges",
       "BaseEffortHours": 10.0,
       "EffortPerViolationHours": 1.5,
-      "FixExample": "// Avoid RunWithElevatedPrivileges; use proper user impersonation or App-Only tokens."
+      "FixExample": "// Avoid RunWithElevatedPrivileges; use proper user impersonation or App-Only tokens.",
+      "FileTypes": [
+        "cs",
+        "aspx"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Elevated Privileges in SharePoint Object Model",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/previous-versions/office/developer/sharepoint-2010/ee538255(v=office.14)",
+      "PlatformStatus": "Supported but discouraged",
+      "OperationalImpact": "Security Risk",
+      "DetectionLimitations": "Roslyn AST delegate analysis inspecting ambient context & input passing.",
+      "EvidenceNotes": "Executes under SHAREPOINT\\system account; review user access controls."
     },
     {
       "RuleId": "SPM011",
@@ -131,19 +242,41 @@
       "Pattern": "(?i)(FROM\\s+(AllDocs|UserData|AllWebs|AllSites|Lists)\\b|SELECT\\s+.*\\s+FROM\\s+dbo\\.All)",
       "BaseEffortHours": 16.0,
       "EffortPerViolationHours": 2.0,
-      "FixExample": "// Never query Content DB directly via SQL. Use ClientContext.ExecuteQuery() or SPList API."
+      "FixExample": "// Never query Content DB directly via SQL. Use ClientContext.ExecuteQuery() or SPList API.",
+      "FileTypes": [
+        "cs",
+        "sql"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Support for changes to SharePoint databases",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/troubleshoot/administration/support-for-changes-to-databases",
+      "PlatformStatus": "Unsupported",
+      "OperationalImpact": "Migration Blocker",
+      "DetectionLimitations": "Analyzes SQL queries targeting internal SharePoint tables.",
+      "EvidenceNotes": "Direct SQL access to SharePoint Content DB is unsupported and causes corruption."
     },
     {
       "RuleId": "SPM012",
       "Category": "Security",
       "Severity": "High",
-      "Title": "String Concatenated CAML Query",
-      "Description": "CAML queries constructed via string concatenation introduce CAML Injection vulnerabilities.",
-      "Recommendation": "Use parameterized CAML queries or CamlBuilder helper libraries.",
+      "Title": "Potential CAML Injection / Dynamic Query Construction",
+      "Description": "Dynamic string concatenation in CAML queries presents unescaped character risks and potential CAML injection vulnerabilities.",
+      "Recommendation": "Use parameterized CAML builders (e.g. CamlBuilder), strictly validate/allowlist input values, escape XML special characters with SecurityElement.Escape() for text values, and avoid raw string concatenation of CAML query structures.",
       "Pattern": "(?i)<Where>.*\\s*\\+\\s*\\w+",
       "BaseEffortHours": 4.0,
       "EffortPerViolationHours": 0.5,
-      "FixExample": "// Use SPQuery.Query = CamlBuilder.Expression().Where().EqualTo(...).ToString();"
+      "FixExample": "string safeValue = System.Security.SecurityElement.Escape(userInput); // or use CamlBuilder",
+      "FileTypes": [
+        "cs",
+        "xml"
+      ],
+      "Enabled": true,
+      "OfficialReference": "CAML Query Schema",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/dev/schema/query-schema",
+      "PlatformStatus": "Supported",
+      "OperationalImpact": "Security Risk",
+      "DetectionLimitations": "Roslyn dataflow tracking user input taint vs safe constants.",
+      "EvidenceNotes": "Dynamic string concatenation in CAML queries risks query injection."
     },
     {
       "RuleId": "SPM013",
@@ -155,7 +288,17 @@
       "Pattern": "(?i)(password|pwd|secret)\\s*=\\s*['][^']{4,}[']",
       "BaseEffortHours": 2.0,
       "EffortPerViolationHours": 0.25,
-      "FixExample": "// Retrieve credentials from SecureStoreProvider or Azure Key Vault."
+      "FixExample": "// Retrieve credentials from SecureStoreProvider or Azure Key Vault.",
+      "FileTypes": [
+        "config"
+      ],
+      "Enabled": true,
+      "OfficialReference": "SharePoint Secure Store Service",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/administration/secure-store-service-overview",
+      "PlatformStatus": "Supported",
+      "OperationalImpact": "Security Risk",
+      "DetectionLimitations": "Matches hardcoded plaintext credentials.",
+      "EvidenceNotes": "Plaintext passwords in code violate enterprise credential guidelines."
     },
     {
       "RuleId": "SPM014",
@@ -167,7 +310,17 @@
       "Pattern": "(?i)<machineKey\\b[^>]*(decryptionKey=[0-9A-F]+|validation=3DES)",
       "BaseEffortHours": 2.0,
       "EffortPerViolationHours": 0.25,
-      "FixExample": "<machineKey validationKey=\"AutoGenerate,IsolateApps\" decryptionKey=\"AutoGenerate,IsolateApps\" validation=\"SHA256\" decryption=\"AES\" />"
+      "FixExample": "<machineKey validationKey=\"AutoGenerate,IsolateApps\" decryptionKey=\"AutoGenerate,IsolateApps\" validation=\"SHA256\" decryption=\"AES\" />",
+      "FileTypes": [
+        "config"
+      ],
+      "Enabled": true,
+      "OfficialReference": "machineKey Configuration in ASP.NET",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/previous-versions/dotnet/netframework-4.0/w8h3skw9(v=vs.100)",
+      "PlatformStatus": "Supported but discouraged",
+      "OperationalImpact": "Security Risk",
+      "DetectionLimitations": "XML parsing analyzing algorithm and static keys.",
+      "EvidenceNotes": "Insecure machineKey enables ViewState forgery and remote deserialization attacks."
     },
     {
       "RuleId": "SPM015",
@@ -179,7 +332,18 @@
       "Pattern": "(?i)(CrawlAccount|PolicyUser).*Full\\s*Control",
       "BaseEffortHours": 4.0,
       "EffortPerViolationHours": 0.5,
-      "FixExample": "# Grant Search Crawl Account 'Full Read' permission policy instead of 'Full Control'."
+      "FixExample": "# Grant Search Crawl Account 'Full Read' permission policy instead of 'Full Control'.",
+      "FileTypes": [
+        "cs",
+        "aspx"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Search Account Permissions in SharePoint Server",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/install/initial-deployment-administrative-and-service-accounts",
+      "PlatformStatus": "Supported",
+      "OperationalImpact": "Security Risk",
+      "DetectionLimitations": "Matches search crawl account permissions.",
+      "EvidenceNotes": "Crawl account should use targeted permissions rather than farm Full Control."
     },
     {
       "RuleId": "SPM016",
@@ -191,7 +355,18 @@
       "Pattern": "(?i)(Windows Server 2012|Windows Server 2016|SQL Server 2014|SQL Server 2016)",
       "BaseEffortHours": 16.0,
       "EffortPerViolationHours": 1.0,
-      "FixExample": "// Plan OS upgrade to Windows Server 2022 and SQL Server 2022."
+      "FixExample": "// Plan OS upgrade to Windows Server 2022 and SQL Server 2022.",
+      "FileTypes": [
+        "cs",
+        "aspx"
+      ],
+      "Enabled": true,
+      "OfficialReference": "System Requirements for SharePoint Server Subscription Edition",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/install/system-requirements-for-sharepoint-server-subscription-edition",
+      "PlatformStatus": "Unsupported",
+      "OperationalImpact": "Migration Blocker",
+      "DetectionLimitations": "Matches EOL Windows Server and SQL versions.",
+      "EvidenceNotes": "SharePoint SE requires Windows Server 2019/2022 and SQL Server 2019/2022."
     },
     {
       "RuleId": "SPM017",
@@ -203,7 +378,18 @@
       "Pattern": "(?i)(AssemblyTemplatePack|SolutionType=Sandboxed|SPUserCodeExecutionPipeline)",
       "BaseEffortHours": 24.0,
       "EffortPerViolationHours": 3.0,
-      "FixExample": "// Convert Sandboxed WSP to SPFx web parts or declaratively deployed assets."
+      "FixExample": "// Convert Sandboxed WSP to SPFx web parts or declaratively deployed assets.",
+      "FileTypes": [
+        "xml",
+        "cs"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Sandboxed Solutions in SharePoint",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/dev/general-development/sandboxed-solutions-in-sharepoint",
+      "PlatformStatus": "Removed",
+      "OperationalImpact": "Migration Blocker",
+      "DetectionLimitations": "Matches sandboxed solution package manifests.",
+      "EvidenceNotes": "Code-based sandboxed solutions are disabled in SharePoint SE."
     },
     {
       "RuleId": "SPM018",
@@ -212,10 +398,23 @@
       "Title": "Target .NET Framework < 4.8 in Project Files",
       "Description": "SharePoint SE requires .NET Framework 4.8 minimum; applications fail to load below 4.8.",
       "Recommendation": "Update project files (.csproj) to target <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>.",
-      "Pattern": "(?i)<TargetFrameworkVersion>v4\\.[0-7](\\.[0-9])?</TargetFrameworkVersion>",
+      "Pattern": "(?i)(<TargetFrameworkVersion>v4\\.[0-7](\\.[0-9])?</TargetFrameworkVersion>|targetFramework=\"v?4\\.[0-7](\\.[0-9])?\")",
       "BaseEffortHours": 2.0,
       "EffortPerViolationHours": 0.25,
-      "FixExample": "<TargetFrameworkVersion>v4.8</TargetFrameworkVersion>"
+      "FixExample": "<TargetFrameworkVersion>v4.8</TargetFrameworkVersion>",
+      "FileTypes": [
+        "config",
+        "csproj",
+        "xml",
+        "cs"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Software requirements for SharePoint Server Subscription Edition",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/install/system-requirements-for-sharepoint-server-subscription-edition",
+      "PlatformStatus": "Environment-dependent",
+      "OperationalImpact": "Runtime Compatibility",
+      "DetectionLimitations": "Matches TargetFrameworkVersion in .csproj files.",
+      "EvidenceNotes": ".NET Framework 4.8 is required for SharePoint SE binaries."
     },
     {
       "RuleId": "SPM019",
@@ -227,7 +426,18 @@
       "Pattern": "(?i)COMPATIBILITY_LEVEL\\s*=\\s*(110|120|130|140)\\b",
       "BaseEffortHours": 4.0,
       "EffortPerViolationHours": 0.5,
-      "FixExample": "ALTER DATABASE [WSS_Content] SET COMPATIBILITY_LEVEL = 150;"
+      "FixExample": "ALTER DATABASE [WSS_Content] SET COMPATIBILITY_LEVEL = 150;",
+      "FileTypes": [
+        "sql",
+        "config"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Database requirements for SharePoint Server Subscription Edition",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/install/database-requirements-for-sharepoint-server-subscription-edition",
+      "PlatformStatus": "Environment-dependent",
+      "OperationalImpact": "Runtime Compatibility",
+      "DetectionLimitations": "Matches SQL COMPATIBILITY_LEVEL scripts.",
+      "EvidenceNotes": "Content databases must be set to compatibility level 150 (SQL 2019) or 160 (SQL 2022)."
     },
     {
       "RuleId": "SPM020",
@@ -239,7 +449,19 @@
       "Pattern": "(?i)jquery[.-]?(1\\.|2\\.)",
       "BaseEffortHours": 4.0,
       "EffortPerViolationHours": 0.5,
-      "FixExample": "// Replace <script src=\"jquery-1.12.4.js\"></script> with <script src=\"jquery-3.6.0.min.js\"></script>"
+      "FixExample": "// Replace <script src=\"jquery-1.12.4.js\"></script> with <script src=\"jquery-3.6.0.min.js\"></script>",
+      "FileTypes": [
+        "js",
+        "aspx",
+        "html"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Customizing modern SharePoint experiences with SPFx",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/dev/spfx/web-parts/get-started/build-a-hello-world-web-part",
+      "PlatformStatus": "Supported but discouraged",
+      "OperationalImpact": "Modernization",
+      "DetectionLimitations": "Multi-signal version analysis with library masking.",
+      "EvidenceNotes": "Legacy jQuery 1.x/2.x contains XSS CVEs and conflicts with modern DOM."
     },
     {
       "RuleId": "SPM021",
@@ -251,7 +473,19 @@
       "Pattern": "(?i)(SP\\.SOD\\.executeFunc|SP\\.UI\\.ModalDialog|ExecuteOrDelayUntilScriptLoaded)",
       "BaseEffortHours": 4.0,
       "EffortPerViolationHours": 0.5,
-      "FixExample": "// Replace SP.SOD call with modern async/await fetch() REST call."
+      "FixExample": "// Replace SP.SOD call with modern async/await fetch() REST call.",
+      "FileTypes": [
+        "js",
+        "aspx",
+        "html"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Migrate classic customizations to modern SharePoint",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/dev/solution-guidance/modern-experience-customizations",
+      "PlatformStatus": "Deprecated",
+      "OperationalImpact": "Modernization",
+      "DetectionLimitations": "Distinguishes SP.SOD script loader from SP.UI.ModalDialog.",
+      "EvidenceNotes": "Classic JSOM dialogs and script loaders fail in modern page layouts."
     },
     {
       "RuleId": "SPM022",
@@ -263,19 +497,43 @@
       "Pattern": "(?i)(System\\.Windows\\.Controls|Silverlight|Microsoft\\.SharePoint\\.Client\\.Silverlight)",
       "BaseEffortHours": 24.0,
       "EffortPerViolationHours": 3.0,
-      "FixExample": "// Convert Silverlight XAML controls to SPFx React web parts."
+      "FixExample": "// Convert Silverlight XAML controls to SPFx React web parts.",
+      "FileTypes": [
+        "js",
+        "aspx",
+        "html"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Silverlight Support Lifecycle",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/lifecycle/products/silverlight-5",
+      "PlatformStatus": "Removed",
+      "OperationalImpact": "Migration Blocker",
+      "DetectionLimitations": "Matches Silverlight Client OM and XAML references.",
+      "EvidenceNotes": "Silverlight is unsupported across all modern browsers and removed from SE."
     },
     {
       "RuleId": "SPM023",
       "Category": "Client-Side",
       "Severity": "Critical",
-      "Title": "ActiveX-Dependent Custom Controls",
+      "Title": "ActiveX-Dependent Custom Controls and Scripts",
       "Description": "ActiveX is unsupported in modern browsers, breaking legacy controls in SE.",
       "Recommendation": "Replace ActiveX controls with modern HTML5 APIs.",
       "Pattern": "(?i)(classid=clsid:|new ActiveXObject)",
       "BaseEffortHours": 16.0,
       "EffortPerViolationHours": 2.0,
-      "FixExample": "// Replace ActiveX document viewer with HTML5 PDF/Canvas viewer."
+      "FixExample": "// Replace ActiveX document viewer with HTML5 PDF/Canvas viewer.",
+      "FileTypes": [
+        "aspx",
+        "html",
+        "js"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Internet Explorer 11 desktop app retired",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/lifecycle/products/internet-explorer-11",
+      "PlatformStatus": "Removed",
+      "OperationalImpact": "Migration Blocker",
+      "DetectionLimitations": "Roslyn and HTML parsing with vendor polyfill masking.",
+      "EvidenceNotes": "ActiveX controls fail completely in Microsoft Edge and modern browsers."
     },
     {
       "RuleId": "SPM024",
@@ -287,7 +545,18 @@
       "Pattern": "(?i)ContentEditorWebPart.*<script\\b",
       "BaseEffortHours": 4.0,
       "EffortPerViolationHours": 0.5,
-      "FixExample": "// Move inline script to SPFx web part asset file."
+      "FixExample": "// Move inline script to SPFx web part asset file.",
+      "FileTypes": [
+        "aspx",
+        "html"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Content Editor Web Part Script Governance",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/dev/spfx/web-parts/basics/script-editor-web-part",
+      "PlatformStatus": "Supported but discouraged",
+      "OperationalImpact": "Modernization",
+      "DetectionLimitations": "Matches inline script tags inside CEWP markup.",
+      "EvidenceNotes": "Migrate inline scripts to modern SPFx web parts."
     },
     {
       "RuleId": "SPM025",
@@ -299,7 +568,18 @@
       "Pattern": "(?i)\\bExecuteQuery\\(\\)",
       "BaseEffortHours": 2.0,
       "EffortPerViolationHours": 0.25,
-      "FixExample": "await clientContext.ExecuteQueryAsync();"
+      "FixExample": "await clientContext.ExecuteQueryAsync();",
+      "FileTypes": [
+        "cs",
+        "aspx"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Complete basic operations using CSOM code",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/dev/sp-add-ins/complete-basic-operations-using-sharepoint-client-library-code",
+      "PlatformStatus": "Supported but discouraged",
+      "OperationalImpact": "Performance / Reliability",
+      "DetectionLimitations": "Roslyn AST analyzing UI/request thread vs background tasks.",
+      "EvidenceNotes": "Synchronous CSOM ExecuteQuery blocks request threads during network I/O."
     },
     {
       "RuleId": "SPM026",
@@ -311,7 +591,19 @@
       "Pattern": "(?i)[']/_vti_bin/[^']*[']",
       "BaseEffortHours": 2.0,
       "EffortPerViolationHours": 0.25,
-      "FixExample": "var endpoint = _spPageContextInfo.webAbsoluteUrl + '/_api/web/lists';"
+      "FixExample": "var endpoint = _spPageContextInfo.webAbsoluteUrl + '/_api/web/lists';",
+      "FileTypes": [
+        "js",
+        "aspx",
+        "cs"
+      ],
+      "Enabled": true,
+      "OfficialReference": "SharePoint REST API endpoints",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/dev/sp-add-ins/get-to-know-the-sharepoint-rest-service",
+      "PlatformStatus": "Supported but discouraged",
+      "OperationalImpact": "Modernization",
+      "DetectionLimitations": "Matches hardcoded /_vti_bin/ paths in scripts.",
+      "EvidenceNotes": "Use modern REST endpoints (_api/web) instead of legacy SOAP paths."
     },
     {
       "RuleId": "SPM027",
@@ -323,19 +615,41 @@
       "Pattern": "(?i)<dependentAssembly>.*Microsoft\\.SharePoint(?!.*bindingRedirect)",
       "BaseEffortHours": 2.0,
       "EffortPerViolationHours": 0.25,
-      "FixExample": "<bindingRedirect oldVersion=\"0.0.0.0-16.0.0.0\" newVersion=\"16.1.0.0\" />"
+      "FixExample": "<bindingRedirect oldVersion=\"0.0.0.0-16.0.0.0\" newVersion=\"16.1.0.0\" />",
+      "FileTypes": [
+        "config"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Assembly binding redirects in SharePoint web.config",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/dotnet/framework/configure-apps/redirect-assembly-versions",
+      "PlatformStatus": "Supported",
+      "OperationalImpact": "Runtime Compatibility",
+      "DetectionLimitations": "Matches missing bindingRedirect in web.config.",
+      "EvidenceNotes": "Binding redirects are required for SharePoint assembly version transitions."
     },
     {
       "RuleId": "SPM028",
       "Category": "Full-Trust",
       "Severity": "Medium",
-      "Title": "Hardcoded /ISAPI/14 or /ISAPI/15 Path References",
-      "Description": "Hardcoded versioned ISAPI paths fail under SharePoint SE.",
-      "Recommendation": "Use SPUtility.GetGenericSetupPath or relative layouts paths.",
-      "Pattern": "(?i)/_layouts/(14|15)/|/_vti_bin/(14|15)/",
+      "Title": "Legacy GenericSetupPath or Hardcoded ISAPI Path References",
+      "Description": "Legacy GenericSetupPath or hardcoded versioned ISAPI hive paths fail under SharePoint SE.",
+      "Recommendation": "Audit SPUtility.GetGenericSetupPath calls and legacy /ISAPI/15 versioned path dependencies.",
+      "Pattern": "(?i)(SPUtility\\.(GetGenericSetupPath|GetVersionedGenericSetupPath)|/ISAPI/(14|15)/|/_vti_bin/(14|15)/)",
       "BaseEffortHours": 2.0,
       "EffortPerViolationHours": 0.25,
-      "FixExample": "string layoutPath = SPUtility.GetGenericSetupPath(@\"TEMPLATE\\LAYOUTS\");"
+      "FixExample": "string layoutPath = SPUtility.GetGenericSetupPath(@\"TEMPLATE\\LAYOUTS\");",
+      "FileTypes": [
+        "cs",
+        "aspx",
+        "js"
+      ],
+      "Enabled": true,
+      "OfficialReference": "SPUtility.GetGenericSetupPath Method",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/previous-versions/office/sharepoint-server/ms480572(v=office.15)",
+      "PlatformStatus": "Supported but discouraged",
+      "OperationalImpact": "Runtime Compatibility",
+      "DetectionLimitations": "Matches GetGenericSetupPath and /ISAPI/15 references.",
+      "EvidenceNotes": "GenericSetupPath resolves to 16 hive locations in SharePoint SE."
     },
     {
       "RuleId": "SPM029",
@@ -347,7 +661,18 @@
       "Pattern": "(?i)class\\s+\\w+\\s*:\\s*SPJobDefinition",
       "BaseEffortHours": 6.0,
       "EffortPerViolationHours": 1.0,
-      "FixExample": "public CustomJobDefinition() : base(\"JobName\", service, null, SPJobLockType.Job) { }"
+      "FixExample": "public CustomJobDefinition() : base(\"JobName\", service, null, SPJobLockType.Job) { }",
+      "FileTypes": [
+        "cs",
+        "aspx"
+      ],
+      "Enabled": true,
+      "OfficialReference": "SPJobDefinition in SharePoint Server",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/previous-versions/office/sharepoint-server/ms460395(v=office.15)",
+      "PlatformStatus": "Supported",
+      "OperationalImpact": "Runtime Compatibility",
+      "DetectionLimitations": "Matches SPJobDefinition subclass declarations.",
+      "EvidenceNotes": "Update timer job constructors to modern SPMinuteSchedule/SPOneTimeSchedule."
     },
     {
       "RuleId": "SPM030",
@@ -359,7 +684,18 @@
       "Pattern": "(?i)SPSite\\s+\\w+\\s*=\\s*new\\s+SPSite(?![^;]*\\busing\\b)",
       "BaseEffortHours": 8.0,
       "EffortPerViolationHours": 1.0,
-      "FixExample": "using (SPSite site = new SPSite(url)) { using (SPWeb web = site.OpenWeb()) { ... } }"
+      "FixExample": "using (SPSite site = new SPSite(url)) { using (SPWeb web = site.OpenWeb()) { ... } }",
+      "FileTypes": [
+        "cs",
+        "aspx"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Disposing SharePoint Objects Best Practices",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/previous-versions/office/developer/sharepoint-2010/aa973248(v=office.14)",
+      "PlatformStatus": "Supported",
+      "OperationalImpact": "Performance / Reliability",
+      "DetectionLimitations": "Roslyn AST analysis of SPSite/SPWeb disposal lifecycles.",
+      "EvidenceNotes": "Undisposed COM wrappers leak unmanaged memory, causing worker process crashes."
     },
     {
       "RuleId": "SPM031",
@@ -371,7 +707,18 @@
       "Pattern": "(?i)(seattle\\.master|oslo\\.master|v4\\.master)",
       "BaseEffortHours": 8.0,
       "EffortPerViolationHours": 1.0,
-      "FixExample": "// Update master page reference to modern SharePoint layout template."
+      "FixExample": "// Update master page reference to modern SharePoint layout template.",
+      "FileTypes": [
+        "cs",
+        "aspx"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Modern page layouts and site branding in SharePoint",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/dev/solution-guidance/modern-experience-customizations-customize-pages",
+      "PlatformStatus": "Deprecated",
+      "OperationalImpact": "Modernization",
+      "DetectionLimitations": "Matches seattle.master and oslo.master references.",
+      "EvidenceNotes": "Legacy master pages break responsive rendering in SharePoint SE modern experience."
     },
     {
       "RuleId": "SPM032",
@@ -383,7 +730,19 @@
       "Pattern": "(?i)<Query>\\s*<Where>.*</Where>\\s*</Query>",
       "BaseEffortHours": 4.0,
       "EffortPerViolationHours": 0.5,
-      "FixExample": "// Index filter columns in target list schema before executing CAML query."
+      "FixExample": "// Index filter columns in target list schema before executing CAML query.",
+      "FileTypes": [
+        "xml",
+        "aspx",
+        "cs"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Manage large lists and libraries in SharePoint",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/manage-large-lists-and-libraries",
+      "PlatformStatus": "Supported",
+      "OperationalImpact": "Performance / Reliability",
+      "DetectionLimitations": "Analyzes CAML queries for RowLimit, ViewFields, and indexed fields.",
+      "EvidenceNotes": "Unindexed queries against large lists exceed 5,000 threshold and throw exceptions."
     },
     {
       "RuleId": "SPM033",
@@ -395,7 +754,18 @@
       "Pattern": "(?i)class\\s+\\w+\\s*:\\s*SPItemEventReceiver.*\\bItemAdd(ing|ed)\\b",
       "BaseEffortHours": 6.0,
       "EffortPerViolationHours": 1.0,
-      "FixExample": "public override void ItemAdded(SPItemEventProperties properties) { base.ItemAdded(properties); }"
+      "FixExample": "public override void ItemAdded(SPItemEventProperties properties) { base.ItemAdded(properties); }",
+      "FileTypes": [
+        "cs",
+        "aspx"
+      ],
+      "Enabled": true,
+      "OfficialReference": "SPItemEventReceiver in SharePoint Server",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/previous-versions/office/sharepoint-server/ms464522(v=office.15)",
+      "PlatformStatus": "Supported",
+      "OperationalImpact": "Performance / Reliability",
+      "DetectionLimitations": "Matches synchronous ItemAdding/ItemUpdating event receivers.",
+      "EvidenceNotes": "Synchronous event receivers block user HTTP threads; use async ItemAdded/Updated."
     },
     {
       "RuleId": "SPM034",
@@ -407,7 +777,18 @@
       "Pattern": "(?i)using\\s+Microsoft\\.SharePoint\\.WebPartPages;",
       "BaseEffortHours": 4.0,
       "EffortPerViolationHours": 0.5,
-      "FixExample": "using System.Web.UI.WebControls.WebParts;"
+      "FixExample": "using System.Web.UI.WebControls.WebParts;",
+      "FileTypes": [
+        "cs",
+        "aspx"
+      ],
+      "Enabled": true,
+      "OfficialReference": "WebPartPages Namespace in SharePoint",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/previous-versions/office/sharepoint-server/ms464287(v=office.15)",
+      "PlatformStatus": "Deprecated",
+      "OperationalImpact": "Modernization",
+      "DetectionLimitations": "Matches Microsoft.SharePoint.WebPartPages namespaces.",
+      "EvidenceNotes": "Migrate WebPart classes to System.Web.UI.WebControls.WebParts or SPFx web parts."
     },
     {
       "RuleId": "SPM035",
@@ -419,7 +800,18 @@
       "Pattern": "(?i)SPContext\\.Current\\.(Web|Site)\\.Dispose\\(\\)",
       "BaseEffortHours": 2.0,
       "EffortPerViolationHours": 0.25,
-      "FixExample": "// Remove .Dispose() call on SPContext.Current.Web!"
+      "FixExample": "// Remove .Dispose() call on SPContext.Current.Web!",
+      "FileTypes": [
+        "cs",
+        "aspx"
+      ],
+      "Enabled": true,
+      "OfficialReference": "SPContext Disposal Anti-Pattern",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/previous-versions/office/developer/sharepoint-2010/aa973248(v=office.14)",
+      "PlatformStatus": "Unsupported",
+      "OperationalImpact": "Runtime Compatibility",
+      "DetectionLimitations": "Matches .Dispose() calls on SPContext.Current.",
+      "EvidenceNotes": "Never call .Dispose() on SPContext objects owned by the framework."
     },
     {
       "RuleId": "SPM036",
@@ -428,10 +820,22 @@
       "Title": "Microsoft.SharePoint.Client.Runtime Pre-16.1 Reference",
       "Description": "CSOM SDK versions prior to 16.1 are incompatible with SharePoint SE.",
       "Recommendation": "Update Microsoft.SharePointOnline.CSOM NuGet package to 16.1+.",
-      "Pattern": "(?i)Microsoft\\.SharePoint\\.Client\\.Runtime.*Version=15\\.",
+      "Pattern": "(?i)Microsoft\\.SharePoint\\.Client\\.Runtime.*Version=[\"']?15\\.",
       "BaseEffortHours": 2.0,
       "EffortPerViolationHours": 0.25,
-      "FixExample": "<package id=\"Microsoft.SharePointOnline.CSOM\" version=\"16.1.23409.12000\" />"
+      "FixExample": "<package id=\"Microsoft.SharePointOnline.CSOM\" version=\"16.1.23409.12000\" />",
+      "FileTypes": [
+        "config",
+        "xml",
+        "csproj"
+      ],
+      "Enabled": true,
+      "OfficialReference": "SharePoint CSOM NuGet Packages",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/dev/sp-add-ins/sharepoint-net-csom-nuget-packages",
+      "PlatformStatus": "Deprecated",
+      "OperationalImpact": "Runtime Compatibility",
+      "DetectionLimitations": "Matches pre-16.1 CSOM runtime version references.",
+      "EvidenceNotes": "Update Microsoft.SharePointOnline.CSOM NuGet package to 16.1+."
     },
     {
       "RuleId": "SPM037",
@@ -440,10 +844,22 @@
       "Title": "SharePoint Designer 2013 Workflow .XAML Files Present",
       "Description": "Legacy XAML workflow artifacts require migration to modern workflow engines in SE.",
       "Recommendation": "Convert .xaml workflow definitions to Power Automate flows.",
-      "Pattern": "(?i)\\.xaml$",
+      "Pattern": "(?i)(\\.xaml\\b|<ActivityBuilder|<SequentialWorkflowDesigner|<Activity\\b)",
       "BaseEffortHours": 16.0,
       "EffortPerViolationHours": 2.0,
-      "FixExample": "// Export workflow logic and rebuild in Power Automate."
+      "FixExample": "// Export workflow logic and rebuild in Power Automate.",
+      "FileTypes": [
+        "xaml",
+        "xml",
+        "csproj"
+      ],
+      "Enabled": true,
+      "OfficialReference": "SharePoint Designer 2013 Workflow Retirement",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/dev/business-apps/power-automate/guidance/migrate-sharepoint-2013-workflows",
+      "PlatformStatus": "Deprecated",
+      "OperationalImpact": "Migration Blocker",
+      "DetectionLimitations": "Matches .xaml declarative workflow files.",
+      "EvidenceNotes": "Convert .xaml workflow definitions to Power Automate flows."
     },
     {
       "RuleId": "SPM038",
@@ -455,7 +871,18 @@
       "Pattern": "(?i)Nintex\\.Workflow",
       "BaseEffortHours": 12.0,
       "EffortPerViolationHours": 1.5,
-      "FixExample": "// Confirm Nintex SE installer compatibility with vendor."
+      "FixExample": "// Confirm Nintex SE installer compatibility with vendor.",
+      "FileTypes": [
+        "cs",
+        "aspx"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Nintex for SharePoint Migration",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/dev/business-apps/power-automate/guidance/",
+      "PlatformStatus": "Supported",
+      "OperationalImpact": "Runtime Compatibility",
+      "DetectionLimitations": "Matches Nintex.Workflow assembly references.",
+      "EvidenceNotes": "Upgrade Nintex solution to Nintex for SharePoint SE or Cloud."
     },
     {
       "RuleId": "SPM039",
@@ -467,7 +894,18 @@
       "Pattern": "(?i)(SourceCode\\.Workflow|K2\\.SharePoint)",
       "BaseEffortHours": 12.0,
       "EffortPerViolationHours": 1.5,
-      "FixExample": "// Upgrade K2 component assemblies to version supporting SharePoint SE."
+      "FixExample": "// Upgrade K2 component assemblies to version supporting SharePoint SE.",
+      "FileTypes": [
+        "cs",
+        "aspx"
+      ],
+      "Enabled": true,
+      "OfficialReference": "K2 Workflow Integration in SharePoint",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/dev/business-apps/",
+      "PlatformStatus": "Supported",
+      "OperationalImpact": "Runtime Compatibility",
+      "DetectionLimitations": "Matches K2.SharePoint and SourceCode.Workflow references.",
+      "EvidenceNotes": "Update K2 integration components to SE supported versions."
     },
     {
       "RuleId": "SPM040",
@@ -476,10 +914,20 @@
       "Title": "Classic NTLM Web Application Authentication",
       "Description": "Classic NTLM authentication is legacy in SharePoint SE.",
       "Recommendation": "Migrate Web Applications to Claims-based OIDC or SAML 1.1/2.0 authentication.",
-      "Pattern": "(?i)<authentication\\s+mode=Windows\\s*/>(?!.*<claims)",
+      "Pattern": "(?i)<authentication\\s+mode=[\"']Windows[\"']\\s*/?>",
       "BaseEffortHours": 16.0,
       "EffortPerViolationHours": 2.0,
-      "FixExample": "Convert-SPWebApplication -Identity 'http://site' -To Claims -RetainPermissions"
+      "FixExample": "Convert-SPWebApplication -Identity 'http://site' -To Claims -RetainPermissions",
+      "FileTypes": [
+        "config"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Authentication in SharePoint Server Subscription Edition",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/security-for-sharepoint-server/plan-user-authentication",
+      "PlatformStatus": "Deprecated",
+      "OperationalImpact": "Security Risk",
+      "DetectionLimitations": "Analyzes web.config authentication mode and Claims pipeline.",
+      "EvidenceNotes": "Migrate classic Windows Web Applications to Claims-based OIDC or SAML."
     },
     {
       "RuleId": "SPM041",
@@ -491,19 +939,43 @@
       "Pattern": "(?i)MasterPageFile=~masterurl/(default|custom)\\.master",
       "BaseEffortHours": 6.0,
       "EffortPerViolationHours": 1.0,
-      "FixExample": "// Use modern page experience."
+      "FixExample": "// Use modern page experience.",
+      "FileTypes": [
+        "aspx",
+        "master"
+      ],
+      "Enabled": true,
+      "OfficialReference": "MasterPageFile references in modern SharePoint",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/dev/solution-guidance/modern-experience-customizations-customize-pages",
+      "PlatformStatus": "Deprecated",
+      "OperationalImpact": "Modernization",
+      "DetectionLimitations": "Matches ~masterurl/default.master in ASPX directives.",
+      "EvidenceNotes": "Migrate master pages to modern layout pages."
     },
     {
       "RuleId": "SPM042",
       "Category": "Branding",
       "Severity": "Low",
-      "Title": "CSS References Legacy corev15.css/corev4.css",
-      "Description": "Direct CSS references to corev15.css cause styling breaks in SE.",
-      "Recommendation": "Audit custom CSS stylesheets against SharePoint SE core stylesheet.",
-      "Pattern": "(?i)corev(15|4)\\.css",
+      "Title": "Legacy Core Stylesheet (corev15.css/corev4.css) Dependency Review",
+      "Description": "Dependencies on legacy corev15.css stylesheet classes may cause visual layout differences in SharePoint SE modern UI.",
+      "Recommendation": "Audit custom CSS stylesheets against SharePoint SE core stylesheets and modern layout containers.",
+      "Pattern": "(?i)\\bcorev(15|4)\\.css\\b",
       "BaseEffortHours": 2.0,
       "EffortPerViolationHours": 0.25,
-      "FixExample": "CssRegistration.Register(\"corev16.css\");"
+      "FixExample": "// Audit custom CSS rules and update selectors to target SharePoint SE modern layout containers.",
+      "FileTypes": [
+        "aspx",
+        "master",
+        "css",
+        "html"
+      ],
+      "Enabled": true,
+      "OfficialReference": "SharePoint Server Subscription Edition CSS Architecture",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/dev/solution-guidance/modern-experience-customizations-branding",
+      "PlatformStatus": "Supported but discouraged",
+      "OperationalImpact": "Modernization",
+      "DetectionLimitations": "Advisory CSS class token matcher.",
+      "EvidenceNotes": "Audit custom CSS stylesheets against SharePoint SE core stylesheet structures."
     },
     {
       "RuleId": "SPM043",
@@ -515,7 +987,18 @@
       "Pattern": "(?i)SPColor\\.spcolor",
       "BaseEffortHours": 2.0,
       "EffortPerViolationHours": 0.25,
-      "FixExample": "// Replace .spcolor files with modern JSON tenant theme definitions."
+      "FixExample": "// Replace .spcolor files with modern JSON tenant theme definitions.",
+      "FileTypes": [
+        "cs",
+        "aspx"
+      ],
+      "Enabled": true,
+      "OfficialReference": "SharePoint site designs and site scripts",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/dev/declarative-customization/site-design-overview",
+      "PlatformStatus": "Deprecated",
+      "OperationalImpact": "Modernization",
+      "DetectionLimitations": "Matches SPColor.spcolor references.",
+      "EvidenceNotes": "Plan modern theme migration path using SharePoint site designs and themes."
     },
     {
       "RuleId": "SPM044",
@@ -524,10 +1007,20 @@
       "Title": "TLS 1.0/1.1 Enabled on IIS Bindings",
       "Description": "TLS 1.0 and 1.1 are insecure and deprecated in SharePoint SE.",
       "Recommendation": "Enforce TLS 1.2 or TLS 1.3 on IIS web application bindings.",
-      "Pattern": "(?i)SslProtocols\\s*=\\s*(Ssl3|Tls|Tls11)",
+      "Pattern": "(?i)(SslProtocols\\s*=\\s*[\"']?(Ssl3|Tls|Tls11)[\"']?|value\\s*=\\s*[\"']?(Tls10|Tls11)[\"']?)",
       "BaseEffortHours": 4.0,
       "EffortPerViolationHours": 0.5,
-      "FixExample": "ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12 | SecurityProtocolType.Tls13;"
+      "FixExample": "ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12 | SecurityProtocolType.Tls13;",
+      "FileTypes": [
+        "config"
+      ],
+      "Enabled": true,
+      "OfficialReference": "TLS 1.2 support in SharePoint Server Subscription Edition",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/security-for-sharepoint-server/enable-tls-1-1-and-tls-1-2-support-in-sharepoint-server-2016",
+      "PlatformStatus": "Unsupported",
+      "OperationalImpact": "Security Risk",
+      "DetectionLimitations": "Matches TLS 1.0/1.1 protocol bindings.",
+      "EvidenceNotes": "Enforce TLS 1.2 or TLS 1.3 on IIS web application bindings."
     },
     {
       "RuleId": "SPM045",
@@ -539,7 +1032,19 @@
       "Pattern": "(?i)AllowAnonymous\\s*=\\s*true",
       "BaseEffortHours": 4.0,
       "EffortPerViolationHours": 0.5,
-      "FixExample": "// Disable anonymous access on internal enterprise site collections."
+      "FixExample": "// Disable anonymous access on internal enterprise site collections.",
+      "FileTypes": [
+        "config",
+        "cs",
+        "aspx"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Plan user permissions and permission levels in SharePoint Server",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/security-for-sharepoint-server/user-permissions-and-permission-levels",
+      "PlatformStatus": "Supported",
+      "OperationalImpact": "Security Risk",
+      "DetectionLimitations": "Matches AllowAnonymous=true in web.config.",
+      "EvidenceNotes": "Audit Web Application anonymous access permissions to prevent data leakage in SE."
     },
     {
       "RuleId": "SPM046",
@@ -551,7 +1056,18 @@
       "Pattern": "(?i)(txtPassword\\.Text|UserPassword)\\s*=\\s*",
       "BaseEffortHours": 12.0,
       "EffortPerViolationHours": 1.5,
-      "FixExample": "// Delegate authentication to federated identity provider (OIDC/SAML)."
+      "FixExample": "// Delegate authentication to federated identity provider (OIDC/SAML).",
+      "FileTypes": [
+        "cs",
+        "aspx"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Forms-based authentication in SharePoint Server",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/security-for-sharepoint-server/plan-user-authentication",
+      "PlatformStatus": "Unsupported",
+      "OperationalImpact": "Security Risk",
+      "DetectionLimitations": "Matches plaintext password fields in ASPX login pages.",
+      "EvidenceNotes": "Migrate custom login pages to Entra ID (Azure AD) or ADFS WS-Fed."
     },
     {
       "RuleId": "SPM047",
@@ -563,7 +1079,18 @@
       "Pattern": "(?i)SPDiagnosticsService.*WriteTrace.*(password|secret|ssn)",
       "BaseEffortHours": 2.0,
       "EffortPerViolationHours": 0.25,
-      "FixExample": "SPDiagnosticsService.Local.WriteTrace(0, category, TraceSeverity.Medium, \"Processing user {0}\", userId);"
+      "FixExample": "SPDiagnosticsService.Local.WriteTrace(0, category, TraceSeverity.Medium, \"Processing user {0}\", userId);",
+      "FileTypes": [
+        "cs",
+        "aspx"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Configure diagnostic logging in SharePoint Server",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/administration/configure-diagnostic-logging",
+      "PlatformStatus": "Supported",
+      "OperationalImpact": "Security Risk",
+      "DetectionLimitations": "Matches sensitive parameter logging in SPDiagnosticsService.",
+      "EvidenceNotes": "Sanitize log parameters before invoking SPDiagnosticsService WriteTrace."
     },
     {
       "RuleId": "SPM048",
@@ -575,7 +1102,18 @@
       "Pattern": "(?i)Add-PSSnapin\\s+Microsoft\\.SharePoint\\.PowerShell",
       "BaseEffortHours": 2.0,
       "EffortPerViolationHours": 0.25,
-      "FixExample": "# Replace: Add-PSSnapin Microsoft.SharePoint.PowerShell\n# With: Import-Module SharePointServer"
+      "FixExample": "# Replace: Add-PSSnapin Microsoft.SharePoint.PowerShell\n# With: Import-Module SharePointServer",
+      "FileTypes": [
+        "ps1",
+        "psm1"
+      ],
+      "Enabled": true,
+      "OfficialReference": "SharePoint PowerShell Cmdlets Overview",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/powershell/sharepoint/sharepoint-server/sharepoint-server-cmdlets",
+      "PlatformStatus": "Supported",
+      "OperationalImpact": "Modernization",
+      "DetectionLimitations": "Matches Add-PSSnapin in PowerShell scripts.",
+      "EvidenceNotes": "Update scripts to use module import: Import-Module SharePoint.PowerShell."
     },
     {
       "RuleId": "SPM049",
@@ -587,7 +1125,17 @@
       "Pattern": "(?i)@microsoft/sp-core-library:\\s*~(1\\.[0-4]\\.|0\\.)",
       "BaseEffortHours": 6.0,
       "EffortPerViolationHours": 1.0,
-      "FixExample": "\"@microsoft/sp-core-library\": \"~1.5.1\""
+      "FixExample": "\"@microsoft/sp-core-library\": \"~1.5.1\"",
+      "FileTypes": [
+        "json"
+      ],
+      "Enabled": true,
+      "OfficialReference": "SharePoint Framework Version Matrix",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/dev/spfx/sharepoint-server-compatibility",
+      "PlatformStatus": "Unsupported",
+      "OperationalImpact": "Runtime Compatibility",
+      "DetectionLimitations": "Matches SPFx version in package.json.",
+      "EvidenceNotes": "Upgrade SPFx solutions to @microsoft/sp-core-library v1.5.1+."
     },
     {
       "RuleId": "SPM050",
@@ -599,7 +1147,739 @@
       "Pattern": "(?i)(ControlVendor|ThirdPartyAddin|LegacyWebPartCompany)",
       "BaseEffortHours": 4.0,
       "EffortPerViolationHours": 0.5,
-      "FixExample": "// Verify vendor compatibility matrix for SharePoint Subscription Edition."
+      "FixExample": "// Verify vendor compatibility matrix for SharePoint Subscription Edition.",
+      "FileTypes": [
+        "cs",
+        "aspx"
+      ],
+      "Enabled": true,
+      "OfficialReference": "SharePoint Add-ins overview",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/dev/sp-add-ins/sharepoint-add-ins",
+      "PlatformStatus": "Supported",
+      "OperationalImpact": "Runtime Compatibility",
+      "DetectionLimitations": "Matches third-party add-in assemblies.",
+      "EvidenceNotes": "Contact software vendor to obtain verified SharePoint Subscription Edition versions."
+    },
+    {
+      "RuleId": "SPM051",
+      "Category": "Architecture",
+      "Severity": "High",
+      "Title": "AppFabric Distributed Cache Custom Provider Deprecation",
+      "Description": "Custom AppFabric Distributed Cache providers or direct Microsoft.ApplicationServer.Caching references are removed in SharePoint SE.",
+      "Recommendation": "Migrate custom cache providers to Redis Cache or SPDistributedCacheClusterInfo.",
+      "Pattern": "(?i)(Microsoft\\.ApplicationServer\\.Caching|DataCacheFactory|DataCache\\b)",
+      "BaseEffortHours": 8.0,
+      "EffortPerViolationHours": 1.0,
+      "FixExample": "// Use Redis Cache or SharePoint SPDistributedCacheClusterInfo.",
+      "FileTypes": [
+        "cs",
+        "config"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Distributed Cache Service in SharePoint Server",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/administration/manage-the-distributed-cache-service",
+      "PlatformStatus": "Supported",
+      "OperationalImpact": "Runtime Compatibility",
+      "DetectionLimitations": "Matches AppFabric assembly references.",
+      "EvidenceNotes": "Migrate custom cache providers to Redis Cache or SPDistributedCacheCluster."
+    },
+    {
+      "RuleId": "SPM052",
+      "Category": "API Deprecation",
+      "Severity": "Medium",
+      "Title": "Obsolete SPWeb.SiteUsers CSOM Enumeration",
+      "Description": "Enumerating SPWeb.SiteUsers directly in CSOM causes extreme network overhead and fails in large SPSE web applications.",
+      "Recommendation": "Use SPWeb.GetUserById or filtered CSOM queries.",
+      "Pattern": "(?i)\\bWeb\\.SiteUsers\\b",
+      "BaseEffortHours": 2.0,
+      "EffortPerViolationHours": 0.25,
+      "FixExample": "// Query targeted user via web.GetUserById(userId).",
+      "FileTypes": [
+        "cs",
+        "aspx"
+      ],
+      "Enabled": true,
+      "OfficialReference": "SPWeb.SiteUsers property in SharePoint",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/previous-versions/office/sharepoint-server/ms473288(v=office.15)",
+      "PlatformStatus": "Supported but discouraged",
+      "OperationalImpact": "Performance / Reliability",
+      "DetectionLimitations": "Matches Web.SiteUsers enumeration over CSOM.",
+      "EvidenceNotes": "Use SPWeb.GetUserById or filtered CSOM queries."
+    },
+    {
+      "RuleId": "SPM053",
+      "Category": "Code Quality",
+      "Severity": "Low",
+      "Title": "Hardcoded /_layouts/15/ Legacy Asset URLs",
+      "Description": "Hardcoding /_layouts/15/ relative paths breaks compatibility with modern SharePoint SE subsite deployments.",
+      "Recommendation": "Use SPContext.Current.Web.Url + '/_layouts/15/' or SPUtility.GetFullLayoutsUrl.",
+      "Pattern": "(?i)[\\\"']/_layouts/15/",
+      "BaseEffortHours": 1.0,
+      "EffortPerViolationHours": 0.1,
+      "FixExample": "string layoutUrl = SPUtility.GetFullLayoutsUrl(\"myPage.aspx\");",
+      "FileTypes": [
+        "cs",
+        "aspx",
+        "js"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Virtual directories in SharePoint Server",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/administration/urls-and-tokens-in-sharepoint",
+      "PlatformStatus": "Supported but discouraged",
+      "OperationalImpact": "Modernization",
+      "DetectionLimitations": "Multi-level layout URI scanner.",
+      "EvidenceNotes": "Use SPContext.Current.Web.Url + '/_layouts/15/' or SPUtility.GetFullLayoutsUrl."
+    },
+    {
+      "RuleId": "SPM054",
+      "Category": "API Deprecation",
+      "Severity": "High",
+      "Title": "Deprecated SPItem.Versions Deletion Anti-Pattern",
+      "Description": "Calling SPListItem.Versions.DeleteAll() during migration causes SQL lock escalation and database corruption in SPSE.",
+      "Recommendation": "Use SPListItem.Versions.DeleteByID() or configure site collection version trim policies.",
+      "Pattern": "(?i)\\bItem\\.Versions\\.DeleteAll\\(\\)",
+      "BaseEffortHours": 4.0,
+      "EffortPerViolationHours": 0.5,
+      "FixExample": "// Use site versioning limits or DeleteByID() for item versions.",
+      "FileTypes": [
+        "cs",
+        "aspx"
+      ],
+      "Enabled": true,
+      "OfficialReference": "SPListItemVersionCollection in SharePoint",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/previous-versions/office/sharepoint-server/ms482436(v=office.15)",
+      "PlatformStatus": "Supported but discouraged",
+      "OperationalImpact": "Performance / Reliability",
+      "DetectionLimitations": "Matches Item.Versions.DeleteAll() calls.",
+      "EvidenceNotes": "Use SPListItem.Versions.DeleteByID() or configure site collection versioning limits."
+    },
+    {
+      "RuleId": "SPM055",
+      "Category": "API Deprecation",
+      "Severity": "Critical",
+      "Title": "Legacy SharePoint 2013 Workflow Interop Service Reference",
+      "Description": "WorkflowInteropService calls fail in SPSE environments without configured Workflow Manager / Azure Automation.",
+      "Recommendation": "Migrate legacy workflows to Power Automate or Azure Logic Apps.",
+      "Pattern": "(?i)\\bWorkflowInteropService\\b",
+      "BaseEffortHours": 16.0,
+      "EffortPerViolationHours": 2.0,
+      "FixExample": "// Migrate legacy workflow actions to cloud flows or Azure Logic Apps.",
+      "FileTypes": [
+        "cs",
+        "aspx"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Workflow Interop Service in SharePoint Server",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/what-s-new/what-s-deprecated-or-removed-from-sharepoint-server-subscription-edition",
+      "PlatformStatus": "Removed",
+      "OperationalImpact": "Migration Blocker",
+      "DetectionLimitations": "Matches WorkflowInteropService calls.",
+      "EvidenceNotes": "Migrate legacy workflows to Power Automate or Azure Logic Apps."
+    },
+    {
+      "RuleId": "SPM056",
+      "Category": "Architecture",
+      "Severity": "High",
+      "Title": "Custom Field Type Definition (fldtypes*.xml) Deprecation",
+      "Description": "Deploying custom C# field types via fldtypes*.xml in 15 hive is deprecated in SharePoint SE.",
+      "Recommendation": "Migrate custom field types to SPFx Field Customizers or standard list columns.",
+      "Pattern": "(?s)(?i)<FieldType\\b.*?>",
+      "BaseEffortHours": 8.0,
+      "EffortPerViolationHours": 1.0,
+      "FixExample": "// Use SPFx Field Customizer for custom column rendering.",
+      "FileTypes": [
+        "xml"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Custom Field Types in SharePoint",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/dev/spfx/extensions/get-started/building-field-customizer",
+      "PlatformStatus": "Deprecated",
+      "OperationalImpact": "Modernization",
+      "DetectionLimitations": "Matches FieldType definitions in XML.",
+      "EvidenceNotes": "Migrate custom field types to SPFx Field Customizers or standard SharePoint fields."
+    },
+    {
+      "RuleId": "SPM057",
+      "Category": "Architecture",
+      "Severity": "High",
+      "Title": "Deprecated SPPersistedObject Custom Storage",
+      "Description": "Storing large custom objects in SPFarm / SPServer configuration database via SPPersistedObject causes SPSE farm upgrade blocks.",
+      "Recommendation": "Store application configuration data in SharePoint custom lists or Azure App Configuration.",
+      "Pattern": "(?i): \\bSPPersistedObject\\b",
+      "BaseEffortHours": 12.0,
+      "EffortPerViolationHours": 1.5,
+      "FixExample": "// Store settings in site collection property bag or Azure App Configuration.",
+      "FileTypes": [
+        "cs"
+      ],
+      "Enabled": true,
+      "OfficialReference": "SPPersistedObject Class in SharePoint",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/previous-versions/office/sharepoint-server/ms413203(v=office.15)",
+      "PlatformStatus": "Supported but discouraged",
+      "OperationalImpact": "Runtime Compatibility",
+      "DetectionLimitations": "Matches SPPersistedObject subclass declarations.",
+      "EvidenceNotes": "Store application configuration data in SharePoint custom lists or Azure Key Vault."
+    },
+    {
+      "RuleId": "SPM058",
+      "Category": "Security",
+      "Severity": "Critical",
+      "Title": "Hardcoded SQL Connection String in AppSettings",
+      "Description": "Hardcoding database connection strings with SQL credentials in web.config violates SPSE security compliance.",
+      "Recommendation": "Use Azure Key Vault or Windows Integrated Security (SSPI).",
+      "Pattern": "(?i)connectionString=[\\\"'].*?(Server=|Data Source=).*?User Id=",
+      "BaseEffortHours": 4.0,
+      "EffortPerViolationHours": 0.5,
+      "FixExample": "<add name=\"SqlDb\" connectionString=\"Data Source=sqlserver;Initial Catalog=DB;Integrated Security=SSPI\" />",
+      "FileTypes": [
+        "config"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Securing Connection Strings in ASP.NET",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/previous-versions/aspnet/dtkwfdky(v=vs.100)",
+      "PlatformStatus": "Unsupported",
+      "OperationalImpact": "Security Risk",
+      "DetectionLimitations": "Matches hardcoded connectionString in appSettings.",
+      "EvidenceNotes": "Use Azure Key Vault or Windows Integrated Security (SSPI)."
+    },
+    {
+      "RuleId": "SPM059",
+      "Category": "Architecture",
+      "Severity": "Medium",
+      "Title": "MinRole Farm Topology Service Instance Override",
+      "Description": "Directly provisioning service instances on MinRole managed servers violates SPSE farm topology enforcement.",
+      "Recommendation": "Use MinRole-compliant role assignments or AutoProvisioning.",
+      "Pattern": "(?i)(SPServerRole\\.Custom|SPServiceInstance\\.Provision\\(\\))",
+      "BaseEffortHours": 4.0,
+      "EffortPerViolationHours": 0.5,
+      "FixExample": "// Assign standard MinRole role via Central Admin or PowerShell.",
+      "FileTypes": [
+        "cs"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Description of MinRole and associated services in SharePoint Server",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/administration/description-of-minrole-and-associated-services-in-sharepoint-server",
+      "PlatformStatus": "Supported but discouraged",
+      "OperationalImpact": "Runtime Compatibility",
+      "DetectionLimitations": "Matches custom MinRole service provisioning overrides.",
+      "EvidenceNotes": "Use MinRole-compliant role assignments or AutoProvisioning."
+    },
+    {
+      "RuleId": "SPM060",
+      "Category": "API Deprecation",
+      "Severity": "Critical",
+      "Title": "Duet Enterprise SAP Integration Component Deprecation",
+      "Description": "Duet Enterprise SAP integration features and assemblies were removed in SharePoint SE.",
+      "Recommendation": "Migrate SAP integration to Azure Logic Apps SAP Connector or Business Connectivity Services (BCS) OData.",
+      "Pattern": "(?i)(Microsoft\\.DuetEnterprise|DuetService|SAP\\.Connector)",
+      "BaseEffortHours": 24.0,
+      "EffortPerViolationHours": 3.0,
+      "FixExample": "// Migrate SAP integration to Azure Logic Apps SAP Connector.",
+      "FileTypes": [
+        "cs",
+        "config"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Duet Enterprise for Microsoft SharePoint and SAP Retirement",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/lifecycle/products/duet-enterprise-for-microsoft-sharepoint-and-sap-20",
+      "PlatformStatus": "Removed",
+      "OperationalImpact": "Migration Blocker",
+      "DetectionLimitations": "Matches Duet Enterprise assemblies.",
+      "EvidenceNotes": "Migrate SAP integration to Azure Logic Apps SAP Connector."
+    },
+    {
+      "RuleId": "SPM061",
+      "Category": "Security",
+      "Severity": "High",
+      "Title": "Unencrypted HTTP Endpoint Bindings in Web.config",
+      "Description": "Exposing HTTP endpoint bindings without Transport-Layer Security (HTTPS) violates SPSE security baseline.",
+      "Recommendation": "Enforce HTTPS bindings and set requireHttps=\"true\".",
+      "Pattern": "(?i)<binding name=\\\".*?\\\".*?>\\s*<security mode=\\\"None\\\"\\s*/>",
+      "BaseEffortHours": 2.0,
+      "EffortPerViolationHours": 0.25,
+      "FixExample": "<security mode=\"Transport\"><transport clientCredentialType=\"Windows\"/></security>",
+      "FileTypes": [
+        "config"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Configuring WCF Security in Web.config",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/dotnet/framework/wcf/feature-details/securing-bindings",
+      "PlatformStatus": "Unsupported",
+      "OperationalImpact": "Security Risk",
+      "DetectionLimitations": "Matches cleartext HTTP binding modes.",
+      "EvidenceNotes": "Enforce HTTPS bindings and set requireHttps=\"true\"."
+    },
+    {
+      "RuleId": "SPM062",
+      "Category": "API Deprecation",
+      "Severity": "High",
+      "Title": "Content Deployment Job (SPContentDeploymentJob) Deprecation",
+      "Description": "Content Deployment Jobs (SPContentDeploymentJob) are deprecated in SharePoint SE in favor of PnP PowerShell and SPMT.",
+      "Recommendation": "Migrate content deployment workflows to PnP PowerShell, Sharegate, or SPMT.",
+      "Pattern": "(?i)\\bSPContentDeploymentJob\\b",
+      "BaseEffortHours": 8.0,
+      "EffortPerViolationHours": 1.0,
+      "FixExample": "// Use PnP PowerShell or SharePoint Migration Tool (SPMT) for content migration.",
+      "FileTypes": [
+        "cs"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Content Deployment in SharePoint Server",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/what-s-new/what-s-deprecated-or-removed-from-sharepoint-server-subscription-edition",
+      "PlatformStatus": "Deprecated",
+      "OperationalImpact": "Runtime Compatibility",
+      "DetectionLimitations": "Matches SPContentDeploymentJob references.",
+      "EvidenceNotes": "Migrate content deployment workflows to PnP PowerShell, ShareGate, or SPMT."
+    },
+    {
+      "RuleId": "SPM063",
+      "Category": "Architecture",
+      "Severity": "High",
+      "Title": "Legacy HTTP Module ASP.NET Session State Dependency",
+      "Description": "Relying on ASP.NET SessionStateModule in custom HTTP modules fails across SPSE web application load-balanced farms.",
+      "Recommendation": "Use Distributed Cache, Redis, or stateless JWT token claims.",
+      "Pattern": "(?i)HttpContext\\.Current\\.Session\\[",
+      "BaseEffortHours": 6.0,
+      "EffortPerViolationHours": 0.5,
+      "FixExample": "// Store session data in Redis Cache or ClaimsPrincipal.",
+      "FileTypes": [
+        "cs",
+        "aspx"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Session State in SharePoint Server",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/previous-versions/office/developer/sharepoint-2010/ee559340(v=office.14)",
+      "PlatformStatus": "Supported but discouraged",
+      "OperationalImpact": "Performance / Reliability",
+      "DetectionLimitations": "Tokenizer and trivia context filtering out comments.",
+      "EvidenceNotes": "Use Distributed Cache, Redis, or stateless JWT token claims."
+    },
+    {
+      "RuleId": "SPM064",
+      "Category": "API Deprecation",
+      "Severity": "High",
+      "Title": "Obsolete SPFarm.Local.Services Administrative Call",
+      "Description": "Accessing SPFarm.Local.Services directly from Web Application scope causes AccessDeniedException in SPSE.",
+      "Recommendation": "Use SPFarm.Local.FeatureDefinitions or Central Admin PowerShell scripts.",
+      "Pattern": "(?i)\\bSPFarm\\.Local\\.Services\\b",
+      "BaseEffortHours": 4.0,
+      "EffortPerViolationHours": 0.5,
+      "FixExample": "// Query service instance status via PowerShell or Central Administration.",
+      "FileTypes": [
+        "cs"
+      ],
+      "Enabled": true,
+      "OfficialReference": "SPFarm Administration in SharePoint Server",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/previous-versions/office/sharepoint-server/ms473633(v=office.15)",
+      "PlatformStatus": "Supported but discouraged",
+      "OperationalImpact": "Runtime Compatibility",
+      "DetectionLimitations": "Matches SPFarm.Local.Services calls.",
+      "EvidenceNotes": "Use SPFarm.Local.FeatureDefinitions or Central Admin PowerShell cmdlets."
+    },
+    {
+      "RuleId": "SPM065",
+      "Category": "API Deprecation",
+      "Severity": "Medium",
+      "Title": "Deprecated SPAlert.Update() Custom Trigger",
+      "Description": "Programmatically creating SPAlert objects via SPAlertCollection.Add() without modern webhooks is deprecated in SPSE.",
+      "Recommendation": "Migrate custom SharePoint alerts to Microsoft Graph Webhooks or Power Automate.",
+      "Pattern": "(?i)\\bweb\\.Alerts\\.Add\\(",
+      "BaseEffortHours": 4.0,
+      "EffortPerViolationHours": 0.5,
+      "FixExample": "// Subscribe via Microsoft Graph Webhooks or Power Automate flow triggers.",
+      "FileTypes": [
+        "cs"
+      ],
+      "Enabled": true,
+      "OfficialReference": "SPAlertCollection.Add Method",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/previous-versions/office/sharepoint-server/ms482182(v=office.15)",
+      "PlatformStatus": "Supported but discouraged",
+      "OperationalImpact": "Modernization",
+      "DetectionLimitations": "Matches web.Alerts.Add() calls.",
+      "EvidenceNotes": "Migrate custom SharePoint alerts to Microsoft Graph Webhooks or Power Automate triggers."
+    },
+    {
+      "RuleId": "SPM066",
+      "Category": "Client-Side",
+      "Severity": "High",
+      "Title": "Obsolete/Vulnerable JS Library Reference",
+      "Description": "References to obsolete or vulnerable JavaScript libraries (AngularJS 1.x, Bootstrap 0-2, Modernizr 2.x) pose security risks and compatibility issues in SharePoint SE.",
+      "Recommendation": "Upgrade frontend libraries to modern versions or replace with SPFx components.",
+      "Pattern": "(?i)(angular(\\.min)?\\.js|bootstrap[.-]?[0-2]\\.|modernizr-2)",
+      "BaseEffortHours": 8.0,
+      "EffortPerViolationHours": 1.0,
+      "FixExample": "// Upgrade Angular 1.x to React/SPFx or update Bootstrap to v5+.",
+      "FileTypes": [
+        "js",
+        "aspx",
+        "html",
+        "master"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Modern Web Development in SPFx",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/dev/spfx/web-parts/get-started/build-a-hello-world-web-part",
+      "PlatformStatus": "Supported but discouraged",
+      "OperationalImpact": "Modernization",
+      "DetectionLimitations": "Matches legacy AngularJS and Bootstrap 2.x references.",
+      "EvidenceNotes": "Upgrade frontend libraries to modern versions or replace with Fluent UI components."
+    },
+    {
+      "RuleId": "SPM067",
+      "Category": "Security",
+      "Severity": "High",
+      "Title": "Weak Cryptographic Hash Algorithm",
+      "Description": "Usage of weak cryptographic hash algorithms (MD5, SHA1) is insecure and non-compliant with modern security standards in SharePoint SE.",
+      "Recommendation": "Migrate to SHA256 or SHA512 cryptographic hash algorithms (e.g. SHA256Managed or SHA512Cng).",
+      "Pattern": "(?i)(MD5CryptoServiceProvider|SHA1CryptoServiceProvider|new\\s+MD5\\(\\)|new\\s+SHA1\\(\\))",
+      "BaseEffortHours": 4.0,
+      "EffortPerViolationHours": 0.5,
+      "FixExample": "// Replace SHA1CryptoServiceProvider with SHA256.Create().",
+      "FileTypes": [
+        "cs"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Cryptographic Hash Algorithms in .NET",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/dotnet/standard/security/cryptographic-services",
+      "PlatformStatus": "Deprecated",
+      "OperationalImpact": "Security Risk",
+      "DetectionLimitations": "Matches MD5 and SHA1 crypto providers.",
+      "EvidenceNotes": "Migrate to SHA256 or SHA512 cryptographic hash algorithms in System.Security.Cryptography."
+    },
+    {
+      "RuleId": "SPM068",
+      "Category": "Security",
+      "Severity": "High",
+      "Title": "Obsolete Symmetric Encryption Algorithm",
+      "Description": "Usage of legacy symmetric encryption algorithms (DES, RC2, TripleDES) is vulnerable to cryptographic attacks.",
+      "Recommendation": "Migrate to AES (AesManaged or AesCryptoServiceProvider) with a strong key length (256-bit).",
+      "Pattern": "(?i)(DESCryptoServiceProvider|RC2CryptoServiceProvider|TripleDES)",
+      "BaseEffortHours": 4.0,
+      "EffortPerViolationHours": 0.5,
+      "FixExample": "// Replace DESCryptoServiceProvider with Aes.Create().",
+      "FileTypes": [
+        "cs"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Symmetric Encryption in .NET",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/dotnet/standard/security/cryptographic-services",
+      "PlatformStatus": "Deprecated",
+      "OperationalImpact": "Security Risk",
+      "DetectionLimitations": "Matches DES and RC2 crypto providers.",
+      "EvidenceNotes": "Migrate to AES (AesManaged or AesCryptoServiceProvider) with minimum 256-bit key length."
+    },
+    {
+      "RuleId": "SPM069",
+      "Category": "Security",
+      "Severity": "Critical",
+      "Title": "Insecure BinaryFormatter Deserialization",
+      "Description": "BinaryFormatter deserialization is inherently unsafe and vulnerable to Remote Code Execution (RCE) in .NET.",
+      "Recommendation": "Replace BinaryFormatter with System.Text.Json, Newtonsoft.Json, or DataContractSerializer.",
+      "Pattern": "(?i)BinaryFormatter\\s*\\(\\s*\\)\\s*\\.\\s*Deserialize\\s*\\(",
+      "BaseEffortHours": 8.0,
+      "EffortPerViolationHours": 1.0,
+      "FixExample": "// Replace BinaryFormatter.Deserialize with JsonSerializer.Deserialize<T>().",
+      "FileTypes": [
+        "cs"
+      ],
+      "Enabled": true,
+      "OfficialReference": "BinaryFormatter security guide in .NET",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/dotnet/standard/serialization/binaryformatter-security-guide",
+      "PlatformStatus": "Deprecated",
+      "OperationalImpact": "Security Risk",
+      "DetectionLimitations": "Roslyn AST analyzing dangerous formatters and binder validation.",
+      "EvidenceNotes": "Replace BinaryFormatter with System.Text.Json, Newtonsoft.Json, or DataContractSerializer."
+    },
+    {
+      "RuleId": "SPM070",
+      "Category": "Security",
+      "Severity": "High",
+      "Title": "XXE-Vulnerable XmlDocument Usage",
+      "Description": "XmlDocument instantiation flagged for manual review. Detecting the absence of XmlResolver = null via regex is unreliable; verify XmlResolver is set to null or a secure resolver to prevent XML External Entity (XXE) attacks.",
+      "Recommendation": "Verify XmlResolver is set to null or a secure resolver before loading XML content into XmlDocument.",
+      "Pattern": "(?i)new\\s+XmlDocument\\s*\\(\\s*\\)",
+      "BaseEffortHours": 2.0,
+      "EffortPerViolationHours": 0.25,
+      "FixExample": "// Set xmlDoc.XmlResolver = null; before xmlDoc.Load(stream);",
+      "FileTypes": [
+        "cs"
+      ],
+      "Enabled": true,
+      "OfficialReference": "XML Security and XmlReaders in .NET",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/dotnet/standard/data/xml/xml-security-and-xmlreaders",
+      "PlatformStatus": "Supported but discouraged",
+      "OperationalImpact": "Security Risk",
+      "DetectionLimitations": "Roslyn AST checking XmlResolver = null and DtdProcessing.",
+      "EvidenceNotes": "Verify XmlResolver is set to null or a secure resolver before loading XML content."
+    },
+    {
+      "RuleId": "SPM071",
+      "Category": "Security",
+      "Severity": "High",
+      "Title": "Unsanitized Request Output (Reflected XSS)",
+      "Description": "Writing raw HTTP request parameters directly to the HTTP response stream introduces Reflected Cross-Site Scripting (XSS) vulnerabilities.",
+      "Recommendation": "Encode all request output using HttpUtility.HtmlEncode or AntiXssEncoder.HtmlEncode before writing to Response.",
+      "Pattern": "(?i)Response\\.Write\\s*\\(\\s*Request(\\.QueryString|\\.Form)?\\[",
+      "BaseEffortHours": 2.0,
+      "EffortPerViolationHours": 0.25,
+      "FixExample": "// Use Response.Write(HttpUtility.HtmlEncode(Request.QueryString[\"param\"]));",
+      "FileTypes": [
+        "cs",
+        "aspx"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Cross-Site Scripting (XSS) Prevention in ASP.NET",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/aspnet/web-forms/overview/security/create-a-secure-aspnet-web-forms-app",
+      "PlatformStatus": "Unsupported",
+      "OperationalImpact": "Security Risk",
+      "DetectionLimitations": "Matches raw Response.Write with Request parameters.",
+      "EvidenceNotes": "Encode all request output using HttpUtility.HtmlEncode or AntiXssEncoder.HtmlEncode."
+    },
+    {
+      "RuleId": "SPM072",
+      "Category": "Full-Trust",
+      "Severity": "High",
+      "Title": "Undisposed ClientContext (CSOM)",
+      "Description": "ClientContext instantiated without an enclosing 'using' statement may cause unmanaged memory and connection leaks. Note: negative lookbehind heuristic approximates 'not wrapped in a using statement' and manual verification is recommended.",
+      "Recommendation": "Wrap ClientContext in a 'using' statement or dispose of it explicitly.",
+      "Pattern": "(?<!using\\s*\\(\\s*)new\\s+ClientContext\\s*\\(",
+      "BaseEffortHours": 2.0,
+      "EffortPerViolationHours": 0.25,
+      "FixExample": "// Use using (var ctx = new ClientContext(url)) { ctx.ExecuteQuery(); }",
+      "FileTypes": [
+        "cs"
+      ],
+      "Enabled": true,
+      "OfficialReference": "ClientContext.Dispose in SharePoint CSOM",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/dev/sp-add-ins/complete-basic-operations-using-sharepoint-client-library-code",
+      "PlatformStatus": "Supported",
+      "OperationalImpact": "Performance / Reliability",
+      "DetectionLimitations": "Matches unmanaged ClientContext creation without using statement.",
+      "EvidenceNotes": "Wrap ClientContext in a 'using' statement or dispose of it explicitly."
+    },
+    {
+      "RuleId": "SPM073",
+      "Category": "Full-Trust",
+      "Severity": "Medium",
+      "Title": "Hardcoded CSOM Site Collection URL",
+      "Description": "Instantiating ClientContext with a hardcoded URL string hinders environment portability across Dev, Staging, and Production in SharePoint SE.",
+      "Recommendation": "Retrieve target site collection URL dynamically from configuration settings or SPContext.",
+      "Pattern": "(?i)new\\s+ClientContext\\s*\\(\\s*[\"']https?://",
+      "BaseEffortHours": 2.0,
+      "EffortPerViolationHours": 0.25,
+      "FixExample": "// Use string siteUrl = ConfigurationManager.AppSettings[\"SharePointSiteUrl\"];",
+      "FileTypes": [
+        "cs"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Configuration of SharePoint CSOM Endpoints",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/dev/sp-add-ins/complete-basic-operations-using-sharepoint-client-library-code",
+      "PlatformStatus": "Supported",
+      "OperationalImpact": "Runtime Compatibility",
+      "DetectionLimitations": "Matches hardcoded http/https URLs in ClientContext instantiation.",
+      "EvidenceNotes": "Retrieve target site collection URL dynamically from configuration settings or SPContext."
+    },
+    {
+      "RuleId": "SPM074",
+      "Category": "Full-Trust",
+      "Severity": "Medium",
+      "Title": "CSOM ExecuteQuery Without Retry/Throttling Handling",
+      "Description": "Flags every ExecuteQuery call for manual review of retry/backoff logic. Detecting absence of surrounding try/catch or retry loops via regex is unreliable; this rule is informational and set to Medium severity to avoid skewing readiness grade calculations.",
+      "Recommendation": "Wrap CSOM ExecuteQuery calls in a retry loop using ClientContext.ExecuteQueryWithIncrementalRetry.",
+      "Pattern": "(?i)\\.ExecuteQuery(Async)?\\s*\\(\\s*\\)\\s*;",
+      "BaseEffortHours": 1.0,
+      "EffortPerViolationHours": 0.1,
+      "FixExample": "// Use ctx.ExecuteQueryWithIncrementalRetry(5, 30000);",
+      "FileTypes": [
+        "cs"
+      ],
+      "Enabled": true,
+      "OfficialReference": "How to handle SharePoint CSOM throttling",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/dev/general-development/how-to-avoid-getting-throttled-or-blocked-in-sharepoint-online",
+      "PlatformStatus": "Supported",
+      "OperationalImpact": "Performance / Reliability",
+      "DetectionLimitations": "Matches ExecuteQuery calls without retry loop.",
+      "EvidenceNotes": "Wrap CSOM ExecuteQuery calls in a retry loop using ClientContext.ExecuteQueryWithIncrementalRetry."
+    },
+    {
+      "RuleId": "SPM075",
+      "Category": "Client-Side",
+      "Severity": "High",
+      "Title": "Legacy SPServices jQuery Library Reference",
+      "Description": "Usage of SPServices (jquery.SPServices*.js) relies on deprecated 2007/2010 SOAP Web Services (/_vti_bin/lists.asmx) which are unmaintained and restricted in SharePoint SE.",
+      "Recommendation": "Replace SPServices calls with SharePoint REST APIs, CSOM, or SPFx web part calls.",
+      "Pattern": "(?i)(jquery\\.SPServices|\\$\\(\\)\\.SPServices|spservices[a-z0-9._-]*\\.js)",
+      "BaseEffortHours": 8.0,
+      "EffortPerViolationHours": 1.0,
+      "FixExample": "// Replace $.fn.SPServices({operation: 'GetListItems'...}) with fetch('/_api/web/lists/getbytitle...').",
+      "FileTypes": [
+        "js",
+        "aspx",
+        "html",
+        "master",
+        "csproj"
+      ],
+      "Enabled": true,
+      "OfficialReference": "SPServices Library and Modern REST APIs",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/dev/sp-add-ins/get-to-know-the-sharepoint-rest-service",
+      "PlatformStatus": "Deprecated",
+      "OperationalImpact": "Modernization",
+      "DetectionLimitations": "Matches jquery.SPServices references.",
+      "EvidenceNotes": "Replace SPServices calls with SharePoint REST APIs, CSOM, or SPFx web part calls."
+    },
+    {
+      "RuleId": "SPM076",
+      "Category": "Client-Side",
+      "Severity": "Medium",
+      "Title": "Legacy Excel & File Export JS Libraries",
+      "Description": "References to legacy client-side export plugins (table2excel, excellentexport, buttons.html5, FileSaver, jszip) rely on direct DOM table scraping and legacy Blob downloads.",
+      "Recommendation": "Migrate client-side exports to modern Office 365 / SPFx Excel export components or server-side OpenXML/EPPlus services.",
+      "Pattern": "(?i)(table2excel|excellentexport|buttons\\.html5|dataTables\\.buttons|FileSaver|jszip)",
+      "BaseEffortHours": 4.0,
+      "EffortPerViolationHours": 0.5,
+      "FixExample": "// Use OpenXML/EPPlus server-side export or modern SPFx Excel export libraries.",
+      "FileTypes": [
+        "js",
+        "aspx",
+        "html",
+        "master",
+        "csproj"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Client-Side Excel Exporting in SPFx",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/dev/spfx/web-parts/overview-sharepoint-client-side-web-parts",
+      "PlatformStatus": "Supported but discouraged",
+      "OperationalImpact": "Modernization",
+      "DetectionLimitations": "Matches table2excel, jszip, and legacy export libraries.",
+      "EvidenceNotes": "Migrate client-side exports to modern Office 365 / SPFx Excel export components."
+    },
+    {
+      "RuleId": "SPM077",
+      "Category": "Client-Side",
+      "Severity": "Medium",
+      "Title": "Legacy jQuery UI & Helper Plugins",
+      "Description": "References to legacy jQuery UI (jquery-ui.js), Alphanum, SumoSelect, WordExport, or custom SP helper scripts conflict with Fluent UI / React components in SharePoint SE.",
+      "Recommendation": "Upgrade to Fluent UI (Microsoft Fabric) React controls or modern Vanilla JS components.",
+      "Pattern": "(?i)(jquery\\.alphanum|jquery\\.sumoselect|jquery\\.wordexport|jquery-ui([.-][0-9.]+)?(\\.min)?\\.js|sp\\.helper\\.js)",
+      "BaseEffortHours": 4.0,
+      "EffortPerViolationHours": 0.5,
+      "FixExample": "// Replace jQuery UI widgets and dropdown plugins with Fluent UI React components.",
+      "FileTypes": [
+        "js",
+        "aspx",
+        "html",
+        "master",
+        "csproj"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Fluent UI React Controls for SharePoint",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/dev/spfx/web-parts/get-started/use-fluent-ui-react-components",
+      "PlatformStatus": "Supported but discouraged",
+      "OperationalImpact": "Modernization",
+      "DetectionLimitations": "Matches legacy jQuery UI and dropdown plugin references.",
+      "EvidenceNotes": "Upgrade to Fluent UI (Microsoft Fabric) React controls or modern Vanilla JS components."
+    },
+    {
+      "RuleId": "SPM078",
+      "Category": "Client-Side",
+      "Severity": "Low",
+      "Title": "Deprecated Moment.js Date Library Reference",
+      "Description": "Moment.js is officially in maintenance mode and deprecated due to bundle size and object mutability issues.",
+      "Recommendation": "Migrate date manipulation to date-fns, Day.js, Luxon, or native JavaScript Intl date APIs.",
+      "Pattern": "(?i)moment([.-][0-9.]+)?(\\.min)?\\.js",
+      "BaseEffortHours": 2.0,
+      "EffortPerViolationHours": 0.25,
+      "FixExample": "// Replace moment(date).format('YYYY-MM-DD') with Day.js or Intl.DateTimeFormat.",
+      "FileTypes": [
+        "js",
+        "aspx",
+        "html",
+        "master",
+        "csproj"
+      ],
+      "Enabled": true,
+      "OfficialReference": "JavaScript Date and Time Best Practices",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/dev/spfx/web-parts/overview-sharepoint-client-side-web-parts",
+      "PlatformStatus": "Supported but discouraged",
+      "OperationalImpact": "Modernization",
+      "DetectionLimitations": "Matches moment.js library references.",
+      "EvidenceNotes": "Migrate date manipulation to date-fns, Day.js, Luxon, or native JavaScript Intl date APIs."
+    },
+    {
+      "RuleId": "SPM079",
+      "Category": "Client-Side",
+      "Severity": "High",
+      "Title": "Legacy Knockout.js & Display Template Framework",
+      "Description": "Knockout.js (knockout-*.js / ko.applyBindings) and legacy Display Templates are obsolete in SharePoint SE.",
+      "Recommendation": "Migrate Knockout MVVM display templates to modern SPFx web parts using React or PnP Modern Search.",
+      "Pattern": "(?i)(knockout[.-][0-9.]*(\\.min)?\\.js|ko\\.applyBindings)",
+      "BaseEffortHours": 8.0,
+      "EffortPerViolationHours": 1.0,
+      "FixExample": "// Replace Knockout MVVM bindings with React component state in SPFx.",
+      "FileTypes": [
+        "js",
+        "aspx",
+        "html",
+        "master"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Modern Search Web Parts and Display Templates",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/dev/solution-guidance/modern-experience-customizations",
+      "PlatformStatus": "Deprecated",
+      "OperationalImpact": "Modernization",
+      "DetectionLimitations": "Matches Knockout.js and display template bindings.",
+      "EvidenceNotes": "Migrate Knockout MVVM display templates to modern SPFx web parts using React."
+    },
+    {
+      "RuleId": "SPM080",
+      "Category": "Client-Side",
+      "Severity": "Medium",
+      "Title": "Legacy JS Module Loaders & SPA Frameworks",
+      "Description": "References to legacy AMD module loaders (RequireJS) and legacy 2010s SPA frameworks (Sammy.js, Backbone.js, Ember.js) conflict with modern SPFx Webpack bundling.",
+      "Recommendation": "Migrate custom SPA and module loading logic to SPFx TypeScript / Webpack modules.",
+      "Pattern": "(?i)(require([.-][0-9.]+)?(\\.min)?\\.js|sammy([.-][0-9.]+)?(\\.min)?\\.js|backbone([.-][0-9.]+)?(\\.min)?\\.js|ember([.-][0-9.]+)?(\\.min)?\\.js)",
+      "BaseEffortHours": 6.0,
+      "EffortPerViolationHours": 0.75,
+      "FixExample": "// Remove RequireJS/Sammy.js and use SPFx module bundler with ES6 imports.",
+      "FileTypes": [
+        "js",
+        "aspx",
+        "html",
+        "master"
+      ],
+      "Enabled": true,
+      "OfficialReference": "SPFx Module Bundling and Webpack",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/dev/spfx/toolchain/overview-of-the-sharepoint-framework-build-process",
+      "PlatformStatus": "Supported but discouraged",
+      "OperationalImpact": "Modernization",
+      "DetectionLimitations": "Matches RequireJS, Sammy.js, and legacy module loaders.",
+      "EvidenceNotes": "Migrate custom SPA and module loading logic to SPFx TypeScript / Webpack modules."
+    },
+    {
+      "RuleId": "SPM081",
+      "Category": "Architecture",
+      "Severity": "High",
+      "Title": "Business Connectivity Services (BCS) & BDC Model Modernization",
+      "Description": "Legacy Business Connectivity Services (BCS) .bdcm models, LobSystem definitions, and SPBusinessDataField references require review. SharePoint SE deprecates hybrid BCS and modern architectures replace BDC External Lists with REST/OData services or Power Platform Custom Connectors.",
+      "Recommendation": "Migrate legacy BCS / BDC External Content Types (.bdcm) and LobSystem connectors to modern REST APIs, Azure API Management, or Power Platform Custom Connectors with Microsoft Graph integration.",
+      "Pattern": "(?i)(\\.bdcm\\b|LobSystem|LobSystemInstance|SPBusinessDataField|Microsoft\\.BusinessData|Microsoft\\.SharePoint\\.BusinessData|BdcServiceApplication)",
+      "BaseEffortHours": 16.0,
+      "EffortPerViolationHours": 2.0,
+      "FixExample": "// Migrate BDC LobSystem to Azure Functions / REST API with Power Platform Custom Connectors.",
+      "FileTypes": [
+        "cs",
+        "aspx",
+        "xml",
+        "bdcm",
+        "csproj",
+        "config"
+      ],
+      "Enabled": true,
+      "OfficialReference": "Business Connectivity Services in SharePoint Server",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/dev/general-development/business-connectivity-services-in-sharepoint",
+      "PlatformStatus": "Deprecated",
+      "OperationalImpact": "Modernization",
+      "DetectionLimitations": "Matches .bdcm files, BDC LobSystem XML elements, and BusinessData namespace usages.",
+      "EvidenceNotes": "Migrate legacy BCS External Content Types to REST/OData services or Power Automate connectors."
     }
   ]
 }

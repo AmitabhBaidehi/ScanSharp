@@ -1,7 +1,26 @@
-# Build & Installer Output Directories
+# Build & Output Directories
 [Bb]in/
-[Ob]j/
+[Oo]bj/
 dist/
 *.exe
 *.msi
 *.log
+*.zip
+*.nupkg
+
+# Visual Studio & User Settings
+.vs/
+*.user
+*.userprefs
+*.suo
+*.sln.docstates
+
+# WPF compiler temp projects & caches
+.scansharp.cache
+*.cache
+*_wpftmp.csproj
+
+# Test & Validation run artifacts
+artifacts/validation/*.xlsx
+artifacts/validation/*.pdf
+artifacts/validation/performance_diagnostics.txt

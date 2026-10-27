@@ -39,12 +39,12 @@ namespace ScanSharp.Core.Report
     }
 
     /// <summary>
-    /// Excel Export and Import manager for ScanSharp rule inventory (C# & SQL rules).
+    /// Excel Export and Import manager for ScanSharp rule inventory (C# &amp; SQL rules).
     /// </summary>
     public static class RuleInventoryExcelService
     {
         /// <summary>
-        /// Exports all active and custom rules (both Code & SQL) to a professionally styled Excel workbook.
+        /// Exports all active and custom rules (both Code &amp; SQL) to a professionally styled Excel workbook.
         /// </summary>
         public static void ExportRulesToExcel(string filePath, IEnumerable<RuleInventoryItem> rules)
         {

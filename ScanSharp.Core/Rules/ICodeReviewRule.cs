@@ -16,6 +16,9 @@ namespace ScanSharp.Core.Rules
         /// </summary>
         string RuleId { get; }
 
+        /// <summary>Gets the canonical rule title or display name.</summary>
+        string Title { get; }
+
         /// <summary>Gets a short human-readable description of what this rule checks.</summary>
         string Description { get; }
 

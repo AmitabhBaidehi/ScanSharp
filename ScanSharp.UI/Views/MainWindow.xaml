@@ -109,6 +109,7 @@
                     <Rectangle Width="1" Fill="{DynamicResource BrushBorder}" Height="30" Margin="20,0" VerticalAlignment="Center"/>
                     <Button x:Name="RuleSettingsBtn" Content="Rule Settings" Style="{StaticResource SidebarButton}" Command="{Binding RuleSettingsCommand}"/>
                     <Button x:Name="DbAnalyzerBtn" Content="Database Analyzer" Style="{StaticResource SidebarButton}" Command="{Binding DatabaseAnalyzerCommand}" Margin="10,0,0,0"/>
+                    <Button x:Name="SpMigrationBtn" Content="🏛️ SharePoint SE Migration" Style="{StaticResource SidebarButton}" Click="SpMigrationButton_Click" Margin="10,0,0,0" Foreground="#38BDF8"/>
                     <Button x:Name="HelpBtn" Content="Help" Style="{StaticResource SidebarButton}" Command="{Binding HelpCommand}" Margin="10,0,0,0"/>
                     <Button x:Name="TakeTourBtn" Content="Take a Tour" Style="{StaticResource SidebarButton}" Click="TakeTourButton_Click" Margin="10,0,0,0" Foreground="#6366F1"/>
                     <Button Content="Toggle Theme" Style="{StaticResource SidebarButton}" Command="{Binding ToggleThemeCommand}" Margin="10,0,0,0"/>

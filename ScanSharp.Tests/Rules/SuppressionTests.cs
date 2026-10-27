@@ -10,6 +10,7 @@ namespace ScanSharp.Tests.Rules
     public class MockSuppressionRule : ICodeReviewRule
     {
         public string RuleId => "CR023";
+        public string Title => "Mock rule for suppression test";
         public string Description => "Mock rule for suppression test";
         public string Category => "Security";
         public Severity Severity => Severity.High;

@@ -17,6 +17,9 @@ namespace ScanSharp.Core.Rules
         public abstract string RuleId { get; }
  
         /// <inheritdoc/>
+        public virtual string Title => Description;
+
+        /// <inheritdoc/>
         public abstract string Description { get; }
  
         /// <inheritdoc/>
@@ -40,6 +43,18 @@ namespace ScanSharp.Core.Rules
         // ─────────────────────────────────────────────────────────────────────────
         // Shared helpers
         // ─────────────────────────────────────────────────────────────────────────
+
+        /// <summary>Gets the verified official Microsoft documentation reference title.</summary>
+        public virtual string OfficialReference => string.Empty;
+
+        /// <summary>Gets the URL to official Microsoft documentation for this rule.</summary>
+        public virtual string OfficialReferenceUrl => string.Empty;
+
+        /// <summary>Gets the platform status for this rule.</summary>
+        public virtual string PlatformStatus => "Supported";
+
+        /// <summary>Gets the operational impact category for this rule.</summary>
+        public virtual string OperationalImpact => "Modernization";
 
         /// <summary>
         /// Gets the default recommendation text for this rule.
@@ -72,6 +87,7 @@ namespace ScanSharp.Core.Rules
             return new CodeIssue
             {
                 RuleId              = RuleId,
+                Title               = Title,
                 FileName            = context.FileName,
                 FilePath            = context.FilePath,
                 ProjectName         = context.ProjectName,
@@ -82,6 +98,10 @@ namespace ScanSharp.Core.Rules
                 Description         = description ?? Description,
                 Recommendation      = recommendation ?? Recommendation,
                 SuggestedFix        = !string.IsNullOrEmpty(SuggestedFix) ? SuggestedFix : "Fix: Refer to rule guidelines.",
+                OfficialReference   = OfficialReference,
+                OfficialReferenceUrl = OfficialReferenceUrl,
+                PlatformStatus      = PlatformStatus,
+                OperationalImpact   = OperationalImpact,
                 CodeSnippet         = snippet,
                 SnippetHighlightLine = highlightIndex
             };

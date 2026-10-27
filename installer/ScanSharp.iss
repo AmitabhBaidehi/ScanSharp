@@ -38,6 +38,7 @@ Source: "..\ScanSharp.UI\bin\x64\Release\net48\*"; DestDir: "{app}"; Flags: igno
 ; Explicitly include resources
 Source: "..\resources\rules.json"; DestDir: "{app}\resources"; Flags: ignoreversion
 Source: "..\resources\sql-rules.json"; DestDir: "{app}\resources"; Flags: ignoreversion
+Source: "..\resources\sp2016-se-rules.json"; DestDir: "{app}\resources"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"

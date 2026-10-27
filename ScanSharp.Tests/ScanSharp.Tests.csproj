@@ -9,6 +9,7 @@
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <IsPackable>false</IsPackable>
+    <NoWarn>$(NoWarn);1591;1573;xUnit2012</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -30,6 +31,14 @@
   <ItemGroup>
     <None Include="..\resources\rules.json">
       <Link>resources\rules.json</Link>
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Include="..\resources\sql-rules.json">
+      <Link>resources\sql-rules.json</Link>
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Include="..\resources\sp2016-se-rules.json">
+      <Link>resources\sp2016-se-rules.json</Link>
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
   </ItemGroup>

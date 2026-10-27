@@ -27,15 +27,25 @@ namespace ScanSharp.Core.Scanner
         private static readonly Dictionary<string, string> ExtensionToFileType =
             new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            { ".cs",      FileTypeTokens.CSharp },
-            { ".aspx",    FileTypeTokens.Aspx   },
-            { ".ascx",    FileTypeTokens.Aspx   },
-            { ".master",  FileTypeTokens.Aspx   },
-            { ".js",      FileTypeTokens.Js     },
-            { ".css",     FileTypeTokens.Css    },
-            { ".config",  FileTypeTokens.Config },
-            { ".xml",     FileTypeTokens.Xml    },
-            { ".feature", FileTypeTokens.Xml    },
+            { ".cs",       FileTypeTokens.CSharp },
+            { ".aspx",     FileTypeTokens.Aspx   },
+            { ".ascx",     FileTypeTokens.Aspx   },
+            { ".master",   FileTypeTokens.Aspx   },
+            { ".html",     FileTypeTokens.Aspx   },
+            { ".htm",      FileTypeTokens.Aspx   },
+            { ".js",       FileTypeTokens.Js     },
+            { ".css",      FileTypeTokens.Css    },
+            { ".config",   FileTypeTokens.Config },
+            { ".xml",      FileTypeTokens.Xml    },
+            { ".feature",  FileTypeTokens.Xml    },
+            { ".csproj",   FileTypeTokens.Xml    },
+            { ".elements", FileTypeTokens.Xml    },
+            { ".ps1",      "ps1"                 },
+            { ".psm1",     "ps1"                 },
+            { ".xaml",     "xaml"                },
+            { ".json",     "json"                },
+            { ".sql",      "sql"                 },
+            { ".bdcm",     FileTypeTokens.Xml    },
         };
 
         private const string SharePointKeyword = "Microsoft.SharePoint";
@@ -67,7 +77,7 @@ namespace ScanSharp.Core.Scanner
             var allIssues = new System.Collections.Concurrent.ConcurrentBag<CodeIssue>();
             var allErrors = new System.Collections.Concurrent.ConcurrentBag<ScanError>();
 
-            var solutionDir = Path.GetDirectoryName(solution.SolutionPath) ?? solution.SolutionPath;
+            var solutionDir = Directory.Exists(solution.SolutionPath) ? solution.SolutionPath : (Path.GetDirectoryName(solution.SolutionPath) ?? solution.SolutionPath);
             
             string rcPath = Path.Combine(solutionDir, ".scansharprc");
             string rcHash = string.Empty;
@@ -76,17 +86,19 @@ namespace ScanSharp.Core.Scanner
                 rcHash = _cacheService.ComputeHash(rcPath);
             }
             
+            string rulesHash = _ruleEngine.GetRulesHash();
             var oldCache = _cacheService.LoadCache(solutionDir);
-            if (oldCache != null && oldCache.RcFileHash != rcHash)
+            if (oldCache != null && (oldCache.RcFileHash != rcHash || oldCache.RulesHash != rulesHash))
             {
-                oldCache = null; // Invalidate the entire cache if .scansharprc changed
+                oldCache = null; // Invalidate the entire cache if .scansharprc OR active rule set changed
             }
 
             var newCache = new Services.ScanCache 
             { 
                 SolutionPath = solution.SolutionPath, 
                 LastScanDate = DateTime.Now,
-                RcFileHash = rcHash
+                RcFileHash = rcHash,
+                RulesHash = rulesHash
             };
 
             var fileSuppressions = LoadFileSuppressions(solutionDir);
@@ -114,6 +126,13 @@ namespace ScanSharp.Core.Scanner
                         foreach (var issue in fileIssues)
                         {
                             issue.IsSuppressed = suppressedRulesForFile.Contains(issue.RuleId);
+                            var activeRule = _ruleEngine.GetRule(issue.RuleId);
+                            if (activeRule != null)
+                            {
+                                issue.Title = activeRule.Title;
+                                issue.IssueType = activeRule.Category;
+                                issue.Severity = activeRule.Severity;
+                            }
                         }
                     }
                     else
@@ -194,7 +213,8 @@ namespace ScanSharp.Core.Scanner
                 Score = score,
                 ScanDuration = stopwatch.Elapsed,
                 ScanDate = DateTime.Now,
-                DuplicateBlocks = duplicateBlocks
+                DuplicateBlocks = duplicateBlocks,
+                RuleTelemetry = _ruleEngine.GetTelemetry()
             };
         }
 

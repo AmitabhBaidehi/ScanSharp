@@ -82,6 +82,9 @@ namespace ScanSharp.Core.Models
 
         /// <summary>Gets or sets the duplicate code blocks detected in C# files.</summary>
         public List<DuplicateBlockResult> DuplicateBlocks { get; set; } = new List<DuplicateBlockResult>();
+
+        /// <summary>Gets or sets the execution telemetry for every rule evaluated during the scan.</summary>
+        public List<RuleExecutionTelemetry> RuleTelemetry { get; set; } = new List<RuleExecutionTelemetry>();
     }
 
     /// <summary>

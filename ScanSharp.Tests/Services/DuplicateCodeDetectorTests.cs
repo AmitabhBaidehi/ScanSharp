@@ -302,7 +302,11 @@ public class UnrelatedClass
                 Assert.Single(result1.DuplicateBlocks);
 
                 // Verify Cache was populated
-                string cacheFilePath = Path.Combine(tempDir, ".scansharp.cache");
+                string cacheFilePath = Path.Combine(solutionDir, ".scansharp.cache");
+                if (!File.Exists(cacheFilePath))
+                {
+                    cacheFilePath = Path.Combine(tempDir, ".scansharp.cache");
+                }
                 Assert.True(File.Exists(cacheFilePath));
 
                 // Modify ONLY the unrelated file on disk (changes its hash, invalidates its cache entry)

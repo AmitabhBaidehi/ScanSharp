@@ -91,5 +91,41 @@ namespace ScanSharp.Core.Models
 
         /// <summary>Gets or sets whether this issue is suppressed by comments or config.</summary>
         public bool IsSuppressed { get; set; }
+
+        /// <summary>Gets or sets the rule title/name.</summary>
+        public string Title { get; set; } = string.Empty;
+
+        /// <summary>Gets or sets the finding confidence level: Confirmed, High, Potential, Review, Informational.</summary>
+        public string Confidence { get; set; } = "Confirmed";
+
+        /// <summary>Gets or sets the detection mechanism used (e.g. Roslyn-AST, Pattern-Regex, Context-Aware).</summary>
+        public string DetectionType { get; set; } = "Pattern-Regex";
+
+        /// <summary>Gets or sets the name of the containing class, if applicable.</summary>
+        public string ClassName { get; set; } = string.Empty;
+
+        /// <summary>Gets or sets the 1-based column number where the issue was detected, or 0 if unavailable.</summary>
+        public int ColumnNumber { get; set; }
+
+        /// <summary>Gets or sets detailed SharePoint SE migration impact explanation.</summary>
+        public string MigrationImpact { get; set; } = string.Empty;
+
+        /// <summary>Gets or sets the verified official Microsoft documentation reference title.</summary>
+        public string OfficialReference { get; set; } = string.Empty;
+
+        /// <summary>Gets or sets the URL to official Microsoft documentation for this rule.</summary>
+        public string OfficialReferenceUrl { get; set; } = string.Empty;
+
+        /// <summary>Gets or sets detailed technical evidence explaining why this issue was flagged.</summary>
+        public string EvidenceNotes { get; set; } = string.Empty;
+
+        /// <summary>Gets or sets the granular finding subtype (e.g. AmbientContextLeak, UntrustedInputInElevation, etc.).</summary>
+        public string FindingSubtype { get; set; } = string.Empty;
+
+        /// <summary>Gets or sets the SharePoint SE platform status (Removed, Unsupported, Deprecated, Supported but discouraged, Supported, Environment-dependent, Review required).</summary>
+        public string PlatformStatus { get; set; } = string.Empty;
+
+        /// <summary>Gets or sets the operational impact category (Migration Blocker, High Risk, Runtime Compatibility, Security Risk, Performance / Reliability, Modernization, Informational).</summary>
+        public string OperationalImpact { get; set; } = string.Empty;
     }
 }

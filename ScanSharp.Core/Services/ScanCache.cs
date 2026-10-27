@@ -10,6 +10,7 @@ namespace ScanSharp.Core.Services
         public string SolutionPath { get; set; }
         public DateTime LastScanDate { get; set; }
         public string RcFileHash { get; set; }
+        public string RulesHash { get; set; }
         public Dictionary<string, FileCacheEntry> FileEntries { get; set; } = new Dictionary<string, FileCacheEntry>();
     }
 

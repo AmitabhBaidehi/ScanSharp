@@ -1,0 +1,188 @@
+{
+  "TotalFilesScanned": 470,
+  "TotalLOCScanned": 153652,
+  "TotalProjects": 5,
+  "TotalViolations": 1002,
+  "CriticalCount": 221,
+  "HighCount": 346,
+  "MediumCount": 175,
+  "LowCount": 260,
+  "TotalPenaltyPoints": 4420.0,
+  "ScorePercentage": 82.2,
+  "Grade": "B",
+  "IsMigrationBlocked": false,
+  "TotalEstimatedEffortHours": 765.8,
+  "RuleBreakdown": [
+    {
+      "RuleId": "SPM010",
+      "Title": "SPSecurity.RunWithElevatedPrivileges Elevation of Privilege Pattern",
+      "Category": "Security",
+      "Severity": "Critical",
+      "Count": 144,
+      "ScoreWeight": 10.0,
+      "TotalPenalty": 1440.0
+    },
+    {
+      "RuleId": "SPM012",
+      "Title": "Potential CAML Injection / Dynamic Query Construction",
+      "Category": "Security",
+      "Severity": "High",
+      "Count": 152,
+      "ScoreWeight": 5.0,
+      "TotalPenalty": 760.0
+    },
+    {
+      "RuleId": "SPM018",
+      "Title": "Target .NET Framework < 4.8 in Project Files",
+      "Category": "Infrastructure",
+      "Severity": "Medium",
+      "Count": 5,
+      "ScoreWeight": 2.0,
+      "TotalPenalty": 10.0
+    },
+    {
+      "RuleId": "SPM020",
+      "Title": "Legacy jQuery (1.x/2.x) in WebParts",
+      "Category": "Client-Side",
+      "Severity": "High",
+      "Count": 14,
+      "ScoreWeight": 5.0,
+      "TotalPenalty": 70.0
+    },
+    {
+      "RuleId": "SPM021",
+      "Title": "Deprecated SharePoint JSOM Usage",
+      "Category": "Client-Side",
+      "Severity": "Medium",
+      "Count": 22,
+      "ScoreWeight": 2.0,
+      "TotalPenalty": 44.0
+    },
+    {
+      "RuleId": "SPM028",
+      "Title": "Legacy GenericSetupPath or Hardcoded ISAPI Path References",
+      "Category": "Full-Trust",
+      "Severity": "Medium",
+      "Count": 4,
+      "ScoreWeight": 2.0,
+      "TotalPenalty": 8.0
+    },
+    {
+      "RuleId": "SPM029",
+      "Title": "Timer Job Obsolete SPJobDefinition Scheduling",
+      "Category": "Full-Trust",
+      "Severity": "Medium",
+      "Count": 2,
+      "ScoreWeight": 2.0,
+      "TotalPenalty": 4.0
+    },
+    {
+      "RuleId": "SPM030",
+      "Title": "Unmanaged SPSite/SPWeb Memory Leak",
+      "Category": "Full-Trust",
+      "Severity": "Critical",
+      "Count": 77,
+      "ScoreWeight": 10.0,
+      "TotalPenalty": 770.0
+    },
+    {
+      "RuleId": "SPM031",
+      "Title": "Legacy MasterPage Reference (seattle/oslo)",
+      "Category": "Branding",
+      "Severity": "Medium",
+      "Count": 2,
+      "ScoreWeight": 2.0,
+      "TotalPenalty": 4.0
+    },
+    {
+      "RuleId": "SPM032",
+      "Title": "Unindexed CAML Query (> 5,000 Threshold)",
+      "Category": "Full-Trust",
+      "Severity": "High",
+      "Count": 174,
+      "ScoreWeight": 5.0,
+      "TotalPenalty": 870.0
+    },
+    {
+      "RuleId": "SPM042",
+      "Title": "Legacy Core Stylesheet (corev15.css/corev4.css) Dependency Review",
+      "Category": "Branding",
+      "Severity": "Low",
+      "Count": 14,
+      "ScoreWeight": 0.5,
+      "TotalPenalty": 7.0
+    },
+    {
+      "RuleId": "SPM052",
+      "Title": "Obsolete SPWeb.SiteUsers CSOM Enumeration",
+      "Category": "API Deprecation",
+      "Severity": "Medium",
+      "Count": 4,
+      "ScoreWeight": 2.0,
+      "TotalPenalty": 8.0
+    },
+    {
+      "RuleId": "SPM053",
+      "Title": "Hardcoded /_layouts/15/ Legacy Asset URLs",
+      "Category": "Code Quality",
+      "Severity": "Low",
+      "Count": 228,
+      "ScoreWeight": 0.5,
+      "TotalPenalty": 114.0
+    },
+    {
+      "RuleId": "SPM063",
+      "Title": "Legacy HTTP Module ASP.NET Session State Dependency",
+      "Category": "Architecture",
+      "Severity": "High",
+      "Count": 1,
+      "ScoreWeight": 5.0,
+      "TotalPenalty": 5.0
+    },
+    {
+      "RuleId": "SPM070",
+      "Title": "XXE-Vulnerable XmlDocument Usage",
+      "Category": "Security",
+      "Severity": "High",
+      "Count": 1,
+      "ScoreWeight": 5.0,
+      "TotalPenalty": 5.0
+    },
+    {
+      "RuleId": "SPM075",
+      "Title": "Legacy SPServices jQuery Library Reference",
+      "Category": "Client-Side",
+      "Severity": "High",
+      "Count": 4,
+      "ScoreWeight": 5.0,
+      "TotalPenalty": 20.0
+    },
+    {
+      "RuleId": "SPM076",
+      "Title": "Legacy Excel & File Export JS Libraries",
+      "Category": "Client-Side",
+      "Severity": "Medium",
+      "Count": 109,
+      "ScoreWeight": 2.0,
+      "TotalPenalty": 218.0
+    },
+    {
+      "RuleId": "SPM077",
+      "Title": "Legacy jQuery UI & Helper Plugins",
+      "Category": "Client-Side",
+      "Severity": "Medium",
+      "Count": 27,
+      "ScoreWeight": 2.0,
+      "TotalPenalty": 54.0
+    },
+    {
+      "RuleId": "SPM078",
+      "Title": "Deprecated Moment.js Date Library Reference",
+      "Category": "Client-Side",
+      "Severity": "Low",
+      "Count": 18,
+      "ScoreWeight": 0.5,
+      "TotalPenalty": 9.0
+    }
+  ]
+}

@@ -152,6 +152,7 @@ namespace ScanSharp.Tests.Rules
             public string RuleId { get; }
             public string Category { get; }
             public Severity Severity => Severity.Medium;
+            public string Title => "Description";
             public string Description => "Description";
             public string Recommendation => "Recommendation";
             public bool IsEnabled { get; set; }

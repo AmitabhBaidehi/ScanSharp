@@ -222,6 +222,13 @@ namespace ScanSharp.UI.Views
             }
         }
 
+        private void SpMigrationButton_Click(object sender, RoutedEventArgs e)
+        {
+            var win = new SharePointMigrationWindow();
+            win.Owner = this;
+            win.ShowDialog();
+        }
+
         private void TakeTourButton_Click(object sender, RoutedEventArgs e)
         {
             StartTour();
