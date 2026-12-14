@@ -82,3 +82,4 @@
 | **SPM078** | Deprecated Moment.js Date Library Reference | Client-Side | Low | `(?i)moment([.-][0-9.]+)?(\.min)?\.js` | `GenericRegexRule` | Migrate date manipulation to date-fns, Day.js, Luxon, or ... |
 | **SPM079** | Legacy Knockout.js & Display Template Framework | Client-Side | High | `(?i)(knockout[.-][0-9.]*(\.min)?\.js\|ko\.apply...` | `GenericRegexRule` | Migrate Knockout MVVM display templates to modern SPFx we... |
 | **SPM080** | Legacy JS Module Loaders & SPA Frameworks | Client-Side | Medium | `(?i)(require([.-][0-9.]+)?(\.min)?\.js\|sammy([...` | `GenericRegexRule` | Migrate custom SPA and module loading logic to SPFx TypeS... |
+| **SPM081** | Business Connectivity Services (BCS) & BDC Model Modernization | Architecture | High | `(?i)(\.bdcm\b\|LobSystem\|LobSystemInstance\|SP...` | `GenericRegexRule` | Migrate legacy BCS / BDC External Content Types (.bdcm) a... |
