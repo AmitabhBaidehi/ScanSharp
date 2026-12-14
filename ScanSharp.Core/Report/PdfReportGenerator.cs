@@ -88,14 +88,15 @@ namespace ScanSharp.Core.Report
 
                     document.NewPage();
                     AddDetailedIssues(document, scanResult, progress);
-                    progress?.Report(70);
+                    progress?.Report(80);
 
                     document.NewPage();
                     AddDuplicateCodeSection(document, scanResult);
-                    progress?.Report(85);
+                    progress?.Report(90);
 
                     document.NewPage();
                     AddQualityScore(document, scanResult);
+                    progress?.Report(96);
                 }
                 finally
                 {
@@ -256,7 +257,8 @@ namespace ScanSharp.Core.Report
 
             var allIssues = result.Issues.OrderByDescending(i => i.Severity).ToList();
             int total = allIssues.Count;
-            int renderLimit = 5000;
+            // Cap at top 500 representative issues for PDF readability and sub-second generation
+            int renderLimit = 500;
             int countToRender = Math.Min(total, renderLimit);
 
             if (total > renderLimit)
@@ -321,7 +323,8 @@ namespace ScanSharp.Core.Report
 
             var allIssues   = result.Issues.OrderByDescending(i => i.Severity).ToList();
             int total       = allIssues.Count;
-            int renderLimit = 5000;
+            // Cap detailed issue blocks at top 250 most severe occurrences with uninvented source context
+            int renderLimit = 250;
             int countToRender = Math.Min(total, renderLimit);
 
             if (total > renderLimit)
@@ -335,7 +338,7 @@ namespace ScanSharp.Core.Report
                 doc.Add(warningPara);
             }
 
-            int baseProgress = 60;
+            int baseProgress = 50;
 
             for (int idx = 0; idx < countToRender; idx++)
             {
@@ -348,7 +351,7 @@ namespace ScanSharp.Core.Report
                     // A single malformed issue is skipped — rest continue rendering
                 }
 
-                // Report incremental progress from 60% → 90% as issues render
+                // Report incremental progress from 50% → 80% as issues render
                 if (progress != null && countToRender > 0)
                 {
                     int pct = baseProgress + (int)((idx + 1.0) / countToRender * 30);
@@ -430,8 +433,12 @@ namespace ScanSharp.Core.Report
                 string lineNum     = (startLine + i).ToString().PadLeft(4);
                 string marker      = isHighlight ? ">" : " ";
 
-                // Wrap long lines gracefully to prevent text clipping past right margin
+                // Truncate ultra-long / minified lines (to 160 chars) to prevent iTextSharp font calculation freeze
                 string rawLine = issue.CodeSnippet[i] ?? string.Empty;
+                if (rawLine.Length > 160)
+                {
+                    rawLine = rawLine.Substring(0, 157) + "...";
+                }
                 string lineContent = FormatCodeSnippetLine(rawLine, 95);
                 string lineText    = lineNum + marker + " " + lineContent;
 
@@ -1386,7 +1393,7 @@ namespace ScanSharp.Core.Report
             }
 
             int total = dbIssues.Count;
-            int renderLimit = 5000;
+            int renderLimit = 300;
             int countToRender = Math.Min(total, renderLimit);
 
             if (total > renderLimit)

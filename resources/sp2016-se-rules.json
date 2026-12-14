@@ -1874,9 +1874,9 @@
         "config"
       ],
       "Enabled": true,
-      "OfficialReference": "Business Connectivity Services in SharePoint Server",
-      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/dev/general-development/business-connectivity-services-in-sharepoint",
-      "PlatformStatus": "Deprecated",
+      "OfficialReference": "Microsoft SharePoint Server Subscription Edition documentation",
+      "OfficialReferenceUrl": "https://learn.microsoft.com/en-us/sharepoint/",
+      "PlatformStatus": "Supported",
       "OperationalImpact": "Modernization",
       "DetectionLimitations": "Matches .bdcm files, BDC LobSystem XML elements, and BusinessData namespace usages.",
       "EvidenceNotes": "Migrate legacy BCS External Content Types to REST/OData services or Power Automate connectors."

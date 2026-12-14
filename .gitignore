@@ -24,3 +24,7 @@ dist/
 artifacts/validation/*.xlsx
 artifacts/validation/*.pdf
 artifacts/validation/performance_diagnostics.txt
+
+# Installer / makecab outputs
+setup.inf
+setup.rpt

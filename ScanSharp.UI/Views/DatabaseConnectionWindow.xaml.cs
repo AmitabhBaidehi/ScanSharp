@@ -12,6 +12,22 @@ namespace ScanSharp.UI.Views
         /// <summary>
         /// Instantiates a new DatabaseConnectionWindow and hooks ViewModel profile updates.
         /// </summary>
+        public string CurrentConnectionString
+        {
+            get
+            {
+                if (DataContext is DatabaseConnectionViewModel vm && vm.IsConnected && vm.LoadedSchema != null)
+                {
+                    var connBuilder = new System.Data.SqlClient.SqlConnectionStringBuilder(vm.GetSessionConnectionString())
+                    {
+                        InitialCatalog = vm.LoadedSchema.DatabaseName
+                    };
+                    return connBuilder.ConnectionString;
+                }
+                return null;
+            }
+        }
+
         public DatabaseConnectionWindow()
         {
             InitializeComponent();

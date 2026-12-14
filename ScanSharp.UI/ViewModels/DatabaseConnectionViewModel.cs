@@ -46,6 +46,7 @@ namespace ScanSharp.UI.ViewModels
 
         // Session connection string to avoid holding plaintext passwords in properties
         private string _sessionConnectionString = string.Empty;
+        public string GetSessionConnectionString() => _sessionConnectionString;
 
         // Table centric relationship selection
         private TableMetadata _selectedTable;

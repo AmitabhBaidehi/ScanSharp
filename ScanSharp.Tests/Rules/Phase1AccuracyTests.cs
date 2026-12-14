@@ -719,7 +719,7 @@ public class SiteFactory
             Assert.True(result.TotalFilesScanned > 0);
             Assert.True(result.TotalProjects >= 1);
             Assert.NotNull(result.RuleTelemetry);
-            Assert.Equal(80, result.RuleTelemetry.Count);
+            Assert.Equal(81, result.RuleTelemetry.Count);
 
             // Verify no telemetry rule errors
             foreach (var t in result.RuleTelemetry)
