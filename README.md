@@ -120,6 +120,10 @@ ScanSharp/
 ## Build & Execution
 
 ```powershell
+# Clone repository
+git clone https://github.com/AmitabhBaidehi/ScanSharp.git
+cd ScanSharp
+
 # Restore and build the full solution
 dotnet build ScanSharp.sln
 
@@ -162,3 +166,13 @@ Verified baseline: **353 passed, 0 failed, 0 skipped** (`ScanSharp.Tests.dll`, `
 2. Ensure `dotnet build ScanSharp.sln` succeeds with 0 errors.
 3. Ensure `dotnet test ScanSharp.sln --no-build` passes all tests.
 4. Submit a Pull Request with a clear summary of changes.
+
+---
+
+## Suggested GitHub Topics
+
+`dotnet`, `csharp`, `wpf`, `roslyn`, `static-analysis`, `code-quality`, `sharepoint`, `sql-server`, `t-sql`, `scriptdom`, `epplus`, `itextsharp`, `security-analysis`
+
+## License
+
+> **License Pending:** No `LICENSE` file is currently present in this repository.
